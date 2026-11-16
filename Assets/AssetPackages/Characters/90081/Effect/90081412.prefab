@@ -29,7 +29,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 914470118018642560}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.33357063, y: 0.6234827, z: -0.6234827, w: -0.33357063}
+  m_LocalRotation: {x: -0.3335706, y: -0.6234827, z: 0.6234827, w: 0.3335706}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: -2.11106, y: 2.111059, z: 2.1110597}
   m_ConstrainProportionsScale: 0
@@ -99,6 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -216,6 +217,7 @@ GameObject:
   - component: {fileID: 7410313144477758568}
   - component: {fileID: 7249026407792826311}
   - component: {fileID: 3470913918172129736}
+  - component: {fileID: 1482226333254046532}
   - component: {fileID: 6340771564674782394}
   m_Layer: 0
   m_Name: guang01
@@ -232,7 +234,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1737544428659578960}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1}
   m_LocalScale: {x: 0.7636552, y: 0.7636552, z: 0.7636552}
   m_ConstrainProportionsScale: 0
@@ -246,7 +248,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1737544428659578960}
-  m_Mesh: {fileID: 4300000, guid: dbc0294d6dc442740b5a4d45d287672b, type: 2}
+  m_Mesh: {fileID: 4300000, guid: ed6e1f82448b8c343bbbfc2464d5f437, type: 2}
 --- !u!23 &3470913918172129736
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -254,7 +256,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1737544428659578960}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -266,7 +268,8 @@ MeshRenderer:
   m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
-  m_Materials: []
+  m_Materials:
+  - {fileID: 2100000, guid: c39eb30a58e19c3449e4071f4be9abf1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -288,6 +291,28 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1482226333254046532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1737544428659578960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  Tiling: {x: 1, y: 1}
+  ScrollOffset: {x: 0, y: 0}
+  CurveOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
 --- !u!114 &6340771564674782394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -440,6 +465,7 @@ GameObject:
   - component: {fileID: 3134101894575466413}
   - component: {fileID: 1694876535165030442}
   - component: {fileID: 5116630375962053301}
+  - component: {fileID: 1967197599941415868}
   - component: {fileID: 7680926443264735907}
   m_Layer: 0
   m_Name: raodong
@@ -456,7 +482,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3007076542215557433}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.6817597, y: 0.18762654, z: 0.18762654, w: 0.6817597}
+  m_LocalRotation: {x: 0.6817597, y: 0.18762659, z: 0.18762659, w: 0.6817597}
   m_LocalPosition: {x: 0, y: 0, z: -4}
   m_LocalScale: {x: 17.72486, y: 17.724874, z: 17.724874}
   m_ConstrainProportionsScale: 0
@@ -478,7 +504,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3007076542215557433}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -490,7 +516,8 @@ MeshRenderer:
   m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
-  m_Materials: []
+  m_Materials:
+  - {fileID: 2100000, guid: 89f9e1bfcff2d9a47b0aed519819cb31, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -512,6 +539,28 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1967197599941415868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3007076542215557433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  Tiling: {x: 1, y: 1}
+  ScrollOffset: {x: 0, y: 0}
+  CurveOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
 --- !u!114 &7680926443264735907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -590,7 +639,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3439735250568421607}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1.178518, z: 0}
   m_LocalScale: {x: 2.6932902, y: 5.1059303, z: 4.6874094}
   m_ConstrainProportionsScale: 0
@@ -604,7 +653,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3439735250568421607}
-  m_Mesh: {fileID: 4300000, guid: dbc0294d6dc442740b5a4d45d287672b, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 0702fc8aa09411647a7dddd68f53d316, type: 2}
 --- !u!23 &40207886433329607
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -660,6 +709,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -714,7 +764,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4435138723014631393}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0.99999994}
   m_LocalScale: {x: 0.7636541, y: 0.7636541, z: 0.7636541}
   m_ConstrainProportionsScale: 0
@@ -728,7 +778,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4435138723014631393}
-  m_Mesh: {fileID: 4300000, guid: dbc0294d6dc442740b5a4d45d287672b, type: 2}
+  m_Mesh: {fileID: 4300000, guid: ed6e1f82448b8c343bbbfc2464d5f437, type: 2}
 --- !u!23 &3097935837184925780
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -784,6 +834,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -990,6 +1041,7 @@ GameObject:
   - component: {fileID: 726987147056005918}
   - component: {fileID: 8608121353226541550}
   - component: {fileID: 7969291225172719195}
+  - component: {fileID: 891562525649453281}
   - component: {fileID: 8961391821774688223}
   m_Layer: 0
   m_Name: glow (1)
@@ -1006,7 +1058,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5223017637199327586}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 4}
   m_LocalScale: {x: 4.9485097, y: 4.9485097, z: 4.9485097}
   m_ConstrainProportionsScale: 0
@@ -1020,7 +1072,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5223017637199327586}
-  m_Mesh: {fileID: 4300000, guid: dbc0294d6dc442740b5a4d45d287672b, type: 2}
+  m_Mesh: {fileID: 4300000, guid: ed6e1f82448b8c343bbbfc2464d5f437, type: 2}
 --- !u!23 &7969291225172719195
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1028,7 +1080,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5223017637199327586}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -1040,7 +1092,8 @@ MeshRenderer:
   m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
-  m_Materials: []
+  m_Materials:
+  - {fileID: 2100000, guid: fbe214e5387c5d441a754d1818983c8f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1062,6 +1115,28 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &891562525649453281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5223017637199327586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  Tiling: {x: 1, y: 1}
+  ScrollOffset: {x: 0, y: 0}
+  CurveOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
 --- !u!114 &8961391821774688223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1191,7 +1266,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6178365993377677910}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 8, y: 8, z: 8}
   m_ConstrainProportionsScale: 0
@@ -1261,6 +1336,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}

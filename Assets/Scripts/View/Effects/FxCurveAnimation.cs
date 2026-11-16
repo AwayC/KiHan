@@ -35,7 +35,8 @@ namespace KiHan.View.Effects
     /// 原版 FXMaker NcCurveAnimation 的还原：按归一化时间 (延迟后经过时间 / 时长) 采样各曲线
     /// - 位置 / 旋转 (欧拉角)：原值 + 曲线值 × 倍率
     /// - 缩放：原值 × 曲线值 × 倍率
-    /// - 颜色 / 网格颜色：在 from→to 之间按曲线值插值，只改勾选的通道 (原版逐通道写入；同节点多条颜色曲线各管各的通道，未被任何曲线勾选的通道保持 1)，乘到材质颜色上
+    /// - 颜色 / 网格颜色：在 from→to 之间按曲线值插值，只改勾选的通道 (原版逐通道写入；同节点多条颜色曲线各管各的通道，未被任何曲线勾选的通道保持 1)；
+    ///   颜色乘到材质色调 (_TintColor / _Color)，网格颜色乘到 _NcMeshColor
     /// - 贴图偏移：曲线值 × 倍率，只改勾选的轴
     /// 播完且 autoDestruct 时隐藏本节点及子节点 (原版销毁节点)
     /// </summary>
@@ -134,15 +135,12 @@ namespace KiHan.View.Effects
                         scaled = true;
                         break;
                     case FxCurveType.Color:
+                        if (state == null) break;
+                        state.CurveTint = LerpChannels(c, v, state.CurveTint);
+                        break;
                     case FxCurveType.MeshColor:
                         if (state == null) break;
-                        Color lerped = Color.LerpUnclamped(c.from, c.to, v);
-                        Color tint = state.CurveTint;
-                        if (c.x) tint.r = lerped.r;
-                        if (c.y) tint.g = lerped.g;
-                        if (c.z) tint.b = lerped.b;
-                        if (c.w) tint.a = Mathf.Clamp01(lerped.a);
-                        state.CurveTint = tint;
+                        state.MeshColor = LerpChannels(c, v, state.MeshColor);
                         break;
                     case FxCurveType.TextureUV:
                         if (state == null) break;
@@ -159,6 +157,19 @@ namespace KiHan.View.Effects
             if (rotated) transform.localEulerAngles = euler;
             if (scaled) transform.localScale = scale;
             if (autoDestruct) ApplyDestroyed(finished, false);
+        }
+
+        /// <summary>
+        /// 在 from→to 之间按曲线值插值，只改勾选的通道 (透明度限制在 0~1)
+        /// </summary>
+        private static Color LerpChannels(FxCurve c, float v, Color current)
+        {
+            Color lerped = Color.LerpUnclamped(c.from, c.to, v);
+            if (c.x) current.r = lerped.r;
+            if (c.y) current.g = lerped.g;
+            if (c.z) current.b = lerped.b;
+            if (c.w) current.a = Mathf.Clamp01(lerped.a);
+            return current;
         }
 
         private static Vector3 Mask(FxCurve c, float v)

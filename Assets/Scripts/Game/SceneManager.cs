@@ -205,6 +205,10 @@ public class SceneManager : UnitySingleton<SceneManager>
                 ActorView view = ViewManager.Instance.GetView(evt.EntityId);
                 if (view != null) view.StopBuffEffect(evt.BuffSerial);
                 break;
+            case ActionEventType.StopEffect:
+                ActorView owner = ViewManager.Instance.GetView(evt.EntityId);
+                if (owner != null) owner.StopNamedEffects(evt.Instance);
+                break;
             case ActionEventType.Camera:
                 CameraEventPlayer.Instance.Play(evt, _localSlot);
                 break;
@@ -219,7 +223,7 @@ public class SceneManager : UnitySingleton<SceneManager>
 
     /// <summary>
     /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置
-    /// 动作特效可在触发者的动作结束时提前停止 (stopOnActionEnd)，Buff 特效在 Buff 到期时停止
+    /// 跟随型、具名 (可被 StopEffect 停止) 与要求动作结束时停止 (stopOnActionEnd) 的动作特效登记到触发者，Buff 特效在 Buff 到期时停止
     /// </summary>
     private void PlayActionEffect(in ViewEvent evt)
     {
@@ -238,9 +242,10 @@ public class SceneManager : UnitySingleton<SceneManager>
         }
 
         int id = EffectManager.Instance.PlayEffect(data, evt.Loop);
-        if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !buff)) return;
+        if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !buff && string.IsNullOrEmpty(evt.Instance))) return;
 
-        owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0);
+        owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0,
+            buff ? null : evt.Instance);
     }
 
     private void PresentHit(HitEvent evt)

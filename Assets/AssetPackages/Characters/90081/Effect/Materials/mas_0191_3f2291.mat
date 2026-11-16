@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: mas_0191_3f2291
-  m_Shader: {fileID: 4800000, guid: 27d00c450bd8bfb4f89142d44684dbe0, type: 3}
+  m_Shader: {fileID: 4800000, guid: 3415c9fac3fd67246a4c56f9d30f6b26, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -16,21 +16,30 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3100
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _BlendTex:
+        m_Texture: {fileID: 2800000, guid: 5a26c20c5d8e94b4c99b9c18a7c01b73, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: 9a81f6276b3b2ad4c84f0135eb525c08, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _BlendAlpha: 0
+    - _Cull: 2
     - _DstBlend: 10
     - _SrcBlend: 5
+    - _ZTest: 8
+    - _ZWrite: 0
     m_Colors:
-    - _TintColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _NcMeshColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

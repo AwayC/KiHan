@@ -194,6 +194,8 @@ namespace KiHan.Editor
                     if (evt.type == ActionEventType.Spawn && !template.Spawns.ContainsKey(evt.spawnId))
                         problems.Add($"动作 {a.id} 第 {evt.frame} 帧生成了未配置的生成物 {evt.spawnId}");
                     if (evt.type == ActionEventType.Effect) RequireEffect(evt.asset, $"动作 {a.id} 第 {evt.frame} 帧");
+                    if (evt.type == ActionEventType.StopEffect && string.IsNullOrEmpty(evt.instance))
+                        problems.Add($"动作 {a.id} 第 {evt.frame} 帧的 StopEffect 没有填 instance (要停止的特效实例名，\"*\" 为全部)");
                     if (evt.type == ActionEventType.Sound) RequireSound(evt.asset, $"动作 {a.id} 第 {evt.frame} 帧");
                     if (evt.type == ActionEventType.Cinematic) RequireCinematic(evt.asset, $"动作 {a.id} 第 {evt.frame} 帧");
                     if (evt.type == ActionEventType.Buff || evt.type == ActionEventType.BuffRemoved)

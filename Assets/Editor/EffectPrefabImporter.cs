@@ -13,7 +13,8 @@ namespace KiHan.Editor
 {
     /// <summary>
     /// 导入 Reverse/tools/export_effects.py 导出的原版特效 (effects/&lt;特效名&gt;/effect.json + textures/ + meshes/) 到角色包：
-    /// - 贴图 → {角色}/Effect/Textures/，网格 → Effect/Meshes/ (外部网格用 1×1 面片 FxPlane 代替)，材质 → Effect/Materials/ (KiHan/Effect/Particle)
+    /// - 贴图 → {角色}/Effect/Textures/ (平铺模式按 textures/settings.json)，网格 → Effect/Meshes/ (解析不到的外部网格用 1×1 面片 FxPlane)，
+    ///   材质 → Effect/Materials/：Shader、关键字、贴图、浮点与颜色参数、渲染队列均由导出数据决定 (见 export_effects.py 文件头)
     /// - 每个特效生成 {角色}/Effect/{特效名}.prefab，包内资源 key 为 Effect/{特效名}：节点层级与变换照搬，
     ///   FXMaker 组件换成工程的 Fx* 组件，粒子系统按序列化路径逐项写入，根节点挂 EffectView (回收时间 = 原版特效时长)
     /// 外部工具可写入 Temp/EffectImport.request：每行一项 "导出目录|角色目录名"；脚本加载后执行一次
@@ -42,19 +43,59 @@ namespace KiHan.Editor
             public string renderer;
             public string[] materials;
             public int sortingOrder;
+            public bool rendererEnabled;
             public ComponentJson[] components;
             public EntryJson[] particleSystem;
             public EntryJson[] particleRenderer;
+            public string[] particleMeshes;
         }
 
         [Serializable]
         private class MaterialJson
         {
             public string key;
-            public string texture;
-            public float[] tint;
-            public string blend;
-            public float[] mainTexST;
+            public string shader;
+            public string[] keywords;
+            public int renderQueue;
+            public TextureJson[] textures;
+            public FloatJson[] floats;
+            public ColorJson[] colors;
+        }
+
+        [Serializable]
+        private class TextureJson
+        {
+            public string name;
+            public string path;
+            public float[] st;
+        }
+
+        [Serializable]
+        private class FloatJson
+        {
+            public string name;
+            public float value;
+        }
+
+        [Serializable]
+        private class ColorJson
+        {
+            public string name;
+            public float[] value;
+        }
+
+        [Serializable]
+        private class TextureSettingsJson
+        {
+            public TextureWrapJson[] textures;
+        }
+
+        [Serializable]
+        private class TextureWrapJson
+        {
+            public string file;
+            public int wrapU;
+            public int wrapV;
         }
 
         [Serializable]
@@ -124,9 +165,13 @@ namespace KiHan.Editor
         }
 
         private const string CharacterRoot = "Assets/AssetPackages/Characters";
-        private const string ShaderName = "KiHan/Effect/Particle";
         private const string RequestPath = "Temp/EffectImport.request";
         private const string PlaneMesh = "plane";
+
+        /// <summary>
+        /// 原版透明队列 (3000 起) 整体后移到角色 (Transparent) 之后，保持原版的相对先后
+        /// </summary>
+        private const int TransparentQueueShift = 100;
 
         private string _exportDir = "";
         private string _character = "";
@@ -196,7 +241,7 @@ namespace KiHan.Editor
             ImportTextures(Path.Combine(exportDir, "textures"), texDir);
             var meshes = new Dictionary<string, Mesh>();
             var materials = new Dictionary<string, Material>();
-            Shader shader = Shader.Find(ShaderName);
+            var shaders = new Dictionary<string, Shader>();
             int unknownProps = 0;
 
             foreach (string dir in effectDirs)
@@ -204,7 +249,7 @@ namespace KiHan.Editor
                 var effect = JsonUtility.FromJson<EffectJson>(File.ReadAllText(Path.Combine(dir, "effect.json")));
                 foreach (MaterialJson m in effect.materials ?? Array.Empty<MaterialJson>())
                 {
-                    if (!materials.ContainsKey(m.key)) materials[m.key] = SaveMaterial(m, matDir, texDir, shader);
+                    if (!materials.ContainsKey(m.key)) materials[m.key] = SaveMaterial(m, matDir, texDir, shaders);
                 }
 
                 var nodes = new GameObject[effect.nodes.Length];
@@ -248,19 +293,20 @@ namespace KiHan.Editor
             Dictionary<string, Mesh> meshes, Dictionary<string, Material> materials)
         {
             int unknown = 0;
-            // 贴图缺失的材质 (原版贴图在未收集的外部包中) 不使用：工程 Shader 无贴图时按纯白采样，会画出大片白色方块
+            // 主贴图缺失的材质 (原版贴图在未收集的外部包中) 不使用：按纯白采样会画出大片白色方块；没有主贴图属性的 Shader (屏幕扭曲) 照常使用
             Material[] mats = (node.materials ?? Array.Empty<string>())
                 .Select(k => k != null && materials.TryGetValue(k, out Material m) ? m : null)
-                .Where(m => m != null && m.mainTexture != null).ToArray();
+                .Where(m => m != null && (!m.HasProperty(MainTexId) || m.GetTexture(MainTexId) != null)).ToArray();
 
+            // 原版关闭的渲染器保持关闭 (不挂 FxRendererState，否则会被每帧重新打开)
             if (node.renderer == "mesh" && !string.IsNullOrEmpty(node.mesh))
             {
                 go.AddComponent<MeshFilter>().sharedMesh = LoadMesh(node.mesh, exportDir, meshDir, meshes);
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = mats;
                 mr.sortingOrder = node.sortingOrder;
-                if (mats.Length == 0) mr.enabled = false;
-                else go.AddComponent<FxRendererState>();
+                mr.enabled = mats.Length > 0 && node.rendererEnabled;
+                if (mr.enabled) go.AddComponent<FxRendererState>();
             }
             else if (node.particleSystem != null && node.particleSystem.Length > 0)
             {
@@ -268,10 +314,14 @@ namespace KiHan.Editor
                 unknown += ApplyEntries(new SerializedObject(ps), node.particleSystem);
                 var psr = go.GetComponent<ParticleSystemRenderer>();
                 if (node.particleRenderer != null) unknown += ApplyEntries(new SerializedObject(psr), node.particleRenderer);
+                if (node.particleMeshes != null && node.particleMeshes.Length > 0)
+                {
+                    psr.SetMeshes(node.particleMeshes.Select(k => LoadMesh(k, exportDir, meshDir, meshes)).ToArray());
+                }
                 psr.sharedMaterials = mats;
                 // 材质全部缺失 (原版引用外部包材质) 时关闭渲染器：Unity 2022.3 渲染 0 材质的粒子渲染器会原生崩溃 (Camera.Render 内 SIGSEGV)，
                 // 粒子仍正常模拟 (子发射器等依赖不受影响)
-                if (mats.Length == 0) psr.enabled = false;
+                if (mats.Length == 0 || !node.rendererEnabled) psr.enabled = false;
                 psr.sortingOrder = node.sortingOrder;
                 if (psr.enabled) go.AddComponent<FxRendererState>();
             }
@@ -339,22 +389,45 @@ namespace KiHan.Editor
                 File.Copy(src, dst, true);
                 copied.Add(dst);
             }
+            // 原版平铺模式 (0 Repeat / 1 Clamp / 2 Mirror / 3 MirrorOnce)，没有记录的贴图按 Repeat
+            var wraps = new Dictionary<string, TextureWrapJson>();
+            string settingsPath = Path.Combine(srcDir, "settings.json");
+            if (File.Exists(settingsPath))
+            {
+                foreach (TextureWrapJson w in JsonUtility.FromJson<TextureSettingsJson>(File.ReadAllText(settingsPath)).textures ?? Array.Empty<TextureWrapJson>())
+                {
+                    wraps[w.file] = w;
+                }
+            }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             foreach (string path in copied)
             {
                 if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
-                if (importer.textureType == TextureImporterType.Default && importer.wrapMode == TextureWrapMode.Repeat
+                wraps.TryGetValue(Path.GetFileName(path), out TextureWrapJson wrap);
+                var wrapU = (TextureWrapMode)(wrap != null ? wrap.wrapU : 0);
+                var wrapV = (TextureWrapMode)(wrap != null ? wrap.wrapV : 0);
+                if (importer.textureType == TextureImporterType.Default && importer.wrapModeU == wrapU && importer.wrapModeV == wrapV
                     && !importer.mipmapEnabled && importer.alphaIsTransparency) continue;
                 importer.textureType = TextureImporterType.Default;
-                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.wrapModeU = wrapU;
+                importer.wrapModeV = wrapV;
                 importer.mipmapEnabled = false;
                 importer.alphaIsTransparency = true;
                 importer.SaveAndReimport();
             }
         }
 
-        private static Material SaveMaterial(MaterialJson m, string matDir, string texDir, Shader shader)
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
+        private static Material SaveMaterial(MaterialJson m, string matDir, string texDir, Dictionary<string, Shader> shaders)
         {
+            if (!shaders.TryGetValue(m.shader, out Shader shader))
+            {
+                shader = Shader.Find(m.shader);
+                if (shader == null) throw new InvalidOperationException($"[EffectPrefabImporter] 找不到 Shader {m.shader} (材质 {m.key})");
+                shaders[m.shader] = shader;
+            }
+
             string path = $"{matDir}/{SafeName(m.key)}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
@@ -363,16 +436,23 @@ namespace KiHan.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            if (!string.IsNullOrEmpty(m.texture))
+            mat.shaderKeywords = m.keywords ?? Array.Empty<string>();
+            foreach (TextureJson t in m.textures ?? Array.Empty<TextureJson>())
             {
-                mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/{Path.GetFileName(m.texture)}");
+                if (!mat.HasProperty(t.name)) continue;
+                mat.SetTexture(t.name, AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/{Path.GetFileName(t.path)}"));
+                mat.SetTextureScale(t.name, new Vector2(t.st[0], t.st[1]));
+                mat.SetTextureOffset(t.name, new Vector2(t.st[2], t.st[3]));
             }
-            mat.mainTextureScale = new Vector2(m.mainTexST[0], m.mainTexST[1]);
-            mat.mainTextureOffset = new Vector2(m.mainTexST[2], m.mainTexST[3]);
-            mat.SetColor("_TintColor", ToColor(m.tint));
-            bool additive = m.blend == "Additive";
-            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            foreach (FloatJson f in m.floats ?? Array.Empty<FloatJson>())
+            {
+                if (mat.HasProperty(f.name)) mat.SetFloat(f.name, f.value);
+            }
+            foreach (ColorJson c in m.colors ?? Array.Empty<ColorJson>())
+            {
+                if (mat.HasProperty(c.name)) mat.SetColor(c.name, ToColor(c.value));
+            }
+            mat.renderQueue = m.renderQueue >= 2500 ? m.renderQueue + TransparentQueueShift : m.renderQueue;
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -386,25 +466,27 @@ namespace KiHan.Editor
                 mesh = SaveMesh($"{meshDir}/FxPlane.asset", new[]
                 {
                     new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f)
-                }, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) }, null, new[] { 0, 2, 1, 2, 3, 1 });
+                }, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) }, null, null, new[] { 0, 2, 1, 2, 3, 1 });
             }
             else
             {
                 MeshFile data = MeshFile.Parse(File.ReadAllText(Path.Combine(exportDir, key)));
-                mesh = SaveMesh($"{meshDir}/{SafeName(Path.GetFileNameWithoutExtension(key))}.asset", data.Vertices, data.Uv, data.Colors, data.Triangles);
+                mesh = SaveMesh($"{meshDir}/{SafeName(Path.GetFileNameWithoutExtension(key))}.asset", data.Vertices, data.Uv, data.Uv2, data.Colors, data.Triangles);
             }
             meshes[key] = mesh;
             return mesh;
         }
 
-        private static Mesh SaveMesh(string path, Vector3[] vertices, Vector2[] uv, Color[] colors, int[] triangles)
+        private static Mesh SaveMesh(string path, Vector3[] vertices, Vector2[] uv, Vector2[] uv2, Color[] colors, int[] triangles)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool created = mesh == null;
             if (created) mesh = new Mesh();
             mesh.Clear();
+            mesh.indexFormat = vertices.Length > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.vertices = vertices;
             if (uv != null && uv.Length == vertices.Length) mesh.uv = uv;
+            if (uv2 != null && uv2.Length == vertices.Length) mesh.uv2 = uv2;
             mesh.colors = colors != null && colors.Length == vertices.Length ? colors : Enumerable.Repeat(Color.white, vertices.Length).ToArray();
             mesh.triangles = triangles;
             mesh.RecalculateBounds();
@@ -414,12 +496,13 @@ namespace KiHan.Editor
         }
 
         /// <summary>
-        /// 网格 JSON：vertices / uv / colors 为嵌套数组，JsonUtility 不支持，按数字序列手动解析
+        /// 网格 JSON：vertices / uv / uv2 / colors 为嵌套数组，JsonUtility 不支持，按数字序列手动解析
         /// </summary>
         private class MeshFile
         {
             public Vector3[] Vertices;
             public Vector2[] Uv;
+            public Vector2[] Uv2;
             public Color[] Colors;
             public int[] Triangles;
 
@@ -429,6 +512,7 @@ namespace KiHan.Editor
                 {
                     Vertices = Group(Numbers(json, "vertices"), 3).Select(v => new Vector3(v[0], v[1], v[2])).ToArray(),
                     Uv = Group(Numbers(json, "uv"), 2).Select(v => new Vector2(v[0], v[1])).ToArray(),
+                    Uv2 = Group(Numbers(json, "uv2"), 2).Select(v => new Vector2(v[0], v[1])).ToArray(),
                     Colors = Group(Numbers(json, "colors"), 4).Select(v => new Color(v[0], v[1], v[2], v[3])).ToArray(),
                     Triangles = Numbers(json, "triangles").Select(v => (int)v).ToArray(),
                 };

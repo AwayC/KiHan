@@ -4,15 +4,22 @@ namespace KiHan.View.Effects
 {
     /// <summary>
     /// 特效渲染器的动画状态汇总：各动画组件只写入自己的槽位，每帧由本组件合成后一次性写入 MaterialPropertyBlock
-    /// (不实例化材质，0 GC)。颜色 = 材质 _TintColor × 曲线颜色 × 变色；贴图 ST = 材质 ST × 序列帧 × 平铺，偏移相加
+    /// (不实例化材质，0 GC)。
+    /// - 色调 = 材质色调 × 曲线颜色 × 变色；色调属性按材质 Shader 取 _TintColor (粒子) 或 _Color (总 Shader / 双贴图)
+    /// - 网格颜色 _NcMeshColor = 材质值 × 网格颜色曲线 (原版 NcCurveAnimation MeshColor)
+    /// - 贴图 ST = 材质 ST × 序列帧 × 平铺，偏移相加
     /// </summary>
     [RequireComponent(typeof(Renderer))]
     public sealed class FxRendererState : MonoBehaviour
     {
-        private static readonly int TintId = Shader.PropertyToID("_TintColor");
+        private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int MeshColorId = Shader.PropertyToID("_NcMeshColor");
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         private static readonly int MainTexStId = Shader.PropertyToID("_MainTex_ST");
 
         public Color CurveTint = Color.white;
+        public Color MeshColor = Color.white;
         public Color ChangeTint = Color.white;
         public Vector2 SpriteScale = Vector2.one;
         public Vector2 SpriteOffset = Vector2.zero;
@@ -32,7 +39,11 @@ namespace KiHan.View.Effects
 
         private Renderer _renderer;
         private MaterialPropertyBlock _block;
-        private Color _baseTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        private int _tintId = -1;
+        private Color _baseTint = Color.white;
+        private bool _hasMeshColor;
+        private Color _baseMeshColor = Color.white;
+        private bool _hasMainSt;
         private Vector4 _baseSt = new Vector4(1f, 1f, 0f, 0f);
 
         private void Init()
@@ -41,8 +52,17 @@ namespace KiHan.View.Effects
             _renderer = GetComponent<Renderer>();
             _block = new MaterialPropertyBlock();
             Material mat = _renderer.sharedMaterial;
-            if (mat != null && mat.HasProperty(TintId)) _baseTint = mat.GetColor(TintId);
-            if (mat != null && mat.HasProperty(MainTexStId)) _baseSt = mat.GetVector(MainTexStId);
+            if (mat == null) return;
+            _tintId = mat.HasProperty(TintColorId) ? TintColorId : mat.HasProperty(ColorId) ? ColorId : -1;
+            if (_tintId != -1) _baseTint = mat.GetColor(_tintId);
+            _hasMeshColor = mat.HasProperty(MeshColorId);
+            if (_hasMeshColor) _baseMeshColor = mat.GetColor(MeshColorId);
+            _hasMainSt = mat.HasProperty(MainTexId);
+            if (_hasMainSt)
+            {
+                Vector2 s = mat.GetTextureScale(MainTexId), o = mat.GetTextureOffset(MainTexId);
+                _baseSt = new Vector4(s.x, s.y, o.x, o.y);
+            }
         }
 
         private void OnEnable()
@@ -53,6 +73,7 @@ namespace KiHan.View.Effects
         internal void ResetState()
         {
             CurveTint = Color.white;
+            MeshColor = Color.white;
             ChangeTint = Color.white;
             SpriteScale = Vector2.one;
             SpriteOffset = Vector2.zero;
@@ -78,8 +99,9 @@ namespace KiHan.View.Effects
             var scale = new Vector2(_baseSt.x * SpriteScale.x * Tiling.x, _baseSt.y * SpriteScale.y * Tiling.y);
             Vector2 offset = new Vector2(_baseSt.z, _baseSt.w) + SpriteOffset + ScrollOffset + CurveOffset;
             _renderer.GetPropertyBlock(_block);
-            _block.SetColor(TintId, _baseTint * CurveTint * ChangeTint);
-            _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
+            if (_tintId != -1) _block.SetColor(_tintId, _baseTint * CurveTint * ChangeTint);
+            if (_hasMeshColor) _block.SetColor(MeshColorId, _baseMeshColor * MeshColor);
+            if (_hasMainSt) _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
             _renderer.SetPropertyBlock(_block);
         }
     }

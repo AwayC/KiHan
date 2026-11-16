@@ -2548,6 +2548,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -2585,7 +2586,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5917643011281467195}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.70186317, y: 0.7047921, z: 0.07284209, w: 0.07314607}
+  m_LocalRotation: {x: 0.70186317, y: 0.704792, z: 0.07284206, w: 0.07314603}
   m_LocalPosition: {x: 0.099999905, y: -0.09, z: 0.1}
   m_LocalScale: {x: 1.9489731, y: 0.8, z: 0.2}
   m_ConstrainProportionsScale: 0
@@ -2655,6 +2656,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -2836,7 +2838,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6609882545536159041}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00020352194, y: 0.27523383, z: 0.015187647, w: -0.96125734}
+  m_LocalRotation: {x: -0.00020340722, y: -0.27523378, z: -0.015187632, w: 0.9612574}
   m_LocalPosition: {x: -1.19, y: -0.049999002, z: 1.07}
   m_LocalScale: {x: 2.4251678, y: 21.249043, z: 2.4251688}
   m_ConstrainProportionsScale: 0
@@ -2906,6 +2908,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
@@ -3114,6 +3117,7 @@ GameObject:
   - component: {fileID: 1186703106326513851}
   - component: {fileID: 4755212116821469679}
   - component: {fileID: 1031095081842969313}
+  - component: {fileID: 779215202093359756}
   - component: {fileID: 2508932986083943419}
   - component: {fileID: 1768602811122954508}
   m_Layer: 0
@@ -3131,7 +3135,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6950871932162968900}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7574782, z: 0, w: 0.65286046}
+  m_LocalRotation: {x: 0, y: 0.7574782, z: 0, w: 0.6528604}
   m_LocalPosition: {x: -0.57, y: -0.05, z: -0.73}
   m_LocalScale: {x: 17.386309, y: 8.243318, z: 19.707457}
   m_ConstrainProportionsScale: 0
@@ -3145,7 +3149,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6950871932162968900}
-  m_Mesh: {fileID: 4300000, guid: dbc0294d6dc442740b5a4d45d287672b, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 60ba8f6b10905e344b60ef37ad6ff993, type: 2}
 --- !u!23 &1031095081842969313
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3153,7 +3157,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6950871932162968900}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -3165,7 +3169,8 @@ MeshRenderer:
   m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
-  m_Materials: []
+  m_Materials:
+  - {fileID: 2100000, guid: 53720eefa523f5e4b89bac7c2960ecbc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3187,6 +3192,28 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &779215202093359756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6950871932162968900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  Tiling: {x: 1, y: 1}
+  ScrollOffset: {x: 0, y: 0}
+  CurveOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
 --- !u!114 &2508932986083943419
 MonoBehaviour:
   m_ObjectHideFlags: 0

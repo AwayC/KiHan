@@ -75,6 +75,11 @@ namespace KiHan.View.Render
             /// Buff 层编号 (0 表示不是 Buff 特效)：Buff 到期时按编号停止
             /// </summary>
             public int BuffSerial;
+
+            /// <summary>
+            /// 动作特效的实例名 (StopEffect 按名停止)，为空表示未命名
+            /// </summary>
+            public string Instance;
         }
 
         private readonly List<BoundEffect> _boundEffects = new List<BoundEffect>(4);
@@ -151,7 +156,8 @@ namespace KiHan.View.Render
         /// 登记本角色触发的特效
         /// </summary>
         /// <param name="follow">跟随型 (特效已由 EffectManager 挂到 Body 下)：逐帧对齐锚点并随朝向镜像；否则只跟踪停止条件</param>
-        public void AttachEffect(int effectId, bool follow, string anchor, Vector2Int offset, int actionSerial, bool stopOnActionEnd, int buffSerial = 0)
+        public void AttachEffect(int effectId, bool follow, string anchor, Vector2Int offset, int actionSerial, bool stopOnActionEnd,
+            int buffSerial = 0, string instance = null)
         {
             _boundEffects.Add(new BoundEffect
             {
@@ -161,9 +167,26 @@ namespace KiHan.View.Render
                 Offset = offset,
                 ActionSerial = actionSerial,
                 StopOnActionEnd = stopOnActionEnd,
-                BuffSerial = buffSerial
+                BuffSerial = buffSerial,
+                Instance = instance
             });
             UpdateBoundEffects();
+        }
+
+        /// <summary>
+        /// 动作事件 StopEffect：停止实例名为 instance 的动作特效；"*" 停止已登记的全部动作特效 (Buff 特效除外)
+        /// </summary>
+        public void StopNamedEffects(string instance)
+        {
+            if (string.IsNullOrEmpty(instance)) return;
+            bool all = instance == "*";
+            for (int i = _boundEffects.Count - 1; i >= 0; i--)
+            {
+                BoundEffect bound = _boundEffects[i];
+                if (bound.BuffSerial != 0 || (!all && bound.Instance != instance)) continue;
+                EffectManager.Instance.StopEffect(bound.EffectId);
+                _boundEffects.RemoveAt(i);
+            }
         }
 
         /// <summary>

@@ -157,6 +157,7 @@ namespace KiHan.Logic
                 Bind = evt.bind,
                 StopOnActionEnd = evt.stopOnActionEnd,
                 Loop = evt.loop,
+                Instance = evt.instance,
                 FacingLeft = source.FacingLeft,
                 Position = point,
                 Audience = evt.audience,

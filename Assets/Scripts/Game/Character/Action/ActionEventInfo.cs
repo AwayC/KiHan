@@ -9,6 +9,7 @@ namespace KiHan.Logic
     /// 动作事件类型
     /// - Spawn 影响逻辑：生成投射物 / 分身 (BattleWorld 在本帧末尾统一执行)
     /// - Effect / Camera 只通知表现层 (BattleWorld.ViewEvents)，不影响逻辑状态
+    /// - StopEffect 只通知表现层：停止本角色具名 (instance) 的动作特效，instance 为 "*" 时停止本角色全部动作特效 (Buff 特效除外)
     /// - Sound / Cinematic 只通知表现层
     /// - Buff / BuffRemoved 只出现在表现事件中 (Buff 添加 / 移除时播放 / 停止循环特效)；给角色加 Buff 用动作指令 addBuff
     /// </summary>
@@ -21,6 +22,7 @@ namespace KiHan.Logic
         BuffRemoved = 4,
         Sound = 5,
         Cinematic = 6,
+        StopEffect = 7,
     }
 
     /// <summary>Cinematic 事件的观看者 (按本机槽位过滤，表现层判断)</summary>
@@ -75,6 +77,11 @@ namespace KiHan.Logic
         public bool loop;
 
         /// <summary>
+        /// Effect：实例名 (同一角色内唯一，供 StopEffect 按名停止)；StopEffect：要停止的实例名，"*" 为全部动作特效
+        /// </summary>
+        public string instance;
+
+        /// <summary>
         /// Cinematic / Camera：谁能看到 (All / Self / Others)
         /// </summary>
         public CinematicAudience audience;
@@ -104,7 +111,7 @@ namespace KiHan.Logic
     {
         public int frame;
 
-        [Tooltip("Effect / Spawn / Camera / Buff / Sound / Cinematic")]
+        [Tooltip("Effect / Spawn / Camera / StopEffect / Sound / Cinematic")]
         public string type;
 
         public string asset;
@@ -114,6 +121,9 @@ namespace KiHan.Logic
         public bool bind;
         public bool stopOnActionEnd;
         public bool loop;
+
+        [Tooltip("Effect：实例名 (供 StopEffect 停止)；StopEffect：要停止的实例名，\"*\" 为本角色全部动作特效")]
+        public string instance;
 
         [Tooltip("Cinematic：All / Self / Others")]
         public string audience;
@@ -143,6 +153,7 @@ namespace KiHan.Logic
                 bind = bind && !world,
                 stopOnActionEnd = stopOnActionEnd || loop,
                 loop = loop,
+                instance = instance ?? string.Empty,
                 audience = ActionData.ParseEnum(audience, CinematicAudience.All),
                 useWorldPos = world,
                 worldPos = world ? worldPos.ToRuntime() : FPVector3.zero,
@@ -195,6 +206,11 @@ namespace KiHan.Logic
         public bool Bind;
         public bool StopOnActionEnd;
         public bool Loop;
+
+        /// <summary>
+        /// Effect：实例名；StopEffect：要停止的实例名 ("*" 为全部)
+        /// </summary>
+        public string Instance;
         public bool FacingLeft;
 
         /// <summary>

@@ -150,6 +150,18 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 5,
+            "y": 7
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -190,17 +202,13 @@
             "x": 0,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081101b"
         },
         {
           "frame": 12,
-          "type": "Effect",
-          "asset": "Effect/90081101",
-          "offset": {
-            "x": 0,
-            "y": 0
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081101b"
         }
       ]
     },
@@ -265,6 +273,28 @@
             "attack3"
           ],
           "priority": 0
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 4,
+            "y": 7
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        },
+        {
+          "on": "hit",
+          "range": {
+            "x": 10,
+            "y": 14
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
         }
       ],
       "attackPhase": [
@@ -334,17 +364,13 @@
             "x": 0,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081103b"
         },
         {
           "frame": 9,
-          "type": "Effect",
-          "asset": "Effect/90081103",
-          "offset": {
-            "x": 0,
-            "y": 0
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081103b"
         },
         {
           "frame": 10,
@@ -354,7 +380,8 @@
             "x": 0,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081104b"
         },
         {
           "frame": 10,
@@ -364,17 +391,13 @@
             "x": -60,
             "y": 5
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081105b"
         },
         {
           "frame": 12,
-          "type": "Effect",
-          "asset": "Effect/90081105",
-          "offset": {
-            "x": -60,
-            "y": 5
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081105b"
         },
         {
           "frame": 12,
@@ -388,13 +411,8 @@
         },
         {
           "frame": 21,
-          "type": "Effect",
-          "asset": "Effect/90081104",
-          "offset": {
-            "x": 0,
-            "y": 0
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081104b"
         }
       ]
     },
@@ -461,6 +479,18 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 9,
+            "y": 13
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -501,7 +531,8 @@
             "x": 0,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081107b"
         },
         {
           "frame": 9,
@@ -511,27 +542,18 @@
             "x": 40,
             "y": 6
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081108b"
         },
         {
           "frame": 10,
-          "type": "Effect",
-          "asset": "Effect/90081107",
-          "offset": {
-            "x": 0,
-            "y": 0
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "90081107b"
         },
         {
           "frame": 14,
-          "type": "Effect",
-          "asset": "Effect/90081108",
-          "offset": {
-            "x": 40,
-            "y": 6
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081108b"
         }
       ]
     },
@@ -603,17 +625,13 @@
             "x": -15,
             "y": 130
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081121b"
         },
         {
           "frame": 17,
-          "type": "Effect",
-          "asset": "Effect/90081121",
-          "offset": {
-            "x": -20,
-            "y": 150
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081121b"
         }
       ]
     },
@@ -736,6 +754,18 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 25,
+            "y": 29
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -784,7 +814,8 @@
             "x": -10,
             "y": 90
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081121b"
         },
         {
           "frame": 16,
@@ -893,13 +924,8 @@
       "events": [
         {
           "frame": 0,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 50,
-            "y": 162
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "xielunyan"
         },
         {
           "frame": 3,
@@ -1028,13 +1054,8 @@
       "events": [
         {
           "frame": 0,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 50,
-            "y": 162
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "xielunyan"
         },
         {
           "frame": 3,
@@ -1232,7 +1253,8 @@
             "x": -350,
             "y": 5
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081202b"
         },
         {
           "frame": 9,
@@ -1255,6 +1277,11 @@
           "bind": false
         },
         {
+          "frame": 14,
+          "type": "StopEffect",
+          "instance": "90174201b"
+        },
+        {
           "frame": 16,
           "type": "Effect",
           "asset": "Effect/90081211",
@@ -1262,7 +1289,8 @@
             "x": 105,
             "y": -3
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081211b"
         },
         {
           "frame": 18,
@@ -1272,37 +1300,23 @@
             "x": 62,
             "y": 140
           },
-          "bind": true
+          "bind": true,
+          "instance": "xielunyan"
         },
         {
           "frame": 25,
-          "type": "Effect",
-          "asset": "Effect/90081211",
-          "offset": {
-            "x": 105,
-            "y": -3
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "90081211b"
         },
         {
           "frame": 28,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 50,
-            "y": 162
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "xielunyan"
         },
         {
           "frame": 31,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 15,
-            "y": 220
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "xielunyan"
         }
       ]
     },
@@ -1326,13 +1340,8 @@
       "events": [
         {
           "frame": 0,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 50,
-            "y": 162
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "xielunyan"
         },
         {
           "frame": 3,
@@ -1636,7 +1645,8 @@
             "x": -350,
             "y": 5
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081202b"
         },
         {
           "frame": 3,
@@ -1659,6 +1669,11 @@
           "bind": false
         },
         {
+          "frame": 8,
+          "type": "StopEffect",
+          "instance": "90174201b"
+        },
+        {
           "frame": 10,
           "type": "Effect",
           "asset": "Effect/90081211",
@@ -1666,17 +1681,13 @@
             "x": 105,
             "y": -3
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081211b"
         },
         {
           "frame": 19,
-          "type": "Effect",
-          "asset": "Effect/90081211",
-          "offset": {
-            "x": 105,
-            "y": -3
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "90081211b"
         }
       ]
     },
@@ -1700,13 +1711,8 @@
       "events": [
         {
           "frame": 0,
-          "type": "Effect",
-          "asset": "Effect/90081001",
-          "offset": {
-            "x": 50,
-            "y": 162
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "xielunyan"
         },
         {
           "frame": 3,
@@ -1898,7 +1904,8 @@
             "x": -350,
             "y": 5
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081202b"
         },
         {
           "frame": 2,
@@ -1921,6 +1928,11 @@
           "bind": false
         },
         {
+          "frame": 7,
+          "type": "StopEffect",
+          "instance": "90174201b"
+        },
+        {
           "frame": 9,
           "type": "Effect",
           "asset": "Effect/90081211",
@@ -1928,17 +1940,13 @@
             "x": 105,
             "y": -3
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081211b"
         },
         {
           "frame": 18,
-          "type": "Effect",
-          "asset": "Effect/90081211",
-          "offset": {
-            "x": 105,
-            "y": -3
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "90081211b"
         }
       ]
     },
@@ -1977,6 +1985,18 @@
           "rateX": "0",
           "rateY": "0",
           "turn": true
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 5,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
         }
       ],
       "attackPhase": [
@@ -2197,6 +2217,18 @@
           "turn": true
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 4,
+            "y": 7
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -2332,6 +2364,18 @@
           "turn": true
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 1,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -2400,6 +2444,18 @@
           "rateX": "0",
           "rateY": "0",
           "turn": true
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 0,
+            "y": 3
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
         }
       ],
       "attackPhase": [
@@ -2556,7 +2612,8 @@
             "x": -100,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081405b"
         },
         {
           "frame": 38,
@@ -2625,13 +2682,8 @@
         },
         {
           "frame": 66,
-          "type": "Effect",
-          "asset": "Effect/90081405",
-          "offset": {
-            "x": -100,
-            "y": 0
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081405b"
         },
         {
           "frame": 66,
@@ -2661,17 +2713,13 @@
             "x": 0,
             "y": -4400
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081408b"
         },
         {
           "frame": 90,
-          "type": "Effect",
-          "asset": "Effect/90081408",
-          "offset": {
-            "x": 0,
-            "y": -4400
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081408b"
         },
         {
           "frame": 90,
@@ -2696,7 +2744,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 110,
@@ -2706,7 +2755,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 120,
@@ -2716,7 +2766,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 130,
@@ -2726,7 +2777,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 140,
@@ -2736,7 +2788,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 150,
@@ -2746,7 +2799,8 @@
             "x": 0,
             "y": -4400
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081408b"
         },
         {
           "frame": 165,
@@ -2762,6 +2816,11 @@
             "y": 0
           },
           "bind": false
+        },
+        {
+          "frame": 200,
+          "type": "StopEffect",
+          "instance": "*"
         },
         {
           "frame": 200,
@@ -2914,7 +2973,8 @@
             "x": 3,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081502b"
         },
         {
           "frame": 0,
@@ -2944,7 +3004,8 @@
             "x": 70,
             "y": 150
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081504b"
         },
         {
           "frame": 3,
@@ -2958,13 +3019,8 @@
         },
         {
           "frame": 10,
-          "type": "Effect",
-          "asset": "Effect/90081502",
-          "offset": {
-            "x": 3,
-            "y": 0
-          },
-          "bind": true
+          "type": "StopEffect",
+          "instance": "90081502b"
         }
       ]
     },
@@ -3019,17 +3075,13 @@
             "x": -100,
             "y": 0
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081508b"
         },
         {
           "frame": 5,
-          "type": "Effect",
-          "asset": "Effect/90081508",
-          "offset": {
-            "x": -100,
-            "y": 0
-          },
-          "bind": false
+          "type": "StopEffect",
+          "instance": "90081508b"
         }
       ]
     },
@@ -3089,7 +3141,8 @@
             "x": -15,
             "y": 130
           },
-          "bind": true
+          "bind": true,
+          "instance": "90081121b"
         }
       ]
     },
@@ -3132,7 +3185,8 @@
             "x": 20,
             "y": 130
           },
-          "bind": false
+          "bind": false,
+          "instance": "90081121b"
         }
       ]
     },
