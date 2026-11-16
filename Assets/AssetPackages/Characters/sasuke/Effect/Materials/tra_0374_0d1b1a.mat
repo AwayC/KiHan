@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3100
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -24,13 +24,24 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 6688a55414249e34e8dd2b934dec9093, type: 3}
+        m_Texture: {fileID: 2800000, guid: 0df70fa2ba4fa4f4d836b35315d80a43, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Mask:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _DstBlend: 10
+    - _Cull: 0
+    - _DstBlend: 1
+    - _MirrorType: 3
+    - _Multiplier: 2
     - _SrcBlend: 5
+    - _UseMask: 0
+    - _ZTest: 8
+    - _ZWrite: 0
     m_Colors:
-    - _TintColor: {r: 0.25, g: 0.25, b: 0.25, a: 0.25}
+    - _NcMeshColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TintColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []

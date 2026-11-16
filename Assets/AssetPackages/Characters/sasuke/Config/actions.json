@@ -150,6 +150,48 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 4,
+            "y": 7
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 3,
+            "y": 3
+          },
+          "moveX": "0.2"
+        },
+        {
+          "frameRange": {
+            "x": 4,
+            "y": 4
+          },
+          "moveX": "0.2656"
+        },
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 5
+          },
+          "moveX": "0.1489"
+        },
+        {
+          "frameRange": {
+            "x": 6,
+            "y": 6
+          },
+          "moveX": "0.03227"
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -255,6 +297,48 @@
             "attack3"
           ],
           "priority": 0
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 4,
+            "y": 7
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 5
+          },
+          "moveX": "0.1328"
+        },
+        {
+          "frameRange": {
+            "x": 6,
+            "y": 6
+          },
+          "moveX": "0.09947"
+        },
+        {
+          "frameRange": {
+            "x": 7,
+            "y": 7
+          },
+          "moveX": "0.06613"
+        },
+        {
+          "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "moveX": "0.0328"
         }
       ],
       "attackPhase": [
@@ -364,6 +448,62 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 6,
+            "y": 10
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 5
+          },
+          "moveX": "0.1826"
+        },
+        {
+          "frameRange": {
+            "x": 6,
+            "y": 6
+          },
+          "moveX": "0.1493"
+        },
+        {
+          "frameRange": {
+            "x": 7,
+            "y": 7
+          },
+          "moveX": "0.1159"
+        },
+        {
+          "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "moveX": "0.0826"
+        },
+        {
+          "frameRange": {
+            "x": 9,
+            "y": 9
+          },
+          "moveX": "0.04927"
+        },
+        {
+          "frameRange": {
+            "x": 10,
+            "y": 10
+          },
+          "moveX": "0.01593"
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -461,6 +601,97 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 8,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 1,
+            "y": 1
+          },
+          "velocityZ": "5.976"
+        },
+        {
+          "frameRange": {
+            "x": 1,
+            "y": 18
+          },
+          "accelerationZ": "-12"
+        },
+        {
+          "frameRange": {
+            "x": 1,
+            "y": 10
+          },
+          "moveX": "2.988"
+        },
+        {
+          "frameRange": {
+            "x": 11,
+            "y": 11
+          },
+          "moveX": "0.2655"
+        },
+        {
+          "frameRange": {
+            "x": 12,
+            "y": 12
+          },
+          "moveX": "0.2321"
+        },
+        {
+          "frameRange": {
+            "x": 13,
+            "y": 13
+          },
+          "moveX": "0.1988"
+        },
+        {
+          "frameRange": {
+            "x": 14,
+            "y": 14
+          },
+          "moveX": "0.1655"
+        },
+        {
+          "frameRange": {
+            "x": 15,
+            "y": 15
+          },
+          "moveX": "0.1321"
+        },
+        {
+          "frameRange": {
+            "x": 16,
+            "y": 16
+          },
+          "moveX": "0.0988"
+        },
+        {
+          "frameRange": {
+            "x": 17,
+            "y": 17
+          },
+          "moveX": "0.06547"
+        },
+        {
+          "frameRange": {
+            "x": 18,
+            "y": 18
+          },
+          "moveX": "0.03213"
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -542,9 +773,9 @@
       ],
       "scripts": [
         {
-          "frame": 0,
+          "frame": 8,
           "op": "setVar",
-          "name": "skill1Hit",
+          "name": "hit",
           "value": 0
         },
         {
@@ -554,14 +785,14 @@
             "y": 999
           },
           "op": "setVar",
-          "name": "skill1Hit",
+          "name": "hit",
           "value": 1
         },
         {
           "frame": 17,
           "cond": [
             {
-              "name": "skill1Hit",
+              "name": "hit",
               "cmp": "==",
               "value": 1
             }
@@ -569,6 +800,64 @@
           "op": "goto",
           "action": "skill1_2",
           "priority": 50
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 6,
+            "y": 6
+          },
+          "moveX": "0.15"
+        },
+        {
+          "frameRange": {
+            "x": 7,
+            "y": 7
+          },
+          "moveX": "0.1167"
+        },
+        {
+          "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "moveX": "0.4"
+        },
+        {
+          "frameRange": {
+            "x": 9,
+            "y": 9
+          },
+          "moveX": "0.3333"
+        },
+        {
+          "frameRange": {
+            "x": 10,
+            "y": 10
+          },
+          "moveX": "0.2667"
+        },
+        {
+          "frameRange": {
+            "x": 11,
+            "y": 11
+          },
+          "moveX": "0.2"
+        },
+        {
+          "frameRange": {
+            "x": 12,
+            "y": 12
+          },
+          "moveX": "0.1333"
+        },
+        {
+          "frameRange": {
+            "x": 13,
+            "y": 13
+          },
+          "moveX": "0.06667"
         }
       ],
       "attackPhase": [
@@ -644,6 +933,62 @@
           "turn": true
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 5,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 5
+          },
+          "moveX": "0.3"
+        },
+        {
+          "frameRange": {
+            "x": 6,
+            "y": 6
+          },
+          "moveX": "0.25"
+        },
+        {
+          "frameRange": {
+            "x": 7,
+            "y": 7
+          },
+          "moveX": "0.2"
+        },
+        {
+          "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "moveX": "0.15"
+        },
+        {
+          "frameRange": {
+            "x": 9,
+            "y": 9
+          },
+          "moveX": "0.1"
+        },
+        {
+          "frameRange": {
+            "x": 10,
+            "y": 10
+          },
+          "moveX": "0.05"
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -710,6 +1055,64 @@
             "summon"
           ],
           "priority": 0
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 5
+          },
+          "velocityZ": "6"
+        },
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 39
+          },
+          "accelerationZ": "-15"
+        },
+        {
+          "frameRange": {
+            "x": 5,
+            "y": 14
+          },
+          "moveX": "2"
+        },
+        {
+          "frameRange": {
+            "x": 15,
+            "y": 15
+          },
+          "moveX": "0.1667"
+        },
+        {
+          "frameRange": {
+            "x": 16,
+            "y": 16
+          },
+          "moveX": "0.1333"
+        },
+        {
+          "frameRange": {
+            "x": 17,
+            "y": 17
+          },
+          "moveX": "0.1"
+        },
+        {
+          "frameRange": {
+            "x": 18,
+            "y": 18
+          },
+          "moveX": "0.06667"
+        },
+        {
+          "frameRange": {
+            "x": 19,
+            "y": 19
+          },
+          "moveX": "0.03333"
         }
       ],
       "events": [
@@ -812,6 +1215,18 @@
           "priority": 0
         }
       ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 12,
+            "y": 53
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
       "attackPhase": [
         {
           "frameRanges": [
@@ -874,6 +1289,11 @@
         },
         {
           "frame": 36,
+          "type": "StopEffect",
+          "instance": "*"
+        },
+        {
+          "frame": 36,
           "type": "Effect",
           "asset": "Effect/90003206",
           "offset": {
@@ -919,6 +1339,146 @@
           "rateX": "0",
           "rateY": "0",
           "turn": true
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 17,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
+        }
+      ],
+      "rootMotion": [
+        {
+          "frameRange": {
+            "x": 19,
+            "y": 19
+          },
+          "moveX": "0.498"
+        },
+        {
+          "frameRange": {
+            "x": 20,
+            "y": 20
+          },
+          "moveX": "0.4647"
+        },
+        {
+          "frameRange": {
+            "x": 21,
+            "y": 21
+          },
+          "moveX": "0.4313"
+        },
+        {
+          "frameRange": {
+            "x": 22,
+            "y": 22
+          },
+          "moveX": "0.398"
+        },
+        {
+          "frameRange": {
+            "x": 23,
+            "y": 23
+          },
+          "moveX": "0.3647"
+        },
+        {
+          "frameRange": {
+            "x": 24,
+            "y": 24
+          },
+          "moveX": "0.747"
+        },
+        {
+          "frameRange": {
+            "x": 25,
+            "y": 25
+          },
+          "moveX": "0.498"
+        },
+        {
+          "frameRange": {
+            "x": 26,
+            "y": 26
+          },
+          "moveX": "0.4547"
+        },
+        {
+          "frameRange": {
+            "x": 27,
+            "y": 27
+          },
+          "moveX": "0.4113"
+        },
+        {
+          "frameRange": {
+            "x": 28,
+            "y": 28
+          },
+          "moveX": "0.368"
+        },
+        {
+          "frameRange": {
+            "x": 29,
+            "y": 29
+          },
+          "moveX": "0.3247"
+        },
+        {
+          "frameRange": {
+            "x": 30,
+            "y": 30
+          },
+          "moveX": "0.2813"
+        },
+        {
+          "frameRange": {
+            "x": 31,
+            "y": 31
+          },
+          "moveX": "0.238"
+        },
+        {
+          "frameRange": {
+            "x": 32,
+            "y": 32
+          },
+          "moveX": "0.1947"
+        },
+        {
+          "frameRange": {
+            "x": 33,
+            "y": 33
+          },
+          "moveX": "0.1513"
+        },
+        {
+          "frameRange": {
+            "x": 34,
+            "y": 34
+          },
+          "moveX": "0.108"
+        },
+        {
+          "frameRange": {
+            "x": 35,
+            "y": 35
+          },
+          "moveX": "0.06467"
+        },
+        {
+          "frameRange": {
+            "x": 36,
+            "y": 36
+          },
+          "moveX": "0.02133"
         }
       ],
       "attackPhase": [
@@ -992,7 +1552,8 @@
             "x": 20,
             "y": 30
           },
-          "bind": true
+          "bind": true,
+          "instance": "90003405a"
         },
         {
           "frame": 1,
@@ -1041,6 +1602,11 @@
         },
         {
           "frame": 25,
+          "type": "StopEffect",
+          "instance": "*"
+        },
+        {
+          "frame": 25,
           "type": "Effect",
           "asset": "Effect/90003414",
           "offset": {
@@ -1066,6 +1632,18 @@
           "rateX": "0",
           "rateY": "0",
           "turn": true
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 0,
+            "y": 999
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
         }
       ],
       "attackPhase": [
@@ -1113,6 +1691,11 @@
       "events": [
         {
           "frame": 0,
+          "type": "StopEffect",
+          "instance": "*"
+        },
+        {
+          "frame": 0,
           "type": "Effect",
           "asset": "Effect/90003416",
           "offset": {
@@ -1143,6 +1726,18 @@
           "rateX": "0",
           "rateY": "0",
           "turn": true
+        }
+      ],
+      "scripts": [
+        {
+          "on": "hit",
+          "range": {
+            "x": 0,
+            "y": 9
+          },
+          "op": "setVar",
+          "name": "hit",
+          "value": 1
         }
       ],
       "attackPhase": [
@@ -1176,6 +1771,11 @@
         }
       ],
       "events": [
+        {
+          "frame": 0,
+          "type": "StopEffect",
+          "instance": "*"
+        },
         {
           "frame": 0,
           "type": "Effect",
