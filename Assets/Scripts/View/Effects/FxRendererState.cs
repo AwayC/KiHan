@@ -4,10 +4,11 @@ namespace KiHan.View.Effects
 {
     /// <summary>
     /// 特效渲染器的动画状态汇总：各动画组件只写入自己的槽位，每帧由本组件合成后一次性写入 MaterialPropertyBlock
-    /// (不实例化材质，0 GC)。
-    /// - 色调 = 材质色调 × 曲线颜色 × 变色；色调属性按材质 Shader 取 _TintColor (粒子) 或 _Color (总 Shader / 双贴图)
-    /// - 网格颜色 _NcMeshColor = 材质值 × 网格颜色曲线 (原版 NcCurveAnimation MeshColor)
-    /// - 贴图 ST = 材质 ST × 序列帧 × 平铺，偏移相加
+    /// (不实例化材质，0 GC)。语义按原版 FXMaker 组件：
+    /// - 色调 = (材质色调 + 颜色曲线增量) × 变色；色调属性按材质 Shader 取 _TintColor (粒子) 或 _Color (总 Shader / 双贴图)。
+    ///   颜色曲线增量每帧由曲线重新累加 (原版 NcCurveAnimation：色调 = 原值 + (目标 - 原值) × 曲线值，多条曲线相加)
+    /// - 网格颜色 _NcMeshColor：网格颜色曲线写入时为曲线给出的颜色，否则为材质值
+    /// - 贴图 ST：有 UV 动画时平铺 / 偏移为 UV 动画的值 (原版 NcUvAnimation 直接改材质)，否则为材质 ST；再叠加序列帧切片
     /// </summary>
     [RequireComponent(typeof(Renderer))]
     public sealed class FxRendererState : MonoBehaviour
@@ -18,14 +19,27 @@ namespace KiHan.View.Effects
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         private static readonly int MainTexStId = Shader.PropertyToID("_MainTex_ST");
 
-        public Color CurveTint = Color.white;
+        /// <summary>
+        /// 本帧颜色曲线累加的色调增量 (合成后清零)
+        /// </summary>
+        public Vector4 CurveColorDelta;
+
+        /// <summary>
+        /// 本帧网格颜色曲线给出的颜色 (MeshColorSet 为真时生效，合成后清除)
+        /// </summary>
         public Color MeshColor = Color.white;
+        public bool MeshColorSet;
+
         public Color ChangeTint = Color.white;
         public Vector2 SpriteScale = Vector2.one;
         public Vector2 SpriteOffset = Vector2.zero;
-        public Vector2 Tiling = Vector2.one;
-        public Vector2 ScrollOffset = Vector2.zero;
-        public Vector2 CurveOffset = Vector2.zero;
+
+        /// <summary>
+        /// UV 动画的平铺与偏移 (UvSet 为真时代替材质 ST)
+        /// </summary>
+        public bool UvSet;
+        public Vector2 UvTiling = Vector2.one;
+        public Vector2 UvOffset = Vector2.zero;
 
         /// <summary>
         /// 本节点动画要求隐藏 (序列帧延迟前 / 播完自动销毁)
@@ -45,6 +59,18 @@ namespace KiHan.View.Effects
         private Color _baseMeshColor = Color.white;
         private bool _hasMainSt;
         private Vector4 _baseSt = new Vector4(1f, 1f, 0f, 0f);
+
+        /// <summary>
+        /// 材质色调 (颜色曲线的原值)
+        /// </summary>
+        public Color BaseTint
+        {
+            get
+            {
+                Init();
+                return _baseTint;
+            }
+        }
 
         private void Init()
         {
@@ -72,14 +98,15 @@ namespace KiHan.View.Effects
 
         internal void ResetState()
         {
-            CurveTint = Color.white;
+            CurveColorDelta = Vector4.zero;
             MeshColor = Color.white;
+            MeshColorSet = false;
             ChangeTint = Color.white;
             SpriteScale = Vector2.one;
             SpriteOffset = Vector2.zero;
-            Tiling = Vector2.one;
-            ScrollOffset = Vector2.zero;
-            CurveOffset = Vector2.zero;
+            UvSet = false;
+            UvTiling = Vector2.one;
+            UvOffset = Vector2.zero;
             SelfHidden = false;
             Destroyed = false;
         }
@@ -94,15 +121,21 @@ namespace KiHan.View.Effects
             Init();
             bool hidden = SelfHidden || Destroyed;
             _renderer.enabled = !hidden;
-            if (hidden) return;
-
-            var scale = new Vector2(_baseSt.x * SpriteScale.x * Tiling.x, _baseSt.y * SpriteScale.y * Tiling.y);
-            Vector2 offset = new Vector2(_baseSt.z, _baseSt.w) + SpriteOffset + ScrollOffset + CurveOffset;
-            _renderer.GetPropertyBlock(_block);
-            if (_tintId != -1) _block.SetColor(_tintId, _baseTint * CurveTint * ChangeTint);
-            if (_hasMeshColor) _block.SetColor(MeshColorId, _baseMeshColor * MeshColor);
-            if (_hasMainSt) _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
-            _renderer.SetPropertyBlock(_block);
+            if (!hidden)
+            {
+                Vector2 tiling = UvSet ? UvTiling : new Vector2(_baseSt.x, _baseSt.y);
+                Vector2 offset = UvSet ? UvOffset : new Vector2(_baseSt.z, _baseSt.w);
+                var scale = new Vector2(tiling.x * SpriteScale.x, tiling.y * SpriteScale.y);
+                offset += SpriteOffset;
+                _renderer.GetPropertyBlock(_block);
+                if (_tintId != -1) _block.SetColor(_tintId, ((Color)((Vector4)_baseTint + CurveColorDelta)) * ChangeTint);
+                if (_hasMeshColor) _block.SetColor(MeshColorId, MeshColorSet ? MeshColor : _baseMeshColor);
+                if (_hasMainSt) _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
+                _renderer.SetPropertyBlock(_block);
+            }
+            // 曲线槽位每帧由曲线重新写入
+            CurveColorDelta = Vector4.zero;
+            MeshColorSet = false;
         }
     }
 
@@ -150,16 +183,22 @@ namespace KiHan.View.Effects
         protected abstract void Sample(float time);
 
         /// <summary>
-        /// 把整个特效子树的 Fx* 动画与粒子同步到指定时刻 (编辑模式预览用；运行时由 Update 自行推进)
+        /// 把整个特效子树的 Fx* 动画与粒子同步到指定时刻 (编辑模式预览用；运行时由 Update 自行推进)。
+        /// UV 滚动按速度积分，按 1/60 秒步长从 0 推进到该时刻
         /// </summary>
         public static void SampleTree(GameObject root, float time)
         {
+            const float step = 1f / 60f;
             FxAnimatedBase[] animated = root.GetComponentsInChildren<FxAnimatedBase>(true);
             FxRendererState[] states = root.GetComponentsInChildren<FxRendererState>(true);
             foreach (FxAnimatedBase item in animated) item.Restart();
             foreach (FxRendererState state in states) state.ResetState();
-            foreach (FxAnimatedBase item in animated) item.Sample(time);
-            foreach (FxRendererState state in states) state.Apply();
+            for (float t = Mathf.Min(step, time); ; t = Mathf.Min(t + step, time))
+            {
+                foreach (FxAnimatedBase item in animated) item.Sample(t);
+                foreach (FxRendererState state in states) state.Apply();
+                if (t >= time) break;
+            }
             foreach (ParticleSystem ps in root.GetComponentsInChildren<ParticleSystem>(true))
             {
                 // 只驱动最外层粒子：Simulate(withChildren) 会带上子粒子

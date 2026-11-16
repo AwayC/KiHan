@@ -117,9 +117,16 @@ namespace KiHan.Editor
             public int frameCount;
             public float fps;
             public int loopingCount;
+            public int loopStartFrame;
+            public int loopFrameCount;
+            public int playMode;
             public int rotationMode;
             public int rotationAxis;
             public float rotationValue;
+            public float[] speed;
+            public bool worldSpace;
+            public float min;
+            public float max;
             public ColorStepJson[] colors;
         }
 
@@ -355,6 +362,9 @@ namespace KiHan.Editor
                         sprite.fps = c.fps;
                         sprite.loop = c.loop;
                         sprite.loopingCount = c.loopingCount;
+                        sprite.loopStartFrame = c.loopStartFrame;
+                        sprite.loopFrameCount = c.loopFrameCount;
+                        sprite.playMode = c.playMode;
                         sprite.autoDestruct = c.autoDestruct;
                         break;
                     case "Billboard":
@@ -368,6 +378,16 @@ namespace KiHan.Editor
                         change.delay = c.delay;
                         change.steps = (c.colors ?? Array.Empty<ColorStepJson>())
                             .Select(s => new FxColorStep { color = ToColor(s.color), duration = s.duration }).ToArray();
+                        break;
+                    case "Rotation":
+                        var rotation = go.AddComponent<FxRotation>();
+                        rotation.speed = c.speed != null && c.speed.Length >= 3 ? ToVector3(c.speed) : Vector3.zero;
+                        rotation.worldSpace = c.worldSpace;
+                        break;
+                    case "RandomRotation":
+                        var random = go.AddComponent<FxRandomRotation>();
+                        random.minRotation = c.min;
+                        random.maxRotation = c.max;
                         break;
                     case "DontActive":
                         node.active = false;

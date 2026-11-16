@@ -32,12 +32,12 @@ namespace KiHan.View.Effects
     }
 
     /// <summary>
-    /// 原版 FXMaker NcCurveAnimation 的还原：按归一化时间 (延迟后经过时间 / 时长) 采样各曲线
+    /// 原版 FXMaker NcCurveAnimation 的还原 (按原版源码的计算方式)：按归一化时间 (延迟后经过时间 / 时长) 采样各曲线
     /// - 位置 / 旋转 (欧拉角)：原值 + 曲线值 × 倍率
     /// - 缩放：原值 × (1 + Σ 曲线值 × 倍率) (原版 GetNextScale；倍率为负即收缩，如 -1 时曲线到 1 缩为 0)
-    /// - 颜色 / 网格颜色：在 from→to 之间按曲线值插值，只改勾选的通道 (原版逐通道写入；同节点多条颜色曲线各管各的通道，未被任何曲线勾选的通道保持 1)；
-    ///   颜色乘到材质色调 (_TintColor / _Color)，网格颜色乘到 _NcMeshColor
-    /// - 贴图偏移：曲线值 × 倍率，只改勾选的轴
+    /// - 颜色：勾选通道 = 材质原色 + (目标色 - 材质原色) × 曲线值，多条曲线相加 (from 色与倍率不使用)
+    /// - 网格颜色：_NcMeshColor = from→to 按曲线值插值 (全部通道)
+    /// - 贴图 UV：改同节点 UV 动画的滚动速度 (原速度 + 曲线值 × 倍率)，偏移由 UV 动画积分
     /// 播完且 autoDestruct 时隐藏本节点及子节点 (原版销毁节点)
     /// </summary>
     public sealed class FxCurveAnimation : FxAnimatedBase
@@ -114,6 +114,8 @@ namespace KiHan.View.Effects
             Vector3 scaleFactor = Vector3.one;
             bool moved = false, rotated = false, scaled = false;
             FxRendererState state = State;
+            Vector2 uvSpeed = Vector2.zero;
+            bool uvCurve = false;
             foreach (FxCurve c in curves)
             {
                 float v = c.curve.Evaluate(rate);
@@ -133,22 +135,29 @@ namespace KiHan.View.Effects
                         break;
                     case FxCurveType.Color:
                         if (state == null) break;
-                        state.CurveTint = LerpChannels(c, v, state.CurveTint);
+                        // 原版：勾选通道 += (目标 - 材质原色) × 曲线值 (不乘倍率)
+                        Color diff = c.to - state.BaseTint;
+                        Vector4 delta = state.CurveColorDelta;
+                        if (c.x) delta.x += diff.r * v;
+                        if (c.y) delta.y += diff.g * v;
+                        if (c.z) delta.z += diff.b * v;
+                        if (c.w) delta.w += diff.a * v;
+                        state.CurveColorDelta = delta;
                         break;
                     case FxCurveType.MeshColor:
                         if (state == null) break;
-                        state.MeshColor = LerpChannels(c, v, state.MeshColor);
+                        // 原版：网格颜色整体设为 from→to 按曲线值插值 (插值限制在 0~1，不看勾选通道)
+                        state.MeshColor = Color.Lerp(c.from, c.to, v);
+                        state.MeshColorSet = true;
                         break;
                     case FxCurveType.TextureUV:
-                        if (state == null) break;
-                        float o = v * c.valueScale;
-                        Vector2 offset = state.CurveOffset;
-                        if (c.x) offset.x = o;
-                        if (c.y) offset.y = o;
-                        state.CurveOffset = offset;
+                        // 原版：改 NcUvAnimation 的滚动速度 (原速度 + 曲线值 × 倍率)
+                        uvSpeed += (Vector2)Mask(c, v * c.valueScale);
+                        uvCurve = true;
                         break;
                 }
             }
+            if (uvCurve && Uv != null) Uv.SpeedDelta = uvSpeed;
 
             if (moved) transform.localPosition = position;
             if (rotated) transform.localEulerAngles = euler;
@@ -156,17 +165,21 @@ namespace KiHan.View.Effects
             if (autoDestruct) ApplyDestroyed(finished, false);
         }
 
+        private FxUvAnimation _uv;
+        private bool _uvResolved;
+
         /// <summary>
-        /// 在 from→to 之间按曲线值插值，只改勾选的通道 (透明度限制在 0~1)
+        /// 同节点的 UV 动画 (贴图曲线需要它，原版没有时曲线无效)
         /// </summary>
-        private static Color LerpChannels(FxCurve c, float v, Color current)
+        private FxUvAnimation Uv
         {
-            Color lerped = Color.LerpUnclamped(c.from, c.to, v);
-            if (c.x) current.r = lerped.r;
-            if (c.y) current.g = lerped.g;
-            if (c.z) current.b = lerped.b;
-            if (c.w) current.a = Mathf.Clamp01(lerped.a);
-            return current;
+            get
+            {
+                if (_uvResolved) return _uv;
+                _uvResolved = true;
+                _uv = GetComponent<FxUvAnimation>();
+                return _uv;
+            }
         }
 
         private static Vector3 Mask(FxCurve c, float v)

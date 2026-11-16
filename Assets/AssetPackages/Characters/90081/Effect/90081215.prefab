@@ -77,7 +77,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3963925847282199466}
-  - {fileID: 4779033326777023386}
+  - {fileID: 4686182723735953593}
   m_Father: {fileID: 8229434664822626085}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8202397302836105509
@@ -2546,17 +2546,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
   MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
-  Tiling: {x: 1, y: 1}
-  ScrollOffset: {x: 0, y: 0}
-  CurveOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
   SelfHidden: 0
   Destroyed: 0
---- !u!1 &8824374519267099420
+--- !u!1 &8751243068827363944
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2564,10 +2565,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4779033326777023386}
-  - component: {fileID: 5601653635588332677}
-  - component: {fileID: 6218332649342014753}
-  - component: {fileID: 1600121959250694278}
+  - component: {fileID: 4686182723735953593}
+  - component: {fileID: 3750805381329255388}
+  - component: {fileID: 2566725289259066543}
+  - component: {fileID: 8526811115503180421}
   m_Layer: 0
   m_Name: Particle System
   m_TagString: Untagged
@@ -2575,13 +2576,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4779033326777023386
+--- !u!4 &4686182723735953593
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8824374519267099420}
+  m_GameObject: {fileID: 8751243068827363944}
   serializedVersion: 2
   m_LocalRotation: {x: 0.51714545, y: 0.4822454, z: 0.4822454, w: 0.51714545}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -2590,13 +2591,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7498075610410942171}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &5601653635588332677
+--- !u!198 &3750805381329255388
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8824374519267099420}
+  m_GameObject: {fileID: 8751243068827363944}
   serializedVersion: 8
   lengthInSec: 2
   simulationSpeed: 1
@@ -4917,14 +4918,14 @@ ParticleSystem:
         m_PostInfinity: 1
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &6218332649342014753
+--- !u!199 &2566725289259066543
 ParticleSystemRenderer:
   serializedVersion: 6
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8824374519267099420}
+  m_GameObject: {fileID: 8751243068827363944}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -4992,25 +4993,26 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
---- !u!114 &1600121959250694278
+--- !u!114 &8526811115503180421
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8824374519267099420}
+  m_GameObject: {fileID: 8751243068827363944}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  CurveTint: {r: 1, g: 1, b: 1, a: 1}
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
   MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
   ChangeTint: {r: 1, g: 1, b: 1, a: 1}
   SpriteScale: {x: 1, y: 1}
   SpriteOffset: {x: 0, y: 0}
-  Tiling: {x: 1, y: 1}
-  ScrollOffset: {x: 0, y: 0}
-  CurveOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
   SelfHidden: 0
   Destroyed: 0
