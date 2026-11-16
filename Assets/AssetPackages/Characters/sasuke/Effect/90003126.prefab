@@ -2354,9 +2354,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2102645264730693010}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.48495772, y: -0.4916606, z: -0.3699973, w: -0.6214402}
-  m_LocalPosition: {x: -0.20696, y: 1.3905, z: -0.11203}
-  m_LocalScale: {x: 0.9075731, y: 0.907573, z: 0.907573}
+  m_LocalRotation: {x: -0.59355456, y: -0.3529975, z: -0.20076701, w: -0.69482255}
+  m_LocalPosition: {x: -0.49, y: 1.62, z: -0.11}
+  m_LocalScale: {x: 1.2248527, y: 1.2248527, z: 1.2248527}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7078448753243140991}
@@ -2389,7 +2389,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a1fbeb3761faee947b9805ebc2cc5495, type: 2}
+  - {fileID: 2100000, guid: 93e988e642a0bbb43bc7108d1907d4e4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2446,7 +2446,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  duration: 0.4
+  duration: 0.5
   loop: 0
   loopCount: 1
   autoDestruct: 1
@@ -2456,7 +2456,7 @@ MonoBehaviour:
     y: 0
     z: 0
     w: 0
-    valueScale: -10
+    valueScale: -12
     from: {r: 1, g: 1, b: 1, a: 1}
     to: {r: 1, g: 1, b: 1, a: 0}
     curve:
@@ -2475,16 +2475,16 @@ MonoBehaviour:
         time: 0.0480248
         value: 0.5035505
         inSlope: -8.677241
-        outSlope: -0.9076909
+        outSlope: -0.84210914
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.40982565
-        value: 0.17514719
-        inSlope: -0.9076909
-        outSlope: -0.29677173
+        time: 0.60030186
+        value: 0.03847295
+        inSlope: -0.84210914
+        outSlope: -0.096254684
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
@@ -2492,7 +2492,7 @@ MonoBehaviour:
       - serializedVersion: 3
         time: 1
         value: 0.00000013317913
-        inSlope: -0.29677173
+        inSlope: -0.096254684
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -2513,77 +2513,36 @@ MonoBehaviour:
       serializedVersion: 2
       m_Curve:
       - serializedVersion: 3
-        time: 0.04464286
+        time: 0.15476191
         value: 1
         inSlope: 17.40872
-        outSlope: -8.375945
+        outSlope: -5.2900705
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.16369048
-        value: 0.002863679
-        inSlope: -8.375945
-        outSlope: 1.158435
+        time: 0.34325397
+        value: 0.0028637243
+        inSlope: -5.2900705
+        outSlope: -0.05404004
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.32221156
-        value: 0.18650004
-        inSlope: 1.158435
-        outSlope: 2.1510623
+        time: 0.40157667
+        value: -0.00028803665
+        inSlope: -0.05404004
+        outSlope: 2.4760902
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.7003968
+        time: 0.8055555
         value: 1
-        inSlope: 2.1510623
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-  - type: 2
-    x: 1
-    y: 1
-    z: 1
-    w: 0
-    valueScale: 1
-    from: {r: 1, g: 1, b: 1, a: 1}
-    to: {r: 1, g: 1, b: 1, a: 0}
-    curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 1.107984
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 0.20176142
-        value: 0.22354841
-        inSlope: 1.107984
-        outSlope: 0.93275493
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0.96810937
-        inSlope: 0.93275493
+        inSlope: 2.4760902
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -2605,8 +2564,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   scrollSpeed: {x: 0, y: 0}
-  tiling: {x: 1.6, y: 1.2}
-  offset: {x: 0.3, y: 0}
+  tiling: {x: 1.6, y: 1.5}
+  offset: {x: 0.6, y: 0}
   repeat: 1
 --- !u!1 &2517963572147065871
 GameObject:
@@ -2815,7 +2774,7 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
---- !u!1 &4298671803172317148
+--- !u!1 &3996644398196988261
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2823,12 +2782,12 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8470131351204225171}
-  - component: {fileID: 5861284449637258966}
-  - component: {fileID: 2781821075750422079}
-  - component: {fileID: 8270918226559781927}
-  - component: {fileID: 3647908103839448069}
-  - component: {fileID: 9063296185581578039}
+  - component: {fileID: 5915618474236725556}
+  - component: {fileID: 8619750010009055825}
+  - component: {fileID: 7365274550971696181}
+  - component: {fileID: 7527521103078688554}
+  - component: {fileID: 6852041333819159985}
+  - component: {fileID: 5275858611604138287}
   m_Layer: 0
   m_Name: FXMakerNewPlanePrefab
   m_TagString: Untagged
@@ -2836,36 +2795,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8470131351204225171
+--- !u!4 &5915618474236725556
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.59355456, y: -0.3529975, z: -0.20076701, w: -0.69482255}
-  m_LocalPosition: {x: -0.49, y: 1.62, z: -0.11}
-  m_LocalScale: {x: 1.2248527, y: 1.2248527, z: 1.2248527}
+  m_LocalRotation: {x: -0.48495772, y: -0.4916606, z: -0.3699973, w: -0.6214402}
+  m_LocalPosition: {x: -0.20696, y: 1.3905, z: -0.11203}
+  m_LocalScale: {x: 0.9075731, y: 0.907573, z: 0.907573}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7078448753243140991}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &5861284449637258966
+--- !u!33 &8619750010009055825
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   m_Mesh: {fileID: 4300000, guid: ea2a254a6900bac44ab36eb9ade5ba20, type: 2}
---- !u!23 &2781821075750422079
+--- !u!23 &7365274550971696181
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -2879,7 +2838,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 93e988e642a0bbb43bc7108d1907d4e4, type: 2}
+  - {fileID: 2100000, guid: a1fbeb3761faee947b9805ebc2cc5495, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2901,13 +2860,13 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8270918226559781927
+--- !u!114 &7527521103078688554
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
@@ -2923,20 +2882,20 @@ MonoBehaviour:
   CurveOffset: {x: 0, y: 0}
   SelfHidden: 0
   Destroyed: 0
---- !u!114 &3647908103839448069
+--- !u!114 &6852041333819159985
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96d6f9b6598c14d4982aa5341d186a31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  duration: 0.5
+  duration: 0.4
   loop: 0
   loopCount: 1
   autoDestruct: 1
@@ -2946,7 +2905,7 @@ MonoBehaviour:
     y: 0
     z: 0
     w: 0
-    valueScale: -12
+    valueScale: -10
     from: {r: 1, g: 1, b: 1, a: 1}
     to: {r: 1, g: 1, b: 1, a: 0}
     curve:
@@ -2965,16 +2924,16 @@ MonoBehaviour:
         time: 0.0480248
         value: 0.5035505
         inSlope: -8.677241
-        outSlope: -0.84210914
+        outSlope: -0.9076909
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.60030186
-        value: 0.03847295
-        inSlope: -0.84210914
-        outSlope: -0.096254684
+        time: 0.40982565
+        value: 0.17514719
+        inSlope: -0.9076909
+        outSlope: -0.29677173
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
@@ -2982,7 +2941,7 @@ MonoBehaviour:
       - serializedVersion: 3
         time: 1
         value: 0.00000013317913
-        inSlope: -0.096254684
+        inSlope: -0.29677173
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -3003,36 +2962,36 @@ MonoBehaviour:
       serializedVersion: 2
       m_Curve:
       - serializedVersion: 3
-        time: 0.15476191
+        time: 0.04464286
         value: 1
         inSlope: 17.40872
-        outSlope: -5.2900705
+        outSlope: -8.375945
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.34325397
-        value: 0.0028637243
-        inSlope: -5.2900705
-        outSlope: -0.05404004
+        time: 0.16369048
+        value: 0.002863679
+        inSlope: -8.375945
+        outSlope: 1.158435
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.40157667
-        value: -0.00028803665
-        inSlope: -0.05404004
-        outSlope: 2.4760902
+        time: 0.32221156
+        value: 0.18650004
+        inSlope: 1.158435
+        outSlope: 2.1510623
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.8055555
+        time: 0.7003968
         value: 1
-        inSlope: 2.4760902
+        inSlope: 2.1510623
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -3041,21 +3000,62 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
---- !u!114 &9063296185581578039
+  - type: 2
+    x: 1
+    y: 1
+    z: 1
+    w: 0
+    valueScale: 1
+    from: {r: 1, g: 1, b: 1, a: 1}
+    to: {r: 1, g: 1, b: 1, a: 0}
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 1.107984
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.20176142
+        value: 0.22354841
+        inSlope: 1.107984
+        outSlope: 0.93275493
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0.96810937
+        inSlope: 0.93275493
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+--- !u!114 &5275858611604138287
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4298671803172317148}
+  m_GameObject: {fileID: 3996644398196988261}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 55d9a5ee3ec3e92419576496b0498df6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   scrollSpeed: {x: 0, y: 0}
-  tiling: {x: 1.6, y: 1.5}
-  offset: {x: 0.6, y: 0}
+  tiling: {x: 1.6, y: 1.2}
+  offset: {x: 0.3, y: 0}
   repeat: 1
 --- !u!1 &5241753048970045969
 GameObject:
@@ -5499,12 +5499,12 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8470131351204225171}
+  - {fileID: 6315975974558082481}
   - {fileID: 3763107789535981751}
   - {fileID: 7743687978280556821}
   - {fileID: 6331139666172616400}
   - {fileID: 8822045427069106780}
-  - {fileID: 6315975974558082481}
+  - {fileID: 5915618474236725556}
   m_Father: {fileID: 371877894762005321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7898094474208077729

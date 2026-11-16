@@ -34,7 +34,7 @@ namespace KiHan.View.Effects
     /// <summary>
     /// 原版 FXMaker NcCurveAnimation 的还原：按归一化时间 (延迟后经过时间 / 时长) 采样各曲线
     /// - 位置 / 旋转 (欧拉角)：原值 + 曲线值 × 倍率
-    /// - 缩放：原值 × 曲线值 × 倍率
+    /// - 缩放：原值 × (1 + Σ 曲线值 × 倍率) (原版 GetNextScale；倍率为负即收缩，如 -1 时曲线到 1 缩为 0)
     /// - 颜色 / 网格颜色：在 from→to 之间按曲线值插值，只改勾选的通道 (原版逐通道写入；同节点多条颜色曲线各管各的通道，未被任何曲线勾选的通道保持 1)；
     ///   颜色乘到材质色调 (_TintColor / _Color)，网格颜色乘到 _NcMeshColor
     /// - 贴图偏移：曲线值 × 倍率，只改勾选的轴
@@ -111,7 +111,7 @@ namespace KiHan.View.Effects
 
             Vector3 position = _position;
             Vector3 euler = _euler;
-            Vector3 scale = _scale;
+            Vector3 scaleFactor = Vector3.one;
             bool moved = false, rotated = false, scaled = false;
             FxRendererState state = State;
             foreach (FxCurve c in curves)
@@ -128,10 +128,7 @@ namespace KiHan.View.Effects
                         rotated = true;
                         break;
                     case FxCurveType.Scale:
-                        float s = v * c.valueScale;
-                        if (c.x) scale.x = _scale.x * s;
-                        if (c.y) scale.y = _scale.y * s;
-                        if (c.z) scale.z = _scale.z * s;
+                        scaleFactor += Mask(c, v * c.valueScale);
                         scaled = true;
                         break;
                     case FxCurveType.Color:
@@ -155,7 +152,7 @@ namespace KiHan.View.Effects
 
             if (moved) transform.localPosition = position;
             if (rotated) transform.localEulerAngles = euler;
-            if (scaled) transform.localScale = scale;
+            if (scaled) transform.localScale = Vector3.Scale(_scale, scaleFactor);
             if (autoDestruct) ApplyDestroyed(finished, false);
         }
 
