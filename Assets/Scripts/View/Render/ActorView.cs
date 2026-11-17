@@ -190,6 +190,22 @@ namespace KiHan.View.Render
         }
 
         /// <summary>
+        /// 动作事件 DetachEffect：实例名为 instance 的跟随特效脱离本角色，保持当前世界位置与朝向播完 (不再受停止条件约束)
+        /// </summary>
+        public void DetachNamedEffects(string instance)
+        {
+            if (string.IsNullOrEmpty(instance)) return;
+            EffectManager effects = EffectManager.Instance;
+            for (int i = _boundEffects.Count - 1; i >= 0; i--)
+            {
+                BoundEffect bound = _boundEffects[i];
+                if (bound.BuffSerial != 0 || bound.Instance != instance) continue;
+                if (bound.Follow && effects.TryGetEffect(bound.EffectId, out EffectView view)) view.Detach();
+                _boundEffects.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
         /// Buff 到期：停止该层的循环特效
         /// </summary>
         public void StopBuffEffect(int buffSerial)

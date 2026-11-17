@@ -51,6 +51,12 @@ namespace KiHan.View.Render
         private float _elapsed;
         private float _nextCheck;
 
+        /// <summary>
+        /// 预制体自身的缩放 (x 取正，首次播放时记录)：脱离角色 (Detach) 后缩放会并入角色缩放，复用时按它复原
+        /// </summary>
+        private Vector3 _baseScale;
+        private bool _hasBaseScale;
+
         private void Awake()
         {
             ScanComponents();
@@ -125,8 +131,14 @@ namespace KiHan.View.Render
             _nextCheck = CheckInterval;
 
             // 1. 面向翻转
-            Vector3 scale = transform.localScale;
-            scale.x = data.IsFacingLeft ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);
+            if (!_hasBaseScale)
+            {
+                Vector3 s = transform.localScale;
+                _baseScale = new Vector3(Mathf.Abs(s.x), s.y, s.z);
+                _hasBaseScale = true;
+            }
+            Vector3 scale = _baseScale;
+            if (data.IsFacingLeft) scale.x = -scale.x;
             transform.localScale = scale;
 
             Vector3 offset = new Vector3(
@@ -149,6 +161,14 @@ namespace KiHan.View.Render
 
             // 3. 触发全类型动画播放
             PlayAllAnimationDrivers();
+        }
+
+        /// <summary>
+        /// 脱离跟随的角色：保持当前世界位置、朝向与缩放留在原地继续播放
+        /// </summary>
+        public void Detach()
+        {
+            transform.SetParent(null, true);
         }
 
         private void PlayAllAnimationDrivers()

@@ -209,6 +209,10 @@ public class SceneManager : UnitySingleton<SceneManager>
                 ActorView owner = ViewManager.Instance.GetView(evt.EntityId);
                 if (owner != null) owner.StopNamedEffects(evt.Instance);
                 break;
+            case ActionEventType.DetachEffect:
+                ActorView holder = ViewManager.Instance.GetView(evt.EntityId);
+                if (holder != null) holder.DetachNamedEffects(evt.Instance);
+                break;
             case ActionEventType.Camera:
                 CameraEventPlayer.Instance.Play(evt, _localSlot);
                 break;

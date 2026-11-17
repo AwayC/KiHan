@@ -10,6 +10,7 @@ namespace KiHan.Logic
     /// - Spawn 影响逻辑：生成投射物 / 分身 (BattleWorld 在本帧末尾统一执行)
     /// - Effect / Camera 只通知表现层 (BattleWorld.ViewEvents)，不影响逻辑状态
     /// - StopEffect 只通知表现层：停止本角色具名 (instance) 的动作特效，instance 为 "*" 时停止本角色全部动作特效 (Buff 特效除外)
+    /// - DetachEffect 只通知表现层：具名 (instance) 的动作特效停止跟随本角色，留在当前位置播完
     /// - Sound / Cinematic 只通知表现层
     /// - Buff / BuffRemoved 只出现在表现事件中 (Buff 添加 / 移除时播放 / 停止循环特效)；给角色加 Buff 用动作指令 addBuff
     /// </summary>
@@ -23,6 +24,7 @@ namespace KiHan.Logic
         Sound = 5,
         Cinematic = 6,
         StopEffect = 7,
+        DetachEffect = 8,
     }
 
     /// <summary>Cinematic 事件的观看者 (按本机槽位过滤，表现层判断)</summary>
