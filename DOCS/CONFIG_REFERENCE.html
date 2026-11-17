@@ -1661,7 +1661,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>positionZ</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧把离地高度瞬间设为该值并清零竖直速度（瞬移到空中）。同帧再配 <code>velocityZ</code> 即从新高度起跳。</td></tr>
 <tr><td><code>blinkX</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧闪身（瞬移）：先按下面两项确定基准与朝向，再沿新朝向移动 blinkX（负值即向身后）。</td></tr>
 <tr><td><code>blinkTurn</code></td><td>bool</td><td>false</td><td>闪身前转身。</td></tr>
-<tr><td><code>blinkTarget</code></td><td>bool</td><td>false</td><td>以连招目标为基准：先面向目标，横向从目标位置起算、纵深对齐目标。连招目标 = 自己（含生成物）最后命中的敌人，命中后 1 秒内有效；没有时整条跳过。不写时以自身为基准。</td></tr>
+<tr><td><code>blinkTarget</code></td><td>bool</td><td>false</td><td>以连招目标为基准：横向从目标位置起算、纵深对齐目标，朝向不自动改变（只由 blinkTurn 决定）。连招目标 = 自己（含生成物）最后命中的敌人，命中后 1 秒内有效；没有时整条跳过。不写时以自身为基准。</td></tr>
 <tr><td><code>velocityX</code> / <code>velocityY</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 x 帧设置水平惯性速度（随朝向镜像），持续到落地、撞墙或换动作（<code>keepFrame</code> 切换除外）。</td></tr>
 </table>
 <h4>示例</h4>
@@ -1670,7 +1670,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 { "frameRange": { "x": 9, "y": 9 },  "velocityX": "8", "velocityZ": "5" }   // 第 9 帧向前上方跳
 { "frameRange": { "x": 5, "y": 12 }, "accelerationZ": "30" }               // 抵消重力，空中悬停
 { "frameRange": { "x": 8, "y": 8 },  "blinkX": "-4.5", "blinkTurn": true, "positionZ": "2" }  // 转身，闪到原朝向前方 4.5、离地 2 处
-{ "frameRange": { "x": 9, "y": 9 },  "blinkX": "-1.5", "blinkTurn": true, "blinkTarget": true } // 连招中：改为闪到目标身前 1.5 处并面向目标</code></pre>
+{ "frameRange": { "x": 9, "y": 9 },  "blinkX": "-1.5", "blinkTarget": true }                   // 连招中：改为闪到目标另一侧 1.5 处 (保持上一条转身后的朝向)</code></pre>
 <p>动作上的 <code>hidden</code>（帧区间数组，闭区间，如 <code>[{ "x": 4, "y": 9 }]</code>）在区间内隐藏本体与脚下阴影，纯表现（配合瞬移做"消失 → 出现"）。</p>
 <div class="callout"><b>moveX 与 velocityX 的区别</b><code>moveX</code> 绑定在动画帧上，动作被打断就停；<code>velocityX</code> 是物理惯性，和动画无关，一直飞到落地。跳跃招式用 velocityX，地面突进用 moveX。</div>
 

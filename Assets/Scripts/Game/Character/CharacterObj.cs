@@ -515,7 +515,7 @@ namespace KiHan.Logic
                 delta = NatureMove(deltaFP);
             }
 
-            // 闪身：以连招目标为基准时先转身面向目标、横向从目标起算并对齐纵深 (没有连招目标时跳过)；需要时再转身；最后沿新朝向移动 BlinkX
+            // 闪身：以连招目标为基准时横向从目标起算并对齐纵深 (没有连招目标时跳过)；需要时转身；最后沿新朝向移动 BlinkX
             if (action.BlinkTriggered)
             {
                 CharacterObj target = action.BlinkTarget ? LockedComboTarget() : null;
@@ -523,7 +523,6 @@ namespace KiHan.Logic
                 {
                     if (target != null)
                     {
-                        if (target.motion.Position.x != motion.Position.x) FacingLeft = target.motion.Position.x < motion.Position.x;
                         motion.Position.x = target.motion.Position.x;
                         motion.Position.y = target.motion.Position.y;
                     }

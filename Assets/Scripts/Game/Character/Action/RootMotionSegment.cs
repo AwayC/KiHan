@@ -56,7 +56,7 @@ namespace KiHan.Logic
         public FP positionZ;
 
         /// <summary>
-        /// 是否在 frameRange.x 帧瞬移 (闪身)：blinkTarget 时先转身面向连招目标、以目标为基准 (纵深对齐目标；没有连招目标时整条跳过)，
+        /// 是否在 frameRange.x 帧瞬移 (闪身)：blinkTarget 时以连招目标为基准 (横向从目标起算、纵深对齐目标；没有连招目标时整条跳过)，
         /// 否则以自身为基准；blinkTurn 时再转身；最后沿新朝向移动 blinkX
         /// </summary>
         public bool hasBlink;

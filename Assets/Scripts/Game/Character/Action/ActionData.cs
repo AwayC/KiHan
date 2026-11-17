@@ -567,7 +567,7 @@ namespace KiHan.Logic
         [Tooltip("闪身前先转身 (原版 1028 dirValue = -1)")]
         public bool blinkTurn;
 
-        [Tooltip("闪身以连招目标为基准：先转身面向目标，横向从目标位置起算、纵深对齐目标；没有连招目标 (近 1 秒内命中过的敌人) 时整条跳过")]
+        [Tooltip("闪身以连招目标为基准：横向从目标位置起算、纵深对齐目标 (朝向不自动改变)；没有连招目标 (近 1 秒内命中过的敌人) 时整条跳过")]
         public bool blinkTarget;
 
         [Tooltip("在 frameRange.x 帧设置的水平惯性速度 x (字符串，单位/秒，面朝方向前方为正)，与 velocityY 都留空表示不设置")]
