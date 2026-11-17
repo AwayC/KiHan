@@ -132,7 +132,7 @@ namespace KiHan.Logic
         public FP PositionZ { get; private set; } = FP.Zero;
 
         /// <summary>
-        /// 本帧是否瞬移到最近的敌人处，为 true 时物理层把横向设为 敌人 x + TargetX × 朝向、纵深设为敌人纵深
+        /// 本帧是否瞬移到最近的敌人另一侧，为 true 时物理层把横向设为 敌人 x - TargetX × 原朝向、纵深设为敌人纵深并转身面向敌人
         /// </summary>
         public bool TargetWarpTriggered { get; private set; }
         public FP TargetX { get; private set; } = FP.Zero;

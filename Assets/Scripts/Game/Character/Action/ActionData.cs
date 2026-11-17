@@ -561,7 +561,7 @@ namespace KiHan.Logic
         [Tooltip("在 frameRange.x 帧把离地高度瞬间设为该值 (字符串，单位) 并清零竖直速度 (瞬移到空中 / 回到地面)，留空表示不设置")]
         public string positionZ;
 
-        [Tooltip("在 frameRange.x 帧瞬移到最近的敌人处：横向 = 敌人 x + targetX × 自身朝向 (负为停在己方一侧)，纵深与敌人相同 (字符串，单位)；没有敌人时不移动，留空表示不设置")]
+        [Tooltip("在 frameRange.x 帧瞬移到最近的敌人另一侧：横向 = 敌人 x - targetX × 原朝向 (负值即越过敌人)，纵深与敌人相同，然后转身面向敌人 (字符串，单位)；没有敌人时不移动，留空表示不设置")]
         public string targetX;
 
         [Tooltip("在 frameRange.x 帧设置的水平惯性速度 x (字符串，单位/秒，面朝方向前方为正)，与 velocityY 都留空表示不设置")]

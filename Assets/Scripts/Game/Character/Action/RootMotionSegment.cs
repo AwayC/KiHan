@@ -56,7 +56,7 @@ namespace KiHan.Logic
         public FP positionZ;
 
         /// <summary>
-        /// 是否在 frameRange.x 帧瞬移到最近的敌人处 (横向 = 敌人 x + targetX × 自身朝向，纵深与敌人相同)
+        /// 是否在 frameRange.x 帧瞬移到最近的敌人另一侧 (横向 = 敌人 x - targetX × 原朝向，纵深与敌人相同，然后转身面向敌人)
         /// </summary>
         public bool hasTargetX;
         public FP targetX;

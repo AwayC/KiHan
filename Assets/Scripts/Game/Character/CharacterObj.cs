@@ -483,15 +483,16 @@ namespace KiHan.Logic
                 delta = NatureMove(deltaFP);
             }
 
-            // 瞬移到最近的敌人处 (横向按自身朝向偏移，纵深对齐)；没有敌人时不移动
+            // 瞬移到最近的敌人另一侧：横向 = 敌人 x - targetX × 原朝向 (targetX 为负时越过敌人)，纵深对齐，再转身面向敌人；没有敌人时不移动
             if (action.TargetWarpTriggered && World != null)
             {
                 CharacterObj target = World.NearestEnemy(this);
                 if (target != null)
                 {
                     FP side = FacingLeft ? -FP.One : FP.One;
-                    motion.Position.x = target.motion.Position.x + action.TargetX * side;
+                    motion.Position.x = target.motion.Position.x - action.TargetX * side;
                     motion.Position.y = target.motion.Position.y;
+                    if (target.motion.Position.x != motion.Position.x) FacingLeft = target.motion.Position.x < motion.Position.x;
                 }
             }
 
