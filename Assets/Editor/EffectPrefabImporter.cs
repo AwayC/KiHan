@@ -17,6 +17,8 @@ namespace KiHan.Editor
     ///   材质 → Effect/Materials/：Shader、关键字、贴图、浮点与颜色参数、渲染队列均由导出数据决定 (见 export_effects.py 文件头)
     /// - 每个特效生成 {角色}/Effect/{特效名}.prefab，包内资源 key 为 Effect/{特效名}：节点层级与变换照搬，
     ///   FXMaker 组件换成工程的 Fx* 组件，粒子系统按序列化路径逐项写入，根节点挂 EffectView (回收时间 = 原版特效时长)
+    /// - 蒙皮渲染器按节点下标绑定骨骼；Animator 的默认状态片段 (&lt;特效&gt;/*.clip.json) 存为 Effect/Animations/ 下的 .anim + 单状态 .controller，
+    ///   材质属性由动画驱动的渲染器不挂 FxRendererState；NcAttachPrefab 嵌套被引用特效的 prefab 实例 (被引用的特效先导入)，由 FxAttachPrefab 按延迟激活
     /// 外部工具可写入 Temp/EffectImport.request：每行一项 "导出目录|角色目录名"；脚本加载后执行一次
     /// </summary>
     public class EffectPrefabImporter : EditorWindow
@@ -48,6 +50,51 @@ namespace KiHan.Editor
             public EntryJson[] particleSystem;
             public EntryJson[] particleRenderer;
             public string[] particleMeshes;
+            public int[] bones;
+            public int rootBone;
+            public float[] bounds;
+            public AnimatorJson animator;
+            public bool animatedMaterial;
+        }
+
+        [Serializable]
+        private class AnimatorJson
+        {
+            public string clip;
+            public float speed;
+        }
+
+        /// <summary>
+        /// Animator 默认状态的片段 (&lt;特效&gt;/&lt;片段&gt;.clip.json)：keys 为 [时间, 值, 入切线, 出切线]*，steps 为阶跃段起点下标
+        /// </summary>
+        [Serializable]
+        private class ClipJson
+        {
+            public string name;
+            public float length;
+            public bool loop;
+            public ClipCurveJson[] curves;
+            public MaterialCurveJson[] materialCurves;
+        }
+
+        [Serializable]
+        private class ClipCurveJson
+        {
+            public string path;
+            public string type;
+            public string property;
+            public float[] keys;
+            public int[] steps;
+        }
+
+        [Serializable]
+        private class MaterialCurveJson
+        {
+            public string path;
+            public string type;
+            public string property;
+            public float[] times;
+            public string[] materials;
         }
 
         [Serializable]
@@ -128,6 +175,11 @@ namespace KiHan.Editor
             public float min;
             public float max;
             public ColorStepJson[] colors;
+            public string prefab;
+            public int attachType;
+            public float repeatTime;
+            public int repeatCount;
+            public float prefabLifeTime;
         }
 
         [Serializable]
@@ -242,8 +294,8 @@ namespace KiHan.Editor
             }
 
             string root = $"{CharacterRoot}/{character}/Effect";
-            string texDir = $"{root}/Textures", matDir = $"{root}/Materials", meshDir = $"{root}/Meshes";
-            foreach (string dir in new[] { texDir, matDir, meshDir }) Directory.CreateDirectory(dir);
+            string texDir = $"{root}/Textures", matDir = $"{root}/Materials", meshDir = $"{root}/Meshes", animDir = $"{root}/Animations";
+            foreach (string dir in new[] { texDir, matDir, meshDir, animDir }) Directory.CreateDirectory(dir);
 
             ImportTextures(Path.Combine(exportDir, "textures"), texDir);
             var meshes = new Dictionary<string, Mesh>();
@@ -251,9 +303,16 @@ namespace KiHan.Editor
             var shaders = new Dictionary<string, Shader>();
             int unknownProps = 0;
 
+            var effects = new Dictionary<string, (string dir, EffectJson json)>();
             foreach (string dir in effectDirs)
             {
-                var effect = JsonUtility.FromJson<EffectJson>(File.ReadAllText(Path.Combine(dir, "effect.json")));
+                var json = JsonUtility.FromJson<EffectJson>(File.ReadAllText(Path.Combine(dir, "effect.json")));
+                effects[json.name] = (dir, json);
+            }
+
+            foreach (string name in AttachOrder(effects.Values.Select(e => e.json).ToArray()))
+            {
+                (string dir, EffectJson effect) = effects[name];
                 foreach (MaterialJson m in effect.materials ?? Array.Empty<MaterialJson>())
                 {
                     if (!materials.ContainsKey(m.key)) materials[m.key] = SaveMaterial(m, matDir, texDir, shaders);
@@ -270,6 +329,23 @@ namespace KiHan.Editor
                     go.transform.localRotation = new Quaternion(node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3]);
                     go.transform.localScale = ToVector3(node.scale);
                     unknownProps += BuildNode(go, node, exportDir, meshDir, meshes, materials);
+                }
+
+                // 骨骼、Animator、嵌套特效引用其他节点 / 资源，节点全部建好后再挂
+                for (int n = 0; n < effect.nodes.Length; n++)
+                {
+                    NodeJson node = effect.nodes[n];
+                    if (nodes[n].TryGetComponent(out SkinnedMeshRenderer skin)) BindBones(skin, node, nodes);
+                    if (node.animator != null && !string.IsNullOrEmpty(node.animator.clip))
+                    {
+                        // 资源名：特效名_片段文件名 (去掉 .clip.json)
+                        string clipName = node.animator.clip.Substring(0, node.animator.clip.Length - ".clip.json".Length);
+                        BuildAnimator(nodes[n], node.animator, dir, $"{animDir}/{SafeName($"{effect.name}_{clipName}")}", materials);
+                    }
+                    foreach (ComponentJson c in node.components ?? Array.Empty<ComponentJson>())
+                    {
+                        if (c.type == "AttachPrefab") BuildAttach(nodes[n], c, root, effect.name);
+                    }
                 }
 
                 GameObject rootGo = nodes[0];
@@ -305,7 +381,9 @@ namespace KiHan.Editor
                 .Select(k => k != null && materials.TryGetValue(k, out Material m) ? m : null)
                 .Where(m => m != null && (!m.HasProperty(MainTexId) || m.GetTexture(MainTexId) != null)).ToArray();
 
-            // 原版关闭的渲染器保持关闭 (不挂 FxRendererState，否则会被每帧重新打开)
+            // 原版关闭的渲染器保持关闭 (不挂 FxRendererState，否则会被每帧重新打开)；
+            // 材质属性由 Animator 写入的渲染器也不挂 (FxRendererState 每帧写 MaterialPropertyBlock 会覆盖动画值)
+            bool fxState = node.rendererEnabled && !node.animatedMaterial;
             if (node.renderer == "mesh" && !string.IsNullOrEmpty(node.mesh))
             {
                 go.AddComponent<MeshFilter>().sharedMesh = LoadMesh(node.mesh, exportDir, meshDir, meshes);
@@ -313,7 +391,17 @@ namespace KiHan.Editor
                 mr.sharedMaterials = mats;
                 mr.sortingOrder = node.sortingOrder;
                 mr.enabled = mats.Length > 0 && node.rendererEnabled;
-                if (mr.enabled) go.AddComponent<FxRendererState>();
+                if (mr.enabled && fxState) go.AddComponent<FxRendererState>();
+            }
+            else if (node.renderer == "skinned" && !string.IsNullOrEmpty(node.mesh))
+            {
+                // 骨骼在节点全部建好后由 BindBones 绑定
+                var skin = go.AddComponent<SkinnedMeshRenderer>();
+                skin.sharedMesh = LoadMesh(node.mesh, exportDir, meshDir, meshes);
+                skin.sharedMaterials = mats;
+                skin.sortingOrder = node.sortingOrder;
+                skin.enabled = mats.Length > 0 && node.rendererEnabled;
+                if (skin.enabled && fxState) go.AddComponent<FxRendererState>();
             }
             else if (node.particleSystem != null && node.particleSystem.Length > 0)
             {
@@ -330,7 +418,7 @@ namespace KiHan.Editor
                 // 粒子仍正常模拟 (子发射器等依赖不受影响)
                 if (mats.Length == 0 || !node.rendererEnabled) psr.enabled = false;
                 psr.sortingOrder = node.sortingOrder;
-                if (psr.enabled) go.AddComponent<FxRendererState>();
+                if (psr.enabled && fxState) go.AddComponent<FxRendererState>();
             }
 
             foreach (ComponentJson c in node.components ?? Array.Empty<ComponentJson>())
@@ -395,6 +483,189 @@ namespace KiHan.Editor
                 }
             }
             return unknown;
+        }
+
+        // ------------------------------------------------------------ 蒙皮、Animator、嵌套特效
+
+        /// <summary>
+        /// 导入顺序：NcAttachPrefab 引用的特效先导入 (嵌套实例需要其 prefab 已存在)，其余按名字
+        /// </summary>
+        private static List<string> AttachOrder(EffectJson[] effects)
+        {
+            var byName = effects.ToDictionary(e => e.name);
+            var order = new List<string>();
+            var visited = new HashSet<string>();
+
+            void Visit(EffectJson e)
+            {
+                if (!visited.Add(e.name)) return;
+                foreach (NodeJson node in e.nodes)
+                {
+                    foreach (ComponentJson c in node.components ?? Array.Empty<ComponentJson>())
+                    {
+                        if (c.type == "AttachPrefab" && c.prefab != null && byName.TryGetValue(c.prefab, out EffectJson dep)) Visit(dep);
+                    }
+                }
+                order.Add(e.name);
+            }
+
+            foreach (EffectJson e in effects.OrderBy(e => e.name, StringComparer.Ordinal)) Visit(e);
+            return order;
+        }
+
+        private static void BindBones(SkinnedMeshRenderer skin, NodeJson node, GameObject[] nodes)
+        {
+            int[] bones = node.bones ?? Array.Empty<int>();
+            skin.bones = bones.Select(i => i >= 0 && i < nodes.Length ? nodes[i].transform : null).ToArray();
+            skin.rootBone = node.rootBone >= 0 && node.rootBone < nodes.Length ? nodes[node.rootBone].transform : skin.transform;
+            // 原版包围盒 (根骨骼空间：中心 + 半尺寸)
+            if (node.bounds != null && node.bounds.Length >= 6)
+            {
+                skin.localBounds = new Bounds(new Vector3(node.bounds[0], node.bounds[1], node.bounds[2]),
+                    2f * new Vector3(node.bounds[3], node.bounds[4], node.bounds[5]));
+            }
+        }
+
+        /// <summary>
+        /// Animator：片段存为 {assetPath}.anim，控制器 {assetPath}.controller 只有一个默认状态 (原版默认状态)；
+        /// 由 EffectView 播放 (Init 从头播，对象池复用时 Animator 重新启用也从头播)
+        /// </summary>
+        private static void BuildAnimator(GameObject go, AnimatorJson a, string effectDir, string assetPath, Dictionary<string, Material> materials)
+        {
+            string file = Path.Combine(effectDir, a.clip);
+            if (!File.Exists(file))
+            {
+                Debug.LogWarning($"[EffectPrefabImporter] 缺少动画片段 {file}");
+                return;
+            }
+            AnimationClip clip = SaveClip(JsonUtility.FromJson<ClipJson>(File.ReadAllText(file)), $"{assetPath}.anim", materials);
+
+            string ctrlPath = $"{assetPath}.controller";
+            var ctrl = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(ctrlPath);
+            if (ctrl == null) ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPathWithClip(ctrlPath, clip);
+            UnityEditor.Animations.AnimatorStateMachine machine = ctrl.layers[0].stateMachine;
+            UnityEditor.Animations.AnimatorState state = machine.defaultState;
+            if (state == null)
+            {
+                state = machine.AddState(clip.name);
+                machine.defaultState = state;
+            }
+            state.motion = clip;
+            state.speed = a.speed > 0f ? a.speed : 1f;
+            EditorUtility.SetDirty(ctrl);
+
+            var animator = go.AddComponent<Animator>();
+            animator.runtimeAnimatorController = ctrl;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.applyRootMotion = false;
+        }
+
+        private static AnimationClip SaveClip(ClipJson data, string path, Dictionary<string, Material> materials)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            bool created = clip == null;
+            if (created)
+            {
+                clip = new AnimationClip();
+            }
+            else
+            {
+                clip.ClearCurves();
+                foreach (EditorCurveBinding b in AnimationUtility.GetObjectReferenceCurveBindings(clip)) AnimationUtility.SetObjectReferenceCurve(clip, b, null);
+            }
+            clip.frameRate = 30f;
+
+            var bindings = new List<EditorCurveBinding>();
+            var curves = new List<AnimationCurve>();
+            foreach (ClipCurveJson c in data.curves ?? Array.Empty<ClipCurveJson>())
+            {
+                Type type = BindingType(c.type);
+                if (type == null || c.keys == null || c.keys.Length < 4) continue;
+                bindings.Add(EditorCurveBinding.FloatCurve(c.path, type, c.property));
+                curves.Add(ToClipCurve(c.keys, c.steps));
+            }
+            AnimationUtility.SetEditorCurves(clip, bindings.ToArray(), curves.ToArray());
+
+            foreach (MaterialCurveJson c in data.materialCurves ?? Array.Empty<MaterialCurveJson>())
+            {
+                Type type = BindingType(c.type);
+                if (type == null || c.times == null) continue;
+                var keys = new List<ObjectReferenceKeyframe>();
+                for (int k = 0; k < c.times.Length && k < c.materials.Length; k++)
+                {
+                    if (c.materials[k] != null && materials.TryGetValue(c.materials[k], out Material m))
+                    {
+                        keys.Add(new ObjectReferenceKeyframe { time = c.times[k], value = m });
+                    }
+                }
+                if (keys.Count > 0) AnimationUtility.SetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve(c.path, type, c.property), keys.ToArray());
+            }
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = data.loop;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            if (created) AssetDatabase.CreateAsset(clip, path);
+            else EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static Type BindingType(string name)
+        {
+            switch (name)
+            {
+                case "Transform": return typeof(Transform);
+                case "GameObject": return typeof(GameObject);
+                case "MeshRenderer": return typeof(MeshRenderer);
+                case "SkinnedMeshRenderer": return typeof(SkinnedMeshRenderer);
+                case "ParticleSystemRenderer": return typeof(ParticleSystemRenderer);
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// [时间, 值, 入切线, 出切线]* → 曲线；阶跃段的两端切线为无穷大 (Unity 常量插值)
+        /// </summary>
+        private static AnimationCurve ToClipCurve(float[] flat, int[] steps)
+        {
+            var keys = new Keyframe[flat.Length / 4];
+            for (int k = 0; k < keys.Length; k++) keys[k] = new Keyframe(flat[k * 4], flat[k * 4 + 1], flat[k * 4 + 2], flat[k * 4 + 3]);
+            foreach (int s in steps ?? Array.Empty<int>())
+            {
+                if (s < 0 || s + 1 >= keys.Length) continue;
+                keys[s].outTangent = float.PositiveInfinity;
+                keys[s + 1].inTangent = float.PositiveInfinity;
+            }
+            return new AnimationCurve(keys);
+        }
+
+        /// <summary>
+        /// NcAttachPrefab：在节点下嵌套被引用特效的 prefab 实例 (去掉其 EffectView，生命周期跟随外层特效)，
+        /// 初始隐藏，由 FxAttachPrefab 按延迟激活
+        /// </summary>
+        private static void BuildAttach(GameObject go, ComponentJson c, string root, string effect)
+        {
+            if (c.attachType != 0)
+            {
+                Debug.LogWarning($"[EffectPrefabImporter] {effect}/{go.name}: 不支持 NcAttachPrefab.m_AttachType = {c.attachType}，跳过");
+                return;
+            }
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{root}/{c.prefab}.prefab");
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[EffectPrefabImporter] {effect}/{go.name}: 找不到嵌套特效 {c.prefab}，跳过");
+                return;
+            }
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, go.transform);
+            instance.transform.localPosition = Vector3.zero;
+            if (instance.TryGetComponent(out EffectView nestedView)) Object.DestroyImmediate(nestedView);
+            instance.SetActive(false);
+
+            var attach = go.AddComponent<FxAttachPrefab>();
+            attach.instance = instance;
+            attach.delay = c.delay;
+            attach.repeatTime = c.repeatTime;
+            attach.repeatCount = c.repeatCount;
+            attach.lifeTime = c.prefabLifeTime;
         }
 
         // ------------------------------------------------------------ 资源
@@ -483,32 +754,52 @@ namespace KiHan.Editor
             Mesh mesh;
             if (key == PlaneMesh)
             {
-                mesh = SaveMesh($"{meshDir}/FxPlane.asset", new[]
+                mesh = SaveMesh($"{meshDir}/FxPlane.asset", new MeshFile
                 {
-                    new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f)
-                }, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) }, null, null, new[] { 0, 2, 1, 2, 3, 1 });
+                    Vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f) },
+                    Uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) },
+                    Triangles = new[] { 0, 2, 1, 2, 3, 1 },
+                });
             }
             else
             {
                 MeshFile data = MeshFile.Parse(File.ReadAllText(Path.Combine(exportDir, key)));
-                mesh = SaveMesh($"{meshDir}/{SafeName(Path.GetFileNameWithoutExtension(key))}.asset", data.Vertices, data.Uv, data.Uv2, data.Colors, data.Triangles);
+                mesh = SaveMesh($"{meshDir}/{SafeName(Path.GetFileNameWithoutExtension(key))}.asset", data);
             }
             meshes[key] = mesh;
             return mesh;
         }
 
-        private static Mesh SaveMesh(string path, Vector3[] vertices, Vector2[] uv, Vector2[] uv2, Color[] colors, int[] triangles)
+        private static Mesh SaveMesh(string path, MeshFile d)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool created = mesh == null;
             if (created) mesh = new Mesh();
             mesh.Clear();
-            mesh.indexFormat = vertices.Length > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-            mesh.vertices = vertices;
-            if (uv != null && uv.Length == vertices.Length) mesh.uv = uv;
-            if (uv2 != null && uv2.Length == vertices.Length) mesh.uv2 = uv2;
-            mesh.colors = colors != null && colors.Length == vertices.Length ? colors : Enumerable.Repeat(Color.white, vertices.Length).ToArray();
-            mesh.triangles = triangles;
+            int count = d.Vertices.Length;
+            mesh.indexFormat = count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.vertices = d.Vertices;
+            if (d.Uv != null && d.Uv.Length == count) mesh.uv = d.Uv;
+            if (d.Uv2 != null && d.Uv2.Length == count) mesh.uv2 = d.Uv2;
+            mesh.colors = d.Colors != null && d.Colors.Length == count ? d.Colors : Enumerable.Repeat(Color.white, count).ToArray();
+            // 子网格与原版一致 (多材质渲染器按槽位对应)；没有记录时为单个
+            if (d.Submeshes != null && d.Submeshes.Length > 1 && d.Submeshes.Sum() == d.Triangles.Length)
+            {
+                mesh.subMeshCount = d.Submeshes.Length;
+                for (int s = 0, start = 0; s < d.Submeshes.Length; start += d.Submeshes[s], s++)
+                {
+                    mesh.SetTriangles(d.Triangles, start, d.Submeshes[s], s);
+                }
+            }
+            else
+            {
+                mesh.triangles = d.Triangles;
+            }
+            if (d.BoneWeights != null && d.BoneWeights.Length == count && d.Bindposes != null && d.Bindposes.Length > 0)
+            {
+                mesh.boneWeights = d.BoneWeights;
+                mesh.bindposes = d.Bindposes;
+            }
             mesh.RecalculateBounds();
             if (created) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
@@ -516,7 +807,8 @@ namespace KiHan.Editor
         }
 
         /// <summary>
-        /// 网格 JSON：vertices / uv / uv2 / colors 为嵌套数组，JsonUtility 不支持，按数字序列手动解析
+        /// 网格 JSON：vertices / uv / uv2 / colors 等为嵌套数组，JsonUtility 不支持，按数字序列手动解析；
+        /// submeshes 为各子网格的索引数，蒙皮网格另有 boneIndices / boneWeights (每顶点 4 个) 与 bindposes (行主序 4×4)
         /// </summary>
         private class MeshFile
         {
@@ -525,17 +817,41 @@ namespace KiHan.Editor
             public Vector2[] Uv2;
             public Color[] Colors;
             public int[] Triangles;
+            public int[] Submeshes;
+            public BoneWeight[] BoneWeights;
+            public Matrix4x4[] Bindposes;
 
             public static MeshFile Parse(string json)
             {
-                return new MeshFile
+                var file = new MeshFile
                 {
                     Vertices = Group(Numbers(json, "vertices"), 3).Select(v => new Vector3(v[0], v[1], v[2])).ToArray(),
                     Uv = Group(Numbers(json, "uv"), 2).Select(v => new Vector2(v[0], v[1])).ToArray(),
                     Uv2 = Group(Numbers(json, "uv2"), 2).Select(v => new Vector2(v[0], v[1])).ToArray(),
                     Colors = Group(Numbers(json, "colors"), 4).Select(v => new Color(v[0], v[1], v[2], v[3])).ToArray(),
                     Triangles = Numbers(json, "triangles").Select(v => (int)v).ToArray(),
+                    Submeshes = Numbers(json, "submeshes").Select(v => (int)v).ToArray(),
                 };
+                List<float[]> indices = Group(Numbers(json, "boneIndices"), 4).ToList();
+                List<float[]> weights = Group(Numbers(json, "boneWeights"), 4).ToList();
+                if (indices.Count > 0 && indices.Count == weights.Count)
+                {
+                    file.BoneWeights = indices.Select((b, i) => new BoneWeight
+                    {
+                        boneIndex0 = (int)b[0], boneIndex1 = (int)b[1], boneIndex2 = (int)b[2], boneIndex3 = (int)b[3],
+                        weight0 = weights[i][0], weight1 = weights[i][1], weight2 = weights[i][2], weight3 = weights[i][3],
+                    }).ToArray();
+                    file.Bindposes = Group(Numbers(json, "bindposes"), 16).Select(m =>
+                    {
+                        var matrix = new Matrix4x4();
+                        for (int r = 0; r < 4; r++)
+                        {
+                            for (int c = 0; c < 4; c++) matrix[r, c] = m[r * 4 + c];
+                        }
+                        return matrix;
+                    }).ToArray();
+                }
+                return file;
             }
 
             private static List<float> Numbers(string json, string key)

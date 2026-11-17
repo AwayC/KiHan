@@ -43,6 +43,14 @@ public class MapManager : UnitySingleton<MapManager>
         CurrentMapLogic = null;
     }
 
+    /// <summary>
+    /// 显示 / 隐藏当前地图 (镜头指令 blackout：大招演出期间只留黑底与特效)
+    /// </summary>
+    public void SetSceneVisible(bool visible)
+    {
+        if (_mapInstance != null && _mapInstance.activeSelf != visible) _mapInstance.SetActive(visible);
+    }
+
     private void ShowScene(MapConfig map)
     {
         DestroyScene();

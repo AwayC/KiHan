@@ -8,12 +8,13 @@ using UnityEngine;
 namespace KiHan.View.Cinematic
 {
     /// <summary>
-    /// 动作 Camera 事件播放器：把 impact / shot / shake / pulse / reset 指令转换为 CameraControllor 的镜头层
-    /// - shot：从当前镜头状态缓动到事件点 (anchor + offset 或 worldPos，bind 时跟随施法者)，保持后复位；
+    /// 动作 Camera 事件播放器：把 impact / shot / shake / pulse / roll / blackout / reset 指令转换为 CameraControllor 的镜头层
+    /// - shot：从当前镜头状态缓动到事件点 (anchor + offset 或 worldPos，bind 时跟随施法者；free 时为当前取景中心 + offset)，保持后复位；
     ///   未配置 holdSec 时保持到施法者本动作结束。施法者被打 / 被抓 (进入受击状态)、视图消失、动作结束 (按配置) 时提前复位，
     ///   用于抓取等夸张镜头被第三方打断的情况
-    /// - shake / pulse：交给相机执行，stopOnActionEnd 时随施法者动作结束停止
-    /// 全部效果受相机的取景边界限制；按 audience 过滤观看者；只读逻辑数据
+    /// - shake / pulse / roll：交给相机执行，stopOnActionEnd 时随施法者动作结束停止
+    /// - blackout：隐藏地图背景 holdSec 秒 (退出战斗时恢复)
+    /// 除自由镜头外全部效果受相机的取景边界限制；按 audience 过滤观看者；只读逻辑数据
     /// 在角色视图之后、相机之前更新 (跟随点读取本帧插值后的角色位置)
     /// </summary>
     [DefaultExecutionOrder(50)]
@@ -39,6 +40,7 @@ namespace KiHan.View.Cinematic
         private bool _holdUntilActionEnd;
 
         private bool _follow;
+        private bool _free;
         private Vector2 _point;
         private Vector2 _followDelta;
         private bool _castFacingLeft;
@@ -60,9 +62,13 @@ namespace KiHan.View.Cinematic
         private float _currentRoll;
         private float _weight;
 
-        // --- shake / pulse (stopOnActionEnd 时跟踪) ---
+        // --- shake / pulse / roll (stopOnActionEnd 时跟踪) ---
         private Tracked _shake;
         private Tracked _pulse;
+        private Tracked _rollLayer;
+
+        // --- blackout ---
+        private float _blackoutRemaining;
 
         /// <summary>
         /// shot 是否生效中 (含复位过程)
@@ -88,6 +94,15 @@ namespace KiHan.View.Cinematic
                     int pulseId = cam.Pulse(p.zoom.AsFloat(), p.inSec.AsFloat(), p.holdSec.AsFloat(), p.outSec.AsFloat(), p.count, p.interval.AsFloat(), p.ease);
                     _pulse = evt.StopOnActionEnd && pulseId != 0 ? new Tracked { Id = pulseId, EntityId = evt.EntityId, ActionSerial = evt.ActionSerial } : default;
                     break;
+                case CameraEffects.Roll:
+                    float sign = evt.FacingLeft ? -1f : 1f;
+                    int rollId = cam.Roll(p.roll.AsFloat() * sign, p.inSec.AsFloat(), p.holdSec.AsFloat(), p.outSec.AsFloat(), p.ease);
+                    _rollLayer = evt.StopOnActionEnd ? new Tracked { Id = rollId, EntityId = evt.EntityId, ActionSerial = evt.ActionSerial } : default;
+                    break;
+                case CameraEffects.Blackout:
+                    _blackoutRemaining = Mathf.Max(_blackoutRemaining, p.holdSec.AsFloat());
+                    if (_blackoutRemaining > 0f && MapManager.Instance != null) MapManager.Instance.SetSceneVisible(false);
+                    break;
                 case CameraEffects.Reset:
                     if (_phase != Phase.None && _ownerSlot == evt.OwnerSlot) Release(p.outSec.AsFloat(), p.ease);
                     break;
@@ -103,8 +118,19 @@ namespace KiHan.View.Cinematic
             CharacterObj character = caster != null ? caster.Character : null;
             CameraEventInfo p = evt.Camera;
 
-            _point = BattleViewSpace.ToWorld(evt.Position);
-            _follow = evt.Bind && character != null;
+            _free = p.free;
+            _follow = !_free && evt.Bind && character != null;
+            if (_free)
+            {
+                // 自由镜头：当前取景中心 + offset (x 随朝向镜像，像素 → 世界单位)
+                float facing = evt.FacingLeft ? -1f : 1f;
+                Vector2 offset = new Vector2(evt.Offset.x * facing, evt.Offset.y) * BattleViewSpace.PixelToWorld;
+                _point = CameraControllor.Instance.FollowCenter + offset;
+            }
+            else
+            {
+                _point = BattleViewSpace.ToWorld(evt.Position);
+            }
             if (_follow)
             {
                 FPVector3 d = evt.Position - character.motion.Position;
@@ -201,6 +227,11 @@ namespace KiHan.View.Cinematic
                 cam.StopPulse(_pulse.Id);
                 _pulse = default;
             }
+            if (_rollLayer.Id != 0 && ActionEnded(_rollLayer))
+            {
+                cam.StopRoll(_rollLayer.Id);
+                _rollLayer = default;
+            }
         }
 
         private static CharacterObj CharacterOf(int entityId)
@@ -219,6 +250,12 @@ namespace KiHan.View.Cinematic
 
         private void LateUpdate()
         {
+            if (_blackoutRemaining > 0f)
+            {
+                _blackoutRemaining -= Time.deltaTime;
+                if (_blackoutRemaining <= 0f && MapManager.Instance != null) MapManager.Instance.SetSceneVisible(true);
+            }
+
             if (_phase == Phase.None) return;
             _time += Time.deltaTime;
 
@@ -264,7 +301,7 @@ namespace KiHan.View.Cinematic
             _currentZoom = zoom;
             _currentRoll = roll;
             _weight = Mathf.Clamp01(weight);
-            CameraControllor.Instance.SetActionShot(_center, _currentZoom, _currentRoll, _weight);
+            CameraControllor.Instance.SetActionShot(_center, _currentZoom, _currentRoll, _weight, _free);
         }
 
         private void Stop()
@@ -288,9 +325,13 @@ namespace KiHan.View.Cinematic
             {
                 if (_shake.Id != 0) cam.StopShake(_shake.Id);
                 if (_pulse.Id != 0) cam.StopPulse(_pulse.Id);
+                if (_rollLayer.Id != 0) cam.StopRoll(_rollLayer.Id);
             }
             _shake = default;
             _pulse = default;
+            _rollLayer = default;
+            if (_blackoutRemaining > 0f && MapManager.Instance != null) MapManager.Instance.SetSceneVisible(true);
+            _blackoutRemaining = 0f;
         }
     }
 }

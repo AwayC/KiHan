@@ -468,7 +468,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
       <a class="sub" href="#t-ArmorPhase" data-k="range level None Skill Super KingKong Invincible">ArmorPhase / ArmorLevel</a>
       <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ fallGravityScale positionZ blinkX blinkTurn blinkTarget velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
       <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset depth bind stopOnActionEnd loop instance audience worldPos camera Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic">ActionEvent</a>
-      <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
+      <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse roll blackout reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval free Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
       <a class="sub" href="#t-HurtIds" data-k="hurt hurt_1 hurt_2 hurt_3 grabbed float fall lie standup airHitStep lieSec">固定受击动作</a>
     </div>
   </div>
@@ -1685,7 +1685,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>asset</code></td><td>string</td><td><code>""</code></td><td>Effect：特效的角色包内 key（如 <code>Effect/lxw/ball</code>）；本包找不到时按全局资源地址 (Assets/AssetPackages/Res 下，不含扩展名) 加载（不含 <code>/</code> 时自动加 <code>Effects/</code> 前缀）。Camera：镜头指令 <code>impact</code> / <code>impact_heavy</code> / <code>shot</code> / <code>shake</code> / <code>pulse</code> / <code>reset</code>（见下方镜头指令）。Sound：音效 key（包内 SoundCue 或音频文件，找不到按全局资源地址 (Assets/AssetPackages/Res 下，不含扩展名)）。Cinematic：演出预制体 key（根节点带 PlayableDirector + Timeline，包内优先）。</td></tr>
 <tr><td><code>spawnId</code></td><td>string</td><td><code>""</code></td><td>Spawn：spawns.json 中的生成物 id。</td></tr>
 <tr><td><code>anchor</code></td><td>string</td><td><code>""</code></td><td>帧库锚点名，作为位置基准；留空或该帧没有此锚点时用脚底。Cinematic 以此处作为演出原点。</td></tr>
-<tr><td><code>offset</code></td><td><code>{x,y}</code> 整数像素</td><td>{0,0}</td><td>相对锚点的偏移：x 朝前（随朝向镜像），y 向上。</td></tr>
+<tr><td><code>offset</code></td><td><code>{x,y}</code> 整数像素</td><td>{0,0}</td><td>相对锚点的偏移：x 朝前（随朝向镜像），y 向上。Effect 可以低于地面（画面上更靠下）；Spawn / Camera 的点不低于地面。</td></tr>
 <tr><td><code>depth</code></td><td>字符串，世界单位</td><td>0</td><td>Effect：前后层次。正值更远（画在角色身后），负值更近；0 为紧贴角色身前。超出相机与地图背景板的范围时夹在其间。对应原版 1012 offsetDeep。</td></tr>
 <tr><td><code>bind</code></td><td>bool</td><td>false</td><td>特效挂到角色身上跟随移动（配了 <code>anchor</code> 时逐帧跟随锚点，如手上的螺旋丸）；不写或 false 时特效留在触发那一刻的位置，不随角色移动（如风圈、烟雾）。Camera shot：镜头目标点跟随施法者。</td></tr>
 <tr><td><code>stopOnActionEnd</code></td><td>bool</td><td>false</td><td>离开本动作时停止特效 / 音效 / 演出 / 镜头效果（循环播放不算离开）。</td></tr>
@@ -1713,15 +1713,18 @@ tick 20：处理 attack2 的第 0 帧</div>
 <div class="callout"><b>约定音效</b>：按钮点击与命中音在 <code>Assets/AssetPackages/Res/Config/SoundConventions.asset</code> 配置；受击语音放在各角色包的 <code>Sound/hurt</code>（SoundCue 或音频文件，可缺省）。特效伴随音效：在特效预制体上挂 <code>FxSound</code>。</div>
 
 <h3 id="t-CameraCmd">镜头指令 (Camera 事件)</h3>
-<p class="summary">只影响画面。所有镜头效果都限制在正常跟随的取景范围内：推近后镜头可以在这个范围里移动、旋转、晃动，但不会露出范围之外；拉远上限目前为 1。</p>
+<p class="summary">只影响画面。除自由镜头（shot 的 <code>free</code>）外，所有镜头效果都限制在正常跟随的取景范围内：推近后镜头可以在这个范围里移动、旋转、晃动，但不会露出范围之外；拉远上限目前为 1。</p>
 <table>
 <tr><th>asset</th><th>作用</th><th>camera 参数 (字符串数字，未填取默认)</th></tr>
 <tr><td><code>impact</code> / <code>impact_heavy</code></td><td>打击冲击：推近 5% 保持 40ms，重击连续两次（命中时也会自动触发）。</td><td>无</td></tr>
 <tr><td><code>shot</code></td><td>镜头移到事件点（<code>anchor</code> + <code>offset</code>，x 朝前；或 <code>worldPos</code>）并缩放 / 旋转，保持后复位。<code>bind</code> 时目标点跟随施法者。新的 shot 从当前镜头状态平滑衔接。</td><td><code>zoom</code> 正交尺寸倍率，&lt;1 推近，最小 0.4（默认 1）；<code>roll</code> 屏幕内旋转度数，朝左释放时取反，最大 30（默认 0）；<code>inSec</code> 进入时间（0.25）；<code>holdSec</code> 保持时间，<b>不填则保持到本动作结束</b>；<code>outSec</code> 复位时间（0.25）；<code>ease</code> 缓动曲线（EaseOut）。</td></tr>
 <tr><td><code>shake</code></td><td>上下左右晃动，振幅在持续时间内线性衰减；晃动时镜头自动略微推近，晃到边缘也不露出取景范围。</td><td><code>amplitude</code> 振幅，世界单位（0.1）；<code>frequency</code> 频率 Hz（20）；<code>duration</code> 持续秒数（0.3）；<code>roll</code> 旋转抖动幅度，度（0）。</td></tr>
 <tr><td><code>pulse</code></td><td>放大缩小震动：推近 → 保持 → 复位，可重复。</td><td><code>zoom</code> 峰值倍率，只能推近（0.95）；<code>inSec</code>（0）、<code>holdSec</code>（0.04）、<code>outSec</code>（0）；<code>count</code> 次数（1）；<code>interval</code> 两次间隔（0.04）；<code>ease</code>（EaseOut）。</td></tr>
+<tr><td><code>roll</code></td><td>独立的屏幕内旋转层：转到 <code>roll</code> 度 → 保持 → 转回，叠加在 shot 之上（朝左释放时取反）。不在自由镜头中时限制在 30 度内。</td><td><code>roll</code> 度（0）；<code>inSec</code>（0.25）、<code>holdSec</code>（0）、<code>outSec</code>（0.25）；<code>ease</code>（EaseOut）。</td></tr>
+<tr><td><code>blackout</code></td><td>隐藏地图背景（黑底），<code>holdSec</code> 秒后恢复；用于大招演出（原版切到异空间）。</td><td><code>holdSec</code> 秒，必填。</td></tr>
 <tr><td><code>reset</code></td><td>提前结束本玩家的 shot（如抓取后的投掷帧收镜头）。</td><td><code>outSec</code>（0.25）、<code>ease</code>（EaseOut）。</td></tr>
 </table>
+<p><b>自由镜头</b>：shot 的 <code>camera.free</code> 为 <code>true</code> 时，目标点改为「当前正常取景中心 + <code>offset</code>」（像素，x 朝前），不受取景范围限制，<code>zoom</code> 可拉远到 8、<code>roll</code> 可到 60 度；露出地图以外的部分需要演出自己遮挡（如配合 <code>blackout</code>）。原版镜头脚本 10016 按此导出。</p>
 <p><code>ease</code> 可选：<code>Linear</code> 匀速、<code>EaseIn</code> 起步慢、<code>EaseOut</code> 收尾慢、<code>EaseInOut</code> 两头慢、<code>BackOut</code> 冲过头再回弹（夸张推镜）。</p>
 <div class="callout warn"><b>被打断时自动复位</b>：shot 期间施法者被打 / 被抓（进入受击状态）、视图消失时，镜头立即按 <code>outSec</code> 复位；不填 <code>holdSec</code> 或开了 <code>stopOnActionEnd</code> 时，施法者换动作也会复位。抓取连段跨多个动作时，可在后续动作再放 shot（从当前镜头平滑衔接），或填 <code>holdSec</code> 并在结束帧用 <code>reset</code> 收镜头。shake / pulse 开了 <code>stopOnActionEnd</code> 时随动作结束停止。</div>
 

@@ -7,9 +7,11 @@ namespace KiHan.Logic
     /// <summary>
     /// 镜头指令名 (Camera 事件的 asset)
     /// - impact / impact_heavy：固定的打击冲击 (放大 5% 一次 / 两次)
-    /// - shot：镜头移向事件点并缩放 / 旋转，保持后复位 (可跟随施法者，施法者被打断时自动复位)
+    /// - shot：镜头移向事件点并缩放 / 旋转，保持后复位 (可跟随施法者，施法者被打断时自动复位)；free 时移向“当前取景中心 + offset”，不受取景范围限制
     /// - shake：上下左右晃动 (位移噪声，可带旋转抖动)，随时间衰减
     /// - pulse：放大缩小震动 (缩放脉冲，可多次)
+    /// - roll：独立的屏幕内旋转层 (进入 → 保持 → 复位)，与 shot 叠加
+    /// - blackout：隐藏地图背景 (黑底)，保持 holdSec 秒后恢复
     /// - reset：提前结束本玩家的 shot
     /// </summary>
     public static class CameraEffects
@@ -19,11 +21,14 @@ namespace KiHan.Logic
         public const string Shot = "shot";
         public const string Shake = "shake";
         public const string Pulse = "pulse";
+        public const string Roll = "roll";
+        public const string Blackout = "blackout";
         public const string Reset = "reset";
 
         public static bool IsKnown(string asset)
         {
-            return asset == Impact || asset == ImpactHeavy || asset == Shot || asset == Shake || asset == Pulse || asset == Reset;
+            return asset == Impact || asset == ImpactHeavy || asset == Shot || asset == Shake || asset == Pulse
+                   || asset == Roll || asset == Blackout || asset == Reset;
         }
     }
 
@@ -45,9 +50,11 @@ namespace KiHan.Logic
 
     /// <summary>
     /// Camera 事件参数 (运行时)。只通知表现层，不参与逻辑；按指令取用：
-    /// - shot：zoom / roll / inSec / holdSec (holdUntilActionEnd) / outSec / ease
+    /// - shot：zoom / roll / inSec / holdSec (holdUntilActionEnd) / outSec / ease / free
     /// - shake：amplitude / frequency / duration / roll (旋转抖动幅度)
     /// - pulse：zoom / inSec / holdSec / outSec / count / interval / ease
+    /// - roll：roll / inSec / holdSec / outSec / ease
+    /// - blackout：holdSec
     /// - reset：outSec / ease
     /// </summary>
     [Serializable]
@@ -82,6 +89,9 @@ namespace KiHan.Logic
 
         /// <summary>pulse：两次之间的间隔 (秒)</summary>
         public FP interval;
+
+        /// <summary>shot：自由镜头 (目标为当前取景中心 + offset，不受取景范围与拉远 / 旋转上限限制，用于大招演出)</summary>
+        public bool free;
     }
 
     /// <summary>
@@ -123,6 +133,9 @@ namespace KiHan.Logic
         [Tooltip("pulse：两次之间的间隔 (秒，默认 0.04)")]
         public string interval;
 
+        [Tooltip("shot：自由镜头，目标为当前取景中心 + offset (x 朝前，像素)，不受取景范围与拉远 / 旋转上限限制")]
+        public bool free;
+
         public CameraEventInfo ToRuntime(string asset)
         {
             bool pulse = asset == CameraEffects.Pulse;
@@ -139,7 +152,8 @@ namespace KiHan.Logic
                 frequency = Fp(frequency, "20"),
                 duration = Fp(duration, "0.3"),
                 count = count > 0 ? count : 1,
-                interval = Fp(interval, "0.04")
+                interval = Fp(interval, "0.04"),
+                free = free
             };
         }
 

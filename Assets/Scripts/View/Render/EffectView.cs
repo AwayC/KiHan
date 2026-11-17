@@ -41,7 +41,7 @@ namespace KiHan.View.Render
         [Header("自动回收时间保底 (<=0 则自动检测粒子/动画长度)")]
         [SerializeField] private float fallbackDuration = 0f;
 
-        private Animator _animator;
+        private Animator[] _animators;
         private PlayableDirector _director;
         private ParticleSystem[] _particles;
         private SpriteRenderer[] _spriteRenderers;
@@ -64,7 +64,7 @@ namespace KiHan.View.Render
 
         private void ScanComponents()
         {
-            if (_animator == null) _animator = GetComponentInChildren<Animator>(true);
+            if (_animators == null) _animators = GetComponentsInChildren<Animator>(true);
             if (_director == null) _director = GetComponentInChildren<PlayableDirector>(true);
             if (_particles == null) _particles = GetComponentsInChildren<ParticleSystem>(true);
             if (_spriteRenderers == null) _spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
@@ -173,10 +173,16 @@ namespace KiHan.View.Render
 
         private void PlayAllAnimationDrivers()
         {
-            if (_animator != null && _animator.runtimeAnimatorController != null)
+            // 激活中的 Animator 从头播放；隐藏节点上的 Animator 在节点被激活时自行从默认状态开始
+            if (_animators != null)
             {
-                _animator.Play(0, -1, 0f);
-                _animator.Update(0f);
+                for (int i = 0; i < _animators.Length; i++)
+                {
+                    Animator animator = _animators[i];
+                    if (animator == null || animator.runtimeAnimatorController == null || !animator.isActiveAndEnabled) continue;
+                    animator.Play(0, -1, 0f);
+                    animator.Update(0f);
+                }
             }
 
             if (_director != null && _director.playableAsset != null)
@@ -232,10 +238,17 @@ namespace KiHan.View.Render
             }
 
             // Animator 动画完成度
-            if (_animator != null && _animator.runtimeAnimatorController != null &&
-                _animator.GetCurrentAnimatorStateInfo(0).normalizedTime < 1.0f)
+            if (_animators != null)
             {
-                return true;
+                for (int i = 0; i < _animators.Length; i++)
+                {
+                    Animator animator = _animators[i];
+                    if (animator != null && animator.runtimeAnimatorController != null && animator.isActiveAndEnabled &&
+                        animator.GetCurrentAnimatorStateInfo(0).normalizedTime < 1.0f)
+                    {
+                        return true;
+                    }
+                }
             }
 
             // PlayableDirector Timeline

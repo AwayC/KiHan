@@ -130,7 +130,7 @@ namespace KiHan.Logic
         {
             if (evt.type == ActionEventType.Buff || evt.type == ActionEventType.BuffRemoved) return;
 
-            FPVector3 point = evt.useWorldPos ? evt.worldPos : source.EventPoint(evt.anchor, evt.offset);
+            FPVector3 point = evt.useWorldPos ? evt.worldPos : source.EventPoint(evt.anchor, evt.offset, evt.type != ActionEventType.Effect);
 
             if (evt.type == ActionEventType.Spawn)
             {

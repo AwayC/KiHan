@@ -253,7 +253,7 @@ namespace KiHan.Editor
         /// </summary>
         private static void CheckCamera(ActionEventData e, int ev, Action<string> err, Action<string> warn)
         {
-            if (!CameraEffects.IsKnown(e.asset)) err($"events[{ev}] 未知镜头指令 \"{e.asset}\" (impact / impact_heavy / shot / shake / pulse / reset)");
+            if (!CameraEffects.IsKnown(e.asset)) err($"events[{ev}] 未知镜头指令 \"{e.asset}\" (impact / impact_heavy / shot / shake / pulse / roll / blackout / reset)");
             CameraEventData c = e.camera;
             string f = $"events[{ev}].camera";
             bool valid = true;
@@ -276,10 +276,14 @@ namespace KiHan.Editor
 
             CameraEventInfo p = c.ToRuntime(e.asset);
             float zoom = p.zoom.AsFloat();
-            if ((e.asset == CameraEffects.Shot || e.asset == CameraEffects.Pulse) && (zoom < CameraControllor.MinZoom || zoom > CameraControllor.MaxZoomOut))
-                warn($"{f}.zoom = {zoom} 超出镜头范围 [{CameraControllor.MinZoom}, {CameraControllor.MaxZoomOut}]，会被限制");
-            if (e.asset == CameraEffects.Shot && Mathf.Abs(p.roll.AsFloat()) > CameraControllor.MaxRoll)
-                warn($"{f}.roll 超过 {CameraControllor.MaxRoll} 度，会被限制");
+            float maxZoom = p.free ? CameraControllor.MaxFreeZoomOut : CameraControllor.MaxZoomOut;
+            float maxRoll = p.free ? CameraControllor.MaxFreeRoll : CameraControllor.MaxRoll;
+            if ((e.asset == CameraEffects.Shot || e.asset == CameraEffects.Pulse) && (zoom < CameraControllor.MinZoom || zoom > maxZoom))
+                warn($"{f}.zoom = {zoom} 超出镜头范围 [{CameraControllor.MinZoom}, {maxZoom}]，会被限制");
+            if ((e.asset == CameraEffects.Shot || e.asset == CameraEffects.Roll) && Mathf.Abs(p.roll.AsFloat()) > maxRoll)
+                warn($"{f}.roll 超过 {maxRoll} 度，会被限制");
+            if (e.asset == CameraEffects.Blackout && p.holdSec <= TrueSync.FP.Zero)
+                warn($"{f}.holdSec 未填：blackout 不会生效");
             if (e.asset == CameraEffects.Shot && !p.holdUntilActionEnd && !e.stopOnActionEnd)
                 warn($"events[{ev}] shot 配置了 holdSec 且未开 stopOnActionEnd：施法者换动作后镜头仍会保持到 holdSec 结束 (被打 / 被抓仍会复位)");
         }

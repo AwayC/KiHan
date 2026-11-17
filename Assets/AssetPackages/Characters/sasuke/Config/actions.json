@@ -1153,7 +1153,11 @@
         {
           "frame": 21,
           "type": "Camera",
-          "asset": "impact"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.15",
+            "duration": "0.5"
+          }
         }
       ]
     },
@@ -1556,7 +1560,28 @@
         {
           "frame": 1,
           "type": "Camera",
-          "asset": "impact_heavy"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.15",
+            "duration": "0.9"
+          }
+        },
+        {
+          "frame": 1,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "0.8",
+            "inSec": "0.15",
+            "holdSec": "0.5",
+            "outSec": "0.15",
+            "ease": "Linear",
+            "free": true
+          },
+          "offset": {
+            "x": -150,
+            "y": 0
+          }
         },
         {
           "frame": 17,

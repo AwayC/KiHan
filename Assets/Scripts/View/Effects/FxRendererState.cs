@@ -183,14 +183,30 @@ namespace KiHan.View.Effects
         protected abstract void Sample(float time);
 
         /// <summary>
-        /// 把整个特效子树的 Fx* 动画与粒子同步到指定时刻 (编辑模式预览用；运行时由 Update 自行推进)。
-        /// UV 滚动按速度积分，按 1/60 秒步长从 0 推进到该时刻
+        /// 把整个特效子树的 Fx* 动画、Animator 片段与粒子同步到指定时刻 (编辑模式预览用；运行时由 Update / Animator 自行推进)。
+        /// UV 滚动按速度积分，按 1/60 秒步长从 0 推进到该时刻；嵌套特效 (FxAttachPrefab) 按其激活后经过的时间递归采样
         /// </summary>
         public static void SampleTree(GameObject root, float time)
         {
             const float step = 1f / 60f;
-            FxAnimatedBase[] animated = root.GetComponentsInChildren<FxAnimatedBase>(true);
-            FxRendererState[] states = root.GetComponentsInChildren<FxRendererState>(true);
+            Transform rootTransform = root.transform;
+            var nested = new System.Collections.Generic.List<Transform>();
+            FxAttachPrefab[] attaches = root.GetComponentsInChildren<FxAttachPrefab>(true);
+            foreach (FxAttachPrefab attach in attaches)
+            {
+                if (attach.instance != null && attach.instance.transform != rootTransform) nested.Add(attach.instance.transform);
+            }
+
+            // 片段先采样：骨骼姿势、节点显隐、材质属性
+            foreach (Animator animator in root.GetComponentsInChildren<Animator>(true))
+            {
+                if (InNested(animator.transform, nested) || animator.runtimeAnimatorController == null) continue;
+                AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
+                if (clips.Length > 0) clips[0].SampleAnimation(animator.gameObject, time);
+            }
+
+            FxAnimatedBase[] animated = System.Array.FindAll(root.GetComponentsInChildren<FxAnimatedBase>(true), a => !InNested(a.transform, nested));
+            FxRendererState[] states = System.Array.FindAll(root.GetComponentsInChildren<FxRendererState>(true), s => !InNested(s.transform, nested));
             foreach (FxAnimatedBase item in animated) item.Restart();
             foreach (FxRendererState state in states) state.ResetState();
             for (float t = Mathf.Min(step, time); ; t = Mathf.Min(t + step, time))
@@ -202,9 +218,28 @@ namespace KiHan.View.Effects
             foreach (ParticleSystem ps in root.GetComponentsInChildren<ParticleSystem>(true))
             {
                 // 只驱动最外层粒子：Simulate(withChildren) 会带上子粒子
+                if (InNested(ps.transform, nested)) continue;
                 Transform parent = ps.transform.parent;
                 if (parent == null || parent.GetComponentInParent<ParticleSystem>(true) == null) ps.Simulate(time, true, true);
             }
+
+            foreach (FxAttachPrefab attach in attaches)
+            {
+                if (attach.instance == null || InNested(attach.transform, nested) || !attach.instance.activeSelf) continue;
+                SampleTree(attach.instance, attach.LocalTime(time));
+            }
+        }
+
+        /// <summary>
+        /// 是否位于某个嵌套特效实例内 (由该实例的递归采样负责)
+        /// </summary>
+        private static bool InNested(Transform t, System.Collections.Generic.List<Transform> nested)
+        {
+            foreach (Transform n in nested)
+            {
+                if (t.IsChildOf(n)) return true;
+            }
+            return false;
         }
     }
 }

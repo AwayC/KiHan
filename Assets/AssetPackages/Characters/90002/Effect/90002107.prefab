@@ -184,7 +184,7 @@ MonoBehaviour:
   tiling: {x: 1.5, y: 1}
   offset: {x: -0.2, y: -0.5}
   repeat: 1
---- !u!1 &2458953614622664463
+--- !u!1 &2264855991878992274
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -192,11 +192,11 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4823461591480630645}
-  - component: {fileID: 2745334259004321381}
-  - component: {fileID: 5809145312244465489}
-  - component: {fileID: 5590980805360972346}
-  - component: {fileID: 3492827112257125609}
+  - component: {fileID: 5062759334410175239}
+  - component: {fileID: 1322338697943775106}
+  - component: {fileID: 8747730895780257078}
+  - component: {fileID: 2636241571983732809}
+  - component: {fileID: 4678183071613571889}
   m_Layer: 0
   m_Name: FXMakerNewPlanePrefab
   m_TagString: Untagged
@@ -204,13 +204,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4823461591480630645
+--- !u!4 &5062759334410175239
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2458953614622664463}
+  m_GameObject: {fileID: 2264855991878992274}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.56086, y: 0.16331296, z: -0.1}
@@ -219,21 +219,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4647333010711092518}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2745334259004321381
+--- !u!33 &1322338697943775106
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2458953614622664463}
+  m_GameObject: {fileID: 2264855991878992274}
   m_Mesh: {fileID: 4300000, guid: 20256bccf7e8af9469830ce6e2f243d7, type: 2}
---- !u!23 &5809145312244465489
+--- !u!23 &8747730895780257078
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2458953614622664463}
+  m_GameObject: {fileID: 2264855991878992274}
   m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -247,7 +247,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 82485d0430e3dda458184528a51c8c9c, type: 2}
+  - {fileID: 2100000, guid: 25f7877b6d73b9a4287f37d06bd16a91, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -269,13 +269,13 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5590980805360972346
+--- !u!114 &2636241571983732809
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2458953614622664463}
+  m_GameObject: {fileID: 2264855991878992274}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96d6f9b6598c14d4982aa5341d186a31, type: 3}
@@ -292,7 +292,7 @@ MonoBehaviour:
     y: 1
     z: 1
     w: 0
-    valueScale: 20
+    valueScale: 30
     from: {r: 1, g: 1, b: 1, a: 1}
     to: {r: 1, g: 1, b: 1, a: 0}
     curve:
@@ -300,9 +300,9 @@ MonoBehaviour:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 0
+        value: 0.5228215
         inSlope: 1
-        outSlope: 1
+        outSlope: 0.4771785
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
@@ -310,7 +310,7 @@ MonoBehaviour:
       - serializedVersion: 3
         time: 1
         value: 1
-        inSlope: 1
+        inSlope: 0.4771785
         outSlope: 1
         tangentMode: 0
         weightedMode: 0
@@ -319,53 +319,21 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-  - type: 3
-    x: 0
-    y: 0
-    z: 0
-    w: 1
-    valueScale: 1
-    from: {r: 1, g: 1, b: 1, a: 1}
-    to: {r: 1, g: 1, b: 1, a: 0}
-    curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0.78260654
-        inSlope: 0
-        outSlope: -0.008298755
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 0.7743078
-        inSlope: -0.008298755
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
---- !u!114 &3492827112257125609
+--- !u!114 &4678183071613571889
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2458953614622664463}
+  m_GameObject: {fileID: 2264855991878992274}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 55d9a5ee3ec3e92419576496b0498df6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   scrollSpeed: {x: 0, y: 0}
-  tiling: {x: 1, y: 1}
-  offset: {x: 0, y: -0.5}
+  tiling: {x: 1.5, y: 2}
+  offset: {x: -0.5, y: -1}
   repeat: 1
 --- !u!1 &3358733680129761917
 GameObject:
@@ -542,7 +510,7 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
---- !u!1 &4875350020669445102
+--- !u!1 &4850713988450391019
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -550,11 +518,11 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2390703435110304739}
-  - component: {fileID: 1398535773657809920}
-  - component: {fileID: 1192230069502588495}
-  - component: {fileID: 2325422908753965852}
-  - component: {fileID: 5882979565318553867}
+  - component: {fileID: 210210709614723398}
+  - component: {fileID: 1774152080375857369}
+  - component: {fileID: 351383800122800095}
+  - component: {fileID: 4194488619104705211}
+  - component: {fileID: 8803540523614109283}
   m_Layer: 0
   m_Name: FXMakerNewPlanePrefab
   m_TagString: Untagged
@@ -562,13 +530,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2390703435110304739
+--- !u!4 &210210709614723398
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4875350020669445102}
+  m_GameObject: {fileID: 4850713988450391019}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.56086, y: 0.16331296, z: -0.1}
@@ -577,21 +545,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4647333010711092518}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &1398535773657809920
+--- !u!33 &1774152080375857369
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4875350020669445102}
+  m_GameObject: {fileID: 4850713988450391019}
   m_Mesh: {fileID: 4300000, guid: 20256bccf7e8af9469830ce6e2f243d7, type: 2}
---- !u!23 &1192230069502588495
+--- !u!23 &351383800122800095
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4875350020669445102}
+  m_GameObject: {fileID: 4850713988450391019}
   m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -605,7 +573,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 25f7877b6d73b9a4287f37d06bd16a91, type: 2}
+  - {fileID: 2100000, guid: 82485d0430e3dda458184528a51c8c9c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -627,13 +595,13 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &2325422908753965852
+--- !u!114 &4194488619104705211
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4875350020669445102}
+  m_GameObject: {fileID: 4850713988450391019}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96d6f9b6598c14d4982aa5341d186a31, type: 3}
@@ -650,7 +618,7 @@ MonoBehaviour:
     y: 1
     z: 1
     w: 0
-    valueScale: 30
+    valueScale: 20
     from: {r: 1, g: 1, b: 1, a: 1}
     to: {r: 1, g: 1, b: 1, a: 0}
     curve:
@@ -658,9 +626,9 @@ MonoBehaviour:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 0.5228215
+        value: 0
         inSlope: 1
-        outSlope: 0.4771785
+        outSlope: 1
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
@@ -668,7 +636,7 @@ MonoBehaviour:
       - serializedVersion: 3
         time: 1
         value: 1
-        inSlope: 0.4771785
+        inSlope: 1
         outSlope: 1
         tangentMode: 0
         weightedMode: 0
@@ -677,21 +645,53 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
---- !u!114 &5882979565318553867
+  - type: 3
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+    valueScale: 1
+    from: {r: 1, g: 1, b: 1, a: 1}
+    to: {r: 1, g: 1, b: 1, a: 0}
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0.78260654
+        inSlope: 0
+        outSlope: -0.008298755
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0.7743078
+        inSlope: -0.008298755
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+--- !u!114 &8803540523614109283
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4875350020669445102}
+  m_GameObject: {fileID: 4850713988450391019}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 55d9a5ee3ec3e92419576496b0498df6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   scrollSpeed: {x: 0, y: 0}
-  tiling: {x: 1.5, y: 2}
-  offset: {x: -0.5, y: -1}
+  tiling: {x: 1, y: 1}
+  offset: {x: 0, y: -0.5}
   repeat: 1
 --- !u!1 &6901264706375288556
 GameObject:
@@ -724,8 +724,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2513329201833223052}
-  - {fileID: 4823461591480630645}
-  - {fileID: 2390703435110304739}
+  - {fileID: 210210709614723398}
+  - {fileID: 5062759334410175239}
   m_Father: {fileID: 1984094302300683951}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5112901464291480862

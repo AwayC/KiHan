@@ -39,6 +39,12 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     public const float MaxRoll = 30f;
 
     /// <summary>
+    /// 自由镜头 (shot free，大招演出) 的拉远 / 旋转上限：不受取景范围限制，露出范围外的部分由演出自己遮挡 (如 blackout 黑底)
+    /// </summary>
+    public const float MaxFreeZoomOut = 8f;
+    public const float MaxFreeRoll = 60f;
+
+    /// <summary>
     /// 打击冲击 (impact / impact_heavy)：推近 5%，保持 40ms，重击间隔 40ms 再来一次
     /// </summary>
     private const float ImpactZoom = 0.95f;
@@ -58,6 +64,17 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     private float _actionZoom = 1f;
     private float _actionRoll;
     private float _actionWeight;
+    private bool _actionFree;
+
+    // --- 旋转层 (roll 指令：进入 → 保持 → 复位) ---
+    private bool _rolling;
+    private int _rollId;
+    private float _rollAngle;
+    private float _rollIn;
+    private float _rollHold;
+    private float _rollOut;
+    private CameraEase _rollEase;
+    private float _rollTime;
 
     // --- 演出镜头 (CameraShotTrack 每帧写入) ---
     private Vector2 _shotCenter;
@@ -110,7 +127,7 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         _cam.backgroundColor = Color.black;
         _cam.cullingMask &= ~BattleViewSpace.Map3DAllMask;
         _cam.nearClipPlane = 0.1f;
-        _cam.farClipPlane = BattleViewSpace.CameraDistance + BattleViewSpace.BackdropDistance + 20f;
+        _cam.farClipPlane = BattleViewSpace.CameraDistance + BattleViewSpace.FarDistance;
         _map3D = new Map3DCameraRig(_cam);
 
         transform.rotation = Quaternion.identity;
@@ -148,6 +165,7 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         ClearActionShot();
         _shaking = false;
         _pulsing = false;
+        _rolling = false;
         _followX = 0f;
         transform.position = BattleViewSpace.CameraPosition(0f, yOffset);
         transform.rotation = Quaternion.identity;
@@ -156,14 +174,16 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     }
 
     /// <summary>
-    /// 动作镜头 (技能 Camera shot 指令)：center 为世界坐标画面中心，zoom 为正交尺寸倍率，roll 为屏幕内旋转 (度)，weight 为与跟随镜头的混合权重
+    /// 动作镜头 (技能 Camera shot 指令)：center 为世界坐标画面中心，zoom 为正交尺寸倍率，roll 为屏幕内旋转 (度)，weight 为与跟随镜头的混合权重；
+    /// free 时不受取景范围、拉远与旋转上限限制 (按权重从受限结果过渡)
     /// </summary>
-    public void SetActionShot(Vector2 center, float zoom, float roll, float weight)
+    public void SetActionShot(Vector2 center, float zoom, float roll, float weight, bool free)
     {
         _actionCenter = center;
         _actionZoom = zoom;
         _actionRoll = roll;
         _actionWeight = weight;
+        _actionFree = free;
     }
 
     public void ClearActionShot()
@@ -171,7 +191,13 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         _actionWeight = 0f;
         _actionZoom = 1f;
         _actionRoll = 0f;
+        _actionFree = false;
     }
+
+    /// <summary>
+    /// 正常跟随镜头的画面中心 (世界坐标，未叠加任何镜头效果)
+    /// </summary>
+    public Vector2 FollowCenter => new Vector2(_followX, yOffset);
 
     /// <summary>
     /// 演出镜头 (Timeline)：参数含义同 SetActionShot，叠加在动作镜头之上
@@ -257,6 +283,27 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     }
 
     /// <summary>
+    /// 旋转层：inSec 内转到 angle 度 → 保持 holdSec → outSec 内转回；新的覆盖正在进行的；返回编号供 StopRoll 使用
+    /// </summary>
+    public int Roll(float angle, float inSec, float holdSec, float outSec, CameraEase ease)
+    {
+        _rolling = true;
+        _rollId = ++_nextEffectId;
+        _rollAngle = angle;
+        _rollIn = Mathf.Max(0f, inSec);
+        _rollHold = Mathf.Max(0f, holdSec);
+        _rollOut = Mathf.Max(0f, outSec);
+        _rollEase = ease;
+        _rollTime = 0f;
+        return _rollId;
+    }
+
+    public void StopRoll(int id)
+    {
+        if (_rolling && id == _rollId) _rolling = false;
+    }
+
+    /// <summary>
     /// 打击冲击：推近 5% 保持 40ms，重击连续两次
     /// </summary>
     public void ImpactEffect(bool isHeavyHit = false)
@@ -284,16 +331,18 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         // 1. 追踪角色视图位置 (表现层插值后的位置，避免追踪逻辑位置导致画面相对抖动)，缓动跟随
         _followX = Mathf.Lerp(_followX, DesiredX(), dt * smoothSpeed);
 
-        // 2. 动作镜头按权重与跟随镜头混合，演出镜头再叠加在其上
+        // 2. 动作镜头按权重与跟随镜头混合，演出镜头再叠加在其上；旋转层叠加在最后
         float aw = Mathf.Clamp01(_actionWeight);
+        float freeWeight = _actionFree ? aw : 0f;
         Vector2 center = Vector2.Lerp(new Vector2(_followX, yOffset), _actionCenter, aw);
         float zoom = Mathf.Lerp(1f, _actionZoom, aw);
         float roll = _actionRoll * aw;
 
         float w = Mathf.Clamp01(_shotWeight);
         center = Vector2.Lerp(center, _shotCenter, w);
-        zoom = Mathf.Clamp(Mathf.Lerp(zoom, _shotZoom, w), MinZoom, MaxZoomOut);
-        roll = Mathf.Lerp(roll, _shotRoll, w);
+        float rawZoom = Mathf.Clamp(Mathf.Lerp(zoom, _shotZoom, w), MinZoom, MaxFreeZoomOut);
+        zoom = Mathf.Min(rawZoom, MaxZoomOut);
+        roll = Mathf.Lerp(roll, _shotRoll, w) + UpdateRoll(dt);
 
         // 3. 晃动：演出晃动 + 晃动指令 (振幅随时间衰减)，每轴不超过当前振幅
         Vector2 shake = _cinematicShakeOffset;
@@ -330,6 +379,15 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         float r = Mathf.Min(MaxRoll, Mathf.Abs(roll) + shakeRollAmp) * Mathf.Deg2Rad;
         float size = box / (Mathf.Cos(r) + aspect * Mathf.Sin(r));
 
+        // 自由镜头：按权重从受限结果过渡到不受限的位置 / 尺寸 / 旋转 (不做旋转补偿)
+        if (freeWeight > 0f)
+        {
+            x = Mathf.Lerp(x, center.x, freeWeight);
+            y = Mathf.Lerp(y, center.y, freeWeight);
+            size = Mathf.Lerp(size, _originalSize * rawZoom, freeWeight);
+            finalRoll = Mathf.Lerp(finalRoll, Mathf.Clamp(roll + shakeRoll, -MaxFreeRoll, MaxFreeRoll), freeWeight);
+        }
+
         // 6. 缩放脉冲 (只推近，始终在外接框内)
         size *= UpdatePulse(dt);
 
@@ -338,6 +396,21 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         transform.rotation = Quaternion.Euler(0f, 0f, finalRoll);
         _cam.orthographicSize = size;
         SyncMap3D();
+    }
+
+    /// <summary>
+    /// 旋转层当前角度 (度)
+    /// </summary>
+    private float UpdateRoll(float dt)
+    {
+        if (!_rolling) return 0f;
+        _rollTime += dt;
+        float t = _rollTime;
+        if (t < _rollIn) return _rollAngle * CameraEasing.Evaluate(_rollEase, t / _rollIn);
+        if ((t -= _rollIn) < _rollHold) return _rollAngle;
+        if ((t -= _rollHold) < _rollOut) return _rollAngle * (1f - CameraEasing.Evaluate(_rollEase, t / _rollOut));
+        _rolling = false;
+        return 0f;
     }
 
     private void SyncMap3D()

@@ -1235,7 +1235,11 @@
         {
           "frame": 25,
           "type": "Camera",
-          "asset": "impact"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.1",
+            "duration": "0.4"
+          }
         },
         {
           "frame": 26,
@@ -3985,6 +3989,31 @@
           "bind": false
         },
         {
+          "frame": 1,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "1",
+            "inSec": "0.2",
+            "holdSec": "4",
+            "outSec": "0",
+            "ease": "Linear",
+            "free": true
+          },
+          "offset": {
+            "x": -250,
+            "y": 0
+          }
+        },
+        {
+          "frame": 5,
+          "type": "Camera",
+          "asset": "blackout",
+          "camera": {
+            "holdSec": "7.867"
+          }
+        },
+        {
           "frame": 12,
           "type": "Effect",
           "asset": "Effect/90081402",
@@ -4007,7 +4036,11 @@
         {
           "frame": 12,
           "type": "Camera",
-          "asset": "impact"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.05",
+            "duration": "0.1"
+          }
         },
         {
           "frame": 25,
@@ -4029,6 +4062,35 @@
           },
           "bind": true,
           "instance": "90081405b"
+        },
+        {
+          "frame": 25,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "1.2",
+            "inSec": "0.2",
+            "holdSec": "4",
+            "outSec": "0.2",
+            "ease": "Linear",
+            "free": true
+          },
+          "offset": {
+            "x": -350,
+            "y": 870
+          }
+        },
+        {
+          "frame": 30,
+          "type": "Camera",
+          "asset": "roll",
+          "camera": {
+            "roll": "-16.7",
+            "inSec": "0.2667",
+            "holdSec": "2.333",
+            "outSec": "0",
+            "ease": "Linear"
+          }
         },
         {
           "frame": 38,
@@ -4069,7 +4131,11 @@
         {
           "frame": 0,
           "type": "Camera",
-          "asset": "impact_heavy"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.1",
+            "duration": "0.8"
+          }
         },
         {
           "frame": 20,
@@ -4085,12 +4151,37 @@
         {
           "frame": 25,
           "type": "Camera",
-          "asset": "impact"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.8",
+            "duration": "0.1"
+          }
         },
         {
           "frame": 29,
           "type": "Camera",
-          "asset": "impact"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.1",
+            "duration": "0.9"
+          }
+        },
+        {
+          "frame": 55,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "0.8",
+            "inSec": "0.2",
+            "holdSec": "4",
+            "outSec": "0.2",
+            "ease": "Linear",
+            "free": true
+          },
+          "offset": {
+            "x": -200,
+            "y": 800
+          }
         },
         {
           "frame": 62,
@@ -4129,6 +4220,64 @@
           "bind": true
         },
         {
+          "frame": 66,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "5",
+            "inSec": "0.6",
+            "holdSec": "3.5",
+            "outSec": "0.2",
+            "ease": "EaseOut",
+            "free": true
+          },
+          "offset": {
+            "x": 400,
+            "y": -1800
+          }
+        },
+        {
+          "frame": 66,
+          "type": "Camera",
+          "asset": "roll",
+          "camera": {
+            "roll": "-35",
+            "inSec": "0.1333",
+            "holdSec": "4.433",
+            "outSec": "0",
+            "ease": "Linear"
+          }
+        },
+        {
+          "frame": 68,
+          "type": "Effect",
+          "asset": "Effect/90081413",
+          "offset": {
+            "x": 50,
+            "y": -50
+          },
+          "bind": true,
+          "depth": "-90"
+        },
+        {
+          "frame": 76,
+          "type": "Effect",
+          "asset": "Effect/90081410",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "frame": 76,
+          "type": "Effect",
+          "asset": "Effect/90081411",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
           "frame": 89,
           "type": "Effect",
           "asset": "Effect/90081408",
@@ -4159,7 +4308,11 @@
         {
           "frame": 90,
           "type": "Camera",
-          "asset": "impact_heavy"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.15",
+            "duration": "2"
+          }
         },
         {
           "frame": 100,
@@ -4228,9 +4381,30 @@
           "instance": "90081408b"
         },
         {
+          "frame": 153,
+          "type": "Camera",
+          "asset": "shot",
+          "camera": {
+            "zoom": "4.2",
+            "inSec": "0.4",
+            "holdSec": "1.1",
+            "outSec": "0",
+            "ease": "EaseOut",
+            "free": true
+          },
+          "offset": {
+            "x": 0,
+            "y": -2000
+          }
+        },
+        {
           "frame": 165,
           "type": "Camera",
-          "asset": "impact_heavy"
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.2",
+            "duration": "1"
+          }
         },
         {
           "frame": 170,

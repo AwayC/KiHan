@@ -35,9 +35,15 @@ namespace KiHan.View.Render
         public const float MapScale = 8f / 7f;
 
         /// <summary>
-        /// 相机与纵深原点平面的距离 (正交相机只影响裁剪，不影响画面大小)
+        /// 相机与纵深原点平面的距离 (正交相机只影响裁剪，不影响画面大小)。
+        /// 原版大招特效里有离角色 -90 ~ -30 的前景层 (全屏闪光、遮罩面片)，相机放远到它们之前
         /// </summary>
-        public const float CameraDistance = 20f;
+        public const float CameraDistance = 100f;
+
+        /// <summary>
+        /// 相机远裁剪面离纵深原点的距离：原版大招特效的远景层可达 +500 (地图隐藏后可见，见镜头指令 blackout)
+        /// </summary>
+        public const float FarDistance = 600f;
 
         /// <summary>
         /// 地图背景板放在所有角色之后的世界 Z

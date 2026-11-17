@@ -414,9 +414,10 @@ namespace KiHan.Logic
         }
 
         /// <summary>
-        /// 事件点：本逻辑帧最后处理的动画帧上的锚点 (缺省或不存在时为脚底) 加像素偏移，转换为逻辑坐标 (x 随朝向镜像)
+        /// 事件点：本逻辑帧最后处理的动画帧上的锚点 (缺省或不存在时为脚底) 加像素偏移，转换为逻辑坐标 (x 随朝向镜像)；
+        /// clampToGround 时高度不低于地面 (生成物、镜头点)，纯表现的特效可以低于地面 (画面上更靠下)
         /// </summary>
-        public FPVector3 EventPoint(string anchor, Vector2Int offset)
+        public FPVector3 EventPoint(string anchor, Vector2Int offset, bool clampToGround = true)
         {
             Vector2Int px = offset;
             FrameAnimator anim = action != null ? action.anim : null;
@@ -428,7 +429,7 @@ namespace KiHan.Logic
 
             FP x = GameConfig.PixelToUnit(FacingLeft ? -px.x : px.x);
             FPVector3 pos = motion.Position + new FPVector3(x, FP.Zero, GameConfig.PixelToUnit(px.y));
-            if (pos.z < FP.Zero) pos.z = FP.Zero;
+            if (clampToGround && pos.z < FP.Zero) pos.z = FP.Zero;
             return pos;
         }
 
