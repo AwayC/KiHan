@@ -75,6 +75,12 @@ namespace KiHan.View.Render
         public const float ActionEffectOffset = 0.05f;
 
         /// <summary>
+        /// 动作特效世界 Z 的范围：配置的前后层次 (原版 offsetDeep 有 -90 ~ 60 的全屏层) 夹在相机近裁剪面之后、地图背景板之前
+        /// </summary>
+        public const float EffectNearestZ = 1f - CameraDistance;
+        public const float EffectFarthestZ = BackdropDistance - 1f;
+
+        /// <summary>
         /// 帧库像素 -> 世界单位
         /// </summary>
         public const float PixelToWorld = 1f / GameConfig.PIXELS_PER_UNIT;

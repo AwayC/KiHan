@@ -132,10 +132,12 @@ namespace KiHan.Logic
         public FP PositionZ { get; private set; } = FP.Zero;
 
         /// <summary>
-        /// 本帧是否瞬移到最近的敌人另一侧，为 true 时物理层把横向设为 敌人 x - TargetX × 原朝向、纵深设为敌人纵深并转身面向敌人
+        /// 本帧是否闪身 (见 RootMotionSegment.hasBlink)，为 true 时物理层按 BlinkX / BlinkTurn / BlinkTarget 瞬移
         /// </summary>
-        public bool TargetWarpTriggered { get; private set; }
-        public FP TargetX { get; private set; } = FP.Zero;
+        public bool BlinkTriggered { get; private set; }
+        public FP BlinkX { get; private set; } = FP.Zero;
+        public bool BlinkTurn { get; private set; }
+        public bool BlinkTarget { get; private set; }
 
         /// <summary>
         /// 本帧是否触发水平惯性速度设置，为 true 时物理层把水平惯性设为 PlanarVelocity (按朝向镜像)
@@ -626,8 +628,10 @@ namespace KiHan.Logic
             ZAcceleration = FP.Zero;
             PositionZTriggered = false;
             PositionZ = FP.Zero;
-            TargetWarpTriggered = false;
-            TargetX = FP.Zero;
+            BlinkTriggered = false;
+            BlinkX = FP.Zero;
+            BlinkTurn = false;
+            BlinkTarget = false;
             PlanarVelocityTriggered = false;
             PlanarVelocity = FPVector3.zero;
 
@@ -651,10 +655,12 @@ namespace KiHan.Logic
                         VelocityZ = seg.velocityZ;
                     }
 
-                    if (seg.hasTargetX && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)
+                    if (seg.hasBlink && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)
                     {
-                        TargetWarpTriggered = true;
-                        TargetX = seg.targetX;
+                        BlinkTriggered = true;
+                        BlinkX = seg.blinkX;
+                        BlinkTurn = seg.blinkTurn;
+                        BlinkTarget = seg.blinkTarget;
                     }
 
                     if (seg.hasPositionZ && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)

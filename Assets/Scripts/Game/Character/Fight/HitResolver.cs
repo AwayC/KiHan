@@ -43,6 +43,7 @@ namespace KiHan.Logic
 
             // 技能 (含技能生成物) 命中为主人获得查克拉 (每次技能刷新只获得一次)
             attacker.OnHitDealt();
+            attacker.RecordComboHit(target, frameId);
 
             HitReaction reaction;
             if (target.Hurt == HurtState.Grabbed)

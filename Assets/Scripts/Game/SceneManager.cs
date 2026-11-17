@@ -226,7 +226,8 @@ public class SceneManager : UnitySingleton<SceneManager>
     }
 
     /// <summary>
-    /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置
+    /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置；
+    /// 前后层次 Depth 加在默认的身前偏移上，世界 Z 夹在 [EffectNearestZ, EffectFarthestZ] 内。
     /// 跟随型、具名 (可被 StopEffect 停止) 与要求动作结束时停止 (stopOnActionEnd) 的动作特效登记到触发者，Buff 特效在 Buff 到期时停止
     /// </summary>
     private void PlayActionEffect(in ViewEvent evt)
@@ -234,21 +235,26 @@ public class SceneManager : UnitySingleton<SceneManager>
         ActorView owner = ViewManager.Instance.GetView(evt.EntityId);
         bool follow = evt.Bind && owner != null;
         bool buff = evt.Type == ActionEventType.Buff;
+        float depth = evt.Depth.AsFloat() - BattleViewSpace.ActionEffectOffset;
 
         var data = new EffectData { EffectName = ResolveEffect(evt.CharacterId, evt.Asset), IsFacingLeft = evt.FacingLeft };
         if (follow)
         {
             data.BindView = owner;
+            float baseZ = owner.transform.position.z;
+            depth = Mathf.Clamp(baseZ + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ) - baseZ;
         }
         else
         {
-            data.WorldPos = BattleViewSpace.ToWorld(evt.Position) + Vector3.back * BattleViewSpace.ActionEffectOffset;
+            Vector3 pos = BattleViewSpace.ToWorld(evt.Position);
+            pos.z = Mathf.Clamp(pos.z + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ);
+            data.WorldPos = pos;
         }
 
         int id = EffectManager.Instance.PlayEffect(data, evt.Loop);
         if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !buff && string.IsNullOrEmpty(evt.Instance))) return;
 
-        owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0,
+        owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, depth, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0,
             buff ? null : evt.Instance);
     }
 

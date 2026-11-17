@@ -63,6 +63,11 @@ namespace KiHan.Logic
         public Vector2Int offset;
 
         /// <summary>
+        /// Effect：前后层次 (世界 Z 偏移，单位；正值更远、画在触发者身后，负值更近；对应原版 1012 offsetDeep)，纯表现
+        /// </summary>
+        public FP depth;
+
+        /// <summary>
         /// Effect：挂到角色身上跟随移动 (指定锚点时逐帧跟随锚点)；为 false 时留在触发位置，不随角色移动
         /// Camera shot：镜头目标点跟随施法者移动
         /// </summary>
@@ -120,6 +125,9 @@ namespace KiHan.Logic
         public string spawnId;
         public string anchor;
         public Vector2Int offset;
+
+        [Tooltip("Effect：前后层次 (字符串，世界 Z 偏移单位；正值更远、画在触发者身后，负值更近)，留空为 0")]
+        public string depth;
         public bool bind;
         public bool stopOnActionEnd;
         public bool loop;
@@ -152,6 +160,7 @@ namespace KiHan.Logic
                 spawnId = spawnId ?? string.Empty,
                 anchor = anchor ?? string.Empty,
                 offset = offset,
+                depth = ActionData.ParseFP(depth),
                 bind = bind && !world,
                 stopOnActionEnd = stopOnActionEnd || loop,
                 loop = loop,
@@ -205,6 +214,11 @@ namespace KiHan.Logic
         public string Asset;
         public string Anchor;
         public Vector2Int Offset;
+
+        /// <summary>
+        /// Effect：前后层次 (世界 Z 偏移，正值更远)
+        /// </summary>
+        public FP Depth;
         public bool Bind;
         public bool StopOnActionEnd;
         public bool Loop;

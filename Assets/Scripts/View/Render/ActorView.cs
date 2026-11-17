@@ -67,6 +67,11 @@ namespace KiHan.View.Render
             public bool Follow;
             public string Anchor;
             public Vector2Int Offset;
+
+            /// <summary>
+            /// 相对角色的世界 Z 偏移 (已含默认的身前偏移与范围限制)
+            /// </summary>
+            public float Depth;
             public Vector2Int LastAnchor;
             public int ActionSerial;
             public bool StopOnActionEnd;
@@ -156,7 +161,8 @@ namespace KiHan.View.Render
         /// 登记本角色触发的特效
         /// </summary>
         /// <param name="follow">跟随型 (特效已由 EffectManager 挂到 Body 下)：逐帧对齐锚点并随朝向镜像；否则只跟踪停止条件</param>
-        public void AttachEffect(int effectId, bool follow, string anchor, Vector2Int offset, int actionSerial, bool stopOnActionEnd,
+        /// <param name="depth">跟随型相对角色的世界 Z 偏移 (负值在身前)</param>
+        public void AttachEffect(int effectId, bool follow, string anchor, Vector2Int offset, float depth, int actionSerial, bool stopOnActionEnd,
             int buffSerial = 0, string instance = null)
         {
             _boundEffects.Add(new BoundEffect
@@ -165,6 +171,7 @@ namespace KiHan.View.Render
                 Follow = follow,
                 Anchor = anchor,
                 Offset = offset,
+                Depth = depth,
                 ActionSerial = actionSerial,
                 StopOnActionEnd = stopOnActionEnd,
                 BuffSerial = buffSerial,
@@ -327,7 +334,7 @@ namespace KiHan.View.Render
                 t.localPosition = new Vector3(
                     (flip ? -px.x : px.x) * BattleViewSpace.PixelToWorld,
                     px.y * BattleViewSpace.PixelToWorld,
-                    -BattleViewSpace.ActionEffectOffset / BattleViewSpace.CharacterScale);
+                    bound.Depth / BattleViewSpace.CharacterScale);
 
                 Vector3 scale = t.localScale;
                 scale.x = flip ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);

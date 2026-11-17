@@ -234,6 +234,38 @@ namespace KiHan.Logic
         public PhysicsEvent LastPhysicsEvent { get; private set; }
 
         /// <summary>
+        /// 连招目标的锁定时长 (逻辑帧)：最后一次命中后这么久内，闪身指令 (blinkTarget) 以该目标为基准 [推断：原版 1050 搜敌只在连招命中后追踪]
+        /// </summary>
+        public const int ComboLockFrames = GameConfig.LOGIC_FPS;
+
+        /// <summary>
+        /// 最后一次命中的敌人与命中时的世界帧号 (自身与生成物的命中都记到根角色)
+        /// </summary>
+        private CharacterObj _comboTarget;
+        private uint _comboTargetFrame;
+
+        /// <summary>
+        /// 命中结算时记录连招目标 (记到根角色)
+        /// </summary>
+        public void RecordComboHit(CharacterObj target, uint frameId)
+        {
+            CharacterObj root = RootOwner;
+            root._comboTarget = target;
+            root._comboTargetFrame = frameId;
+        }
+
+        /// <summary>
+        /// 仍在锁定期内的连招目标：同一战场、可被攻击、未死亡且最后命中距今不超过 ComboLockFrames；否则 null
+        /// </summary>
+        public CharacterObj LockedComboTarget()
+        {
+            CharacterObj root = RootOwner;
+            CharacterObj t = root._comboTarget;
+            if (t == null || World == null || t.World != World || !t.Hittable || t.IsDead) return null;
+            return World.FrameId - root._comboTargetFrame <= ComboLockFrames ? t : null;
+        }
+
+        /// <summary>
         /// 当前受击状态 (僵直/击飞期间不能主动行动)
         /// </summary>
         public HurtState Hurt { get; private set; } = HurtState.None;
@@ -483,16 +515,20 @@ namespace KiHan.Logic
                 delta = NatureMove(deltaFP);
             }
 
-            // 瞬移到最近的敌人另一侧：横向 = 敌人 x - targetX × 原朝向 (targetX 为负时越过敌人)，纵深对齐，再转身面向敌人；没有敌人时不移动
-            if (action.TargetWarpTriggered && World != null)
+            // 闪身：以连招目标为基准时先转身面向目标、横向从目标起算并对齐纵深 (没有连招目标时跳过)；需要时再转身；最后沿新朝向移动 BlinkX
+            if (action.BlinkTriggered)
             {
-                CharacterObj target = World.NearestEnemy(this);
-                if (target != null)
+                CharacterObj target = action.BlinkTarget ? LockedComboTarget() : null;
+                if (!action.BlinkTarget || target != null)
                 {
-                    FP side = FacingLeft ? -FP.One : FP.One;
-                    motion.Position.x = target.motion.Position.x - action.TargetX * side;
-                    motion.Position.y = target.motion.Position.y;
-                    if (target.motion.Position.x != motion.Position.x) FacingLeft = target.motion.Position.x < motion.Position.x;
+                    if (target != null)
+                    {
+                        if (target.motion.Position.x != motion.Position.x) FacingLeft = target.motion.Position.x < motion.Position.x;
+                        motion.Position.x = target.motion.Position.x;
+                        motion.Position.y = target.motion.Position.y;
+                    }
+                    if (action.BlinkTurn) FacingLeft = !FacingLeft;
+                    motion.Position.x += FacingLeft ? -action.BlinkX : action.BlinkX;
                 }
             }
 
@@ -804,6 +840,7 @@ namespace KiHan.Logic
             ClearForceMove();
             StopSuction();
             HitRecords.Clear();
+            _comboTarget = null;
             if (action != null) action.ResetVariables();
             Skills?.Reset();
             Buffs.Clear();
@@ -827,6 +864,7 @@ namespace KiHan.Logic
             ClearForceMove();
             StopSuction();
             HitRecords.Clear();
+            _comboTarget = null;
             if (action != null) action.ResetTo(action.DefaultActionId);
             FacingLeft = facingLeft;
             motion.Reset(position);

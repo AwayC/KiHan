@@ -466,8 +466,8 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
       </div>
       <a class="sub" href="#t-BeHitBoxTurnOn" data-k="attackerActionChange selfActionChange defensePhase">BeHitBoxTurnOn</a>
       <a class="sub" href="#t-ArmorPhase" data-k="range level None Skill Super KingKong Invincible">ArmorPhase / ArmorLevel</a>
-      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ positionZ targetX velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
-      <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset bind stopOnActionEnd loop instance audience worldPos camera Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic">ActionEvent</a>
+      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ positionZ blinkX blinkTurn blinkTarget velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
+      <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset depth bind stopOnActionEnd loop instance audience worldPos camera Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic">ActionEvent</a>
       <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
       <a class="sub" href="#t-HurtIds" data-k="hurt hurt_1 hurt_2 hurt_3 grabbed float fall lie standup airHitStep lieSec">固定受击动作</a>
     </div>
@@ -1659,7 +1659,9 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>velocityZ</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 <b>x</b> 帧设置竖直速度（起跳）。写 <code>"0"</code> 表示清零竖直速度。<strong>配了它的动作不算空中动作</strong>。</td></tr>
 <tr><td><code>accelerationZ</code></td><td>字符串，单位/秒²</td><td>0</td><td>区间内附加的竖直加速度（与重力叠加），用于滞空、缓降。</td></tr>
 <tr><td><code>positionZ</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧把离地高度瞬间设为该值并清零竖直速度（瞬移到空中）。同帧再配 <code>velocityZ</code> 即从新高度起跳。</td></tr>
-<tr><td><code>targetX</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧瞬移到最近的敌人另一侧：横向 = 敌人 x - targetX × 原朝向（负值即越过敌人，停在敌人身后那一侧），纵深与敌人相同，然后转身面向敌人；没有敌人时不移动。</td></tr>
+<tr><td><code>blinkX</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧闪身（瞬移）：先按下面两项确定基准与朝向，再沿新朝向移动 blinkX（负值即向身后）。</td></tr>
+<tr><td><code>blinkTurn</code></td><td>bool</td><td>false</td><td>闪身前转身。</td></tr>
+<tr><td><code>blinkTarget</code></td><td>bool</td><td>false</td><td>以连招目标为基准：先面向目标，横向从目标位置起算、纵深对齐目标。连招目标 = 自己（含生成物）最后命中的敌人，命中后 1 秒内有效；没有时整条跳过。不写时以自身为基准。</td></tr>
 <tr><td><code>velocityX</code> / <code>velocityY</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 x 帧设置水平惯性速度（随朝向镜像），持续到落地、撞墙或换动作（<code>keepFrame</code> 切换除外）。</td></tr>
 </table>
 <h4>示例</h4>
@@ -1667,7 +1669,8 @@ tick 20：处理 attack2 的第 0 帧</div>
 { "frameRange": { "x": 1, "y": 4 },  "moveX": "-0.3", "tweenMethod": "Slowly" }  // 后撤
 { "frameRange": { "x": 9, "y": 9 },  "velocityX": "8", "velocityZ": "5" }   // 第 9 帧向前上方跳
 { "frameRange": { "x": 5, "y": 12 }, "accelerationZ": "30" }               // 抵消重力，空中悬停
-{ "frameRange": { "x": 8, "y": 8 },  "targetX": "-4.5", "positionZ": "2" } // 第 8 帧越过敌人瞬移到其另一侧 4.5、离地 2 处，转身面向敌人</code></pre>
+{ "frameRange": { "x": 8, "y": 8 },  "blinkX": "-4.5", "blinkTurn": true, "positionZ": "2" }  // 转身，闪到原朝向前方 4.5、离地 2 处
+{ "frameRange": { "x": 9, "y": 9 },  "blinkX": "-1.5", "blinkTurn": true, "blinkTarget": true } // 连招中：改为闪到目标身前 1.5 处并面向目标</code></pre>
 <p>动作上的 <code>hidden</code>（帧区间数组，闭区间，如 <code>[{ "x": 4, "y": 9 }]</code>）在区间内隐藏本体与脚下阴影，纯表现（配合瞬移做"消失 → 出现"）。</p>
 <div class="callout"><b>moveX 与 velocityX 的区别</b><code>moveX</code> 绑定在动画帧上，动作被打断就停；<code>velocityX</code> 是物理惯性，和动画无关，一直飞到落地。跳跃招式用 velocityX，地面突进用 moveX。</div>
 
@@ -1682,6 +1685,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>spawnId</code></td><td>string</td><td><code>""</code></td><td>Spawn：spawns.json 中的生成物 id。</td></tr>
 <tr><td><code>anchor</code></td><td>string</td><td><code>""</code></td><td>帧库锚点名，作为位置基准；留空或该帧没有此锚点时用脚底。Cinematic 以此处作为演出原点。</td></tr>
 <tr><td><code>offset</code></td><td><code>{x,y}</code> 整数像素</td><td>{0,0}</td><td>相对锚点的偏移：x 朝前（随朝向镜像），y 向上。</td></tr>
+<tr><td><code>depth</code></td><td>字符串，世界单位</td><td>0</td><td>Effect：前后层次。正值更远（画在角色身后），负值更近；0 为紧贴角色身前。超出相机与地图背景板的范围时夹在其间。对应原版 1012 offsetDeep。</td></tr>
 <tr><td><code>bind</code></td><td>bool</td><td>false</td><td>特效挂到角色身上跟随移动（配了 <code>anchor</code> 时逐帧跟随锚点，如手上的螺旋丸）；不写或 false 时特效留在触发那一刻的位置，不随角色移动（如风圈、烟雾）。Camera shot：镜头目标点跟随施法者。</td></tr>
 <tr><td><code>stopOnActionEnd</code></td><td>bool</td><td>false</td><td>离开本动作时停止特效 / 音效 / 演出 / 镜头效果（循环播放不算离开）。</td></tr>
 <tr><td><code>loop</code></td><td>bool</td><td>false</td><td>特效 / 音效循环播放，不会自行结束；会自动打开 <code>stopOnActionEnd</code>。</td></tr>

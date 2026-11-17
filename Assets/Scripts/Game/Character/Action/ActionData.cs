@@ -561,8 +561,14 @@ namespace KiHan.Logic
         [Tooltip("在 frameRange.x 帧把离地高度瞬间设为该值 (字符串，单位) 并清零竖直速度 (瞬移到空中 / 回到地面)，留空表示不设置")]
         public string positionZ;
 
-        [Tooltip("在 frameRange.x 帧瞬移到最近的敌人另一侧：横向 = 敌人 x - targetX × 原朝向 (负值即越过敌人)，纵深与敌人相同，然后转身面向敌人 (字符串，单位)；没有敌人时不移动，留空表示不设置")]
-        public string targetX;
+        [Tooltip("在 frameRange.x 帧瞬移 (闪身)：沿 (blinkTurn 转身后的) 朝向移动 blinkX (字符串，单位)，留空表示不设置")]
+        public string blinkX;
+
+        [Tooltip("闪身前先转身 (原版 1028 dirValue = -1)")]
+        public bool blinkTurn;
+
+        [Tooltip("闪身以连招目标为基准：先转身面向目标，横向从目标位置起算、纵深对齐目标；没有连招目标 (近 1 秒内命中过的敌人) 时整条跳过")]
+        public bool blinkTarget;
 
         [Tooltip("在 frameRange.x 帧设置的水平惯性速度 x (字符串，单位/秒，面朝方向前方为正)，与 velocityY 都留空表示不设置")]
         public string velocityX;
@@ -583,8 +589,10 @@ namespace KiHan.Logic
                 accelerationZ = ActionData.ParseFP(accelerationZ),
                 hasPositionZ = !string.IsNullOrEmpty(positionZ),
                 positionZ = ActionData.ParseFP(positionZ),
-                hasTargetX = !string.IsNullOrEmpty(targetX),
-                targetX = ActionData.ParseFP(targetX),
+                hasBlink = !string.IsNullOrEmpty(blinkX),
+                blinkX = ActionData.ParseFP(blinkX),
+                blinkTurn = blinkTurn,
+                blinkTarget = blinkTarget,
                 hasPlanarVelocity = !string.IsNullOrEmpty(velocityX) || !string.IsNullOrEmpty(velocityY),
                 velocityX = ActionData.ParseFP(velocityX),
                 velocityY = ActionData.ParseFP(velocityY)
