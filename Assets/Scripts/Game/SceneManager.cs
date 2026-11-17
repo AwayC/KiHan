@@ -226,14 +226,14 @@ public class SceneManager : UnitySingleton<SceneManager>
     }
 
     /// <summary>
-    /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置；
+    /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置；画面型 (Screen) 放在触发时的画面中心 + 偏移；
     /// 前后层次 Depth 加在默认的身前偏移上，世界 Z 夹在 [EffectNearestZ, EffectFarthestZ] 内。
     /// 跟随型、具名 (可被 StopEffect 停止) 与要求动作结束时停止 (stopOnActionEnd) 的动作特效登记到触发者，Buff 特效在 Buff 到期时停止
     /// </summary>
     private void PlayActionEffect(in ViewEvent evt)
     {
         ActorView owner = ViewManager.Instance.GetView(evt.EntityId);
-        bool follow = evt.Bind && owner != null;
+        bool follow = evt.Bind && !evt.Screen && owner != null;
         bool buff = evt.Type == ActionEventType.Buff;
         float depth = evt.Depth.AsFloat() - BattleViewSpace.ActionEffectOffset;
 
@@ -247,6 +247,15 @@ public class SceneManager : UnitySingleton<SceneManager>
         else
         {
             Vector3 pos = BattleViewSpace.ToWorld(evt.Position);
+            if (evt.Screen)
+            {
+                // 画面中心 (镜头当前位置) + 偏移 (按画面坐标，随镜头旋转)；纵深仍按触发者
+                Transform cam = CameraControllor.Instance.transform;
+                float facing = evt.FacingLeft ? -1f : 1f;
+                Vector3 offset = cam.rotation * new Vector3(evt.Offset.x * facing, evt.Offset.y, 0f) * BattleViewSpace.PixelToWorld;
+                pos.x = cam.position.x + offset.x;
+                pos.y = cam.position.y + offset.y;
+            }
             pos.z = Mathf.Clamp(pos.z + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ);
             data.WorldPos = pos;
         }

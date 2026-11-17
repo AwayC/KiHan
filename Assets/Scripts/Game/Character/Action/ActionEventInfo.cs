@@ -68,6 +68,11 @@ namespace KiHan.Logic
         public FP depth;
 
         /// <summary>
+        /// Effect：放在触发时的画面中心 + offset (像素，x 随朝向镜像)，不按角色位置；用于跟着镜头构图的大招演出层，纯表现
+        /// </summary>
+        public bool screen;
+
+        /// <summary>
         /// Effect：挂到角色身上跟随移动 (指定锚点时逐帧跟随锚点)；为 false 时留在触发位置，不随角色移动
         /// Camera shot：镜头目标点跟随施法者移动
         /// </summary>
@@ -128,6 +133,9 @@ namespace KiHan.Logic
 
         [Tooltip("Effect：前后层次 (字符串，世界 Z 偏移单位；正值更远、画在触发者身后，负值更近)，留空为 0")]
         public string depth;
+
+        [Tooltip("Effect：放在触发时的画面中心 + offset (x 随朝向镜像)，不按角色位置")]
+        public bool screen;
         public bool bind;
         public bool stopOnActionEnd;
         public bool loop;
@@ -161,6 +169,7 @@ namespace KiHan.Logic
                 anchor = anchor ?? string.Empty,
                 offset = offset,
                 depth = ActionData.ParseFP(depth),
+                screen = screen,
                 bind = bind && !world,
                 stopOnActionEnd = stopOnActionEnd || loop,
                 loop = loop,
@@ -219,6 +228,11 @@ namespace KiHan.Logic
         /// Effect：前后层次 (世界 Z 偏移，正值更远)
         /// </summary>
         public FP Depth;
+
+        /// <summary>
+        /// Effect：放在画面中心 + Offset (见 ActionEventInfo.screen)
+        /// </summary>
+        public bool Screen;
         public bool Bind;
         public bool StopOnActionEnd;
         public bool Loop;

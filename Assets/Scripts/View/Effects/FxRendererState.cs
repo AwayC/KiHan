@@ -51,6 +51,27 @@ namespace KiHan.View.Effects
         /// </summary>
         public bool Destroyed;
 
+        /// <summary>
+        /// 材质 float 属性覆盖 (FxMaterialFloat 写入，如溶解阈值)；槽位固定，不分配
+        /// </summary>
+        private const int MaxFloats = 4;
+        private readonly int[] _floatIds = new int[MaxFloats];
+        private readonly float[] _floatValues = new float[MaxFloats];
+        private int _floatCount;
+
+        public void SetFloat(int id, float value)
+        {
+            for (int i = 0; i < _floatCount; i++)
+            {
+                if (_floatIds[i] != id) continue;
+                _floatValues[i] = value;
+                return;
+            }
+            if (_floatCount == MaxFloats) return;
+            _floatIds[_floatCount] = id;
+            _floatValues[_floatCount++] = value;
+        }
+
         private Renderer _renderer;
         private MaterialPropertyBlock _block;
         private int _tintId = -1;
@@ -109,6 +130,7 @@ namespace KiHan.View.Effects
             UvOffset = Vector2.zero;
             SelfHidden = false;
             Destroyed = false;
+            _floatCount = 0;
         }
 
         private void LateUpdate()
@@ -131,6 +153,7 @@ namespace KiHan.View.Effects
                 if (_tintId != -1) _block.SetColor(_tintId, ((Color)((Vector4)_baseTint + CurveColorDelta)) * ChangeTint);
                 if (_hasMeshColor) _block.SetColor(MeshColorId, MeshColorSet ? MeshColor : _baseMeshColor);
                 if (_hasMainSt) _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
+                for (int i = 0; i < _floatCount; i++) _block.SetFloat(_floatIds[i], _floatValues[i]);
                 _renderer.SetPropertyBlock(_block);
             }
             // 曲线槽位每帧由曲线重新写入

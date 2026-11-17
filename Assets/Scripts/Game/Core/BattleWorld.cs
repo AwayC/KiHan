@@ -155,6 +155,7 @@ namespace KiHan.Logic
                 Anchor = evt.anchor,
                 Offset = evt.offset,
                 Depth = evt.depth,
+                Screen = evt.screen,
                 Bind = evt.bind,
                 StopOnActionEnd = evt.stopOnActionEnd,
                 Loop = evt.loop,

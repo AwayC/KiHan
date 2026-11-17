@@ -180,6 +180,14 @@ namespace KiHan.Editor
             public float repeatTime;
             public int repeatCount;
             public float prefabLifeTime;
+            public MaterialParamJson[] @params;
+        }
+
+        [Serializable]
+        private class MaterialParamJson
+        {
+            public string property;
+            public KeyJson[] keys;
         }
 
         [Serializable]
@@ -231,6 +239,41 @@ namespace KiHan.Editor
         /// 原版透明队列 (3000 起) 整体后移到角色 (Transparent) 之后，保持原版的相对先后
         /// </summary>
         private const int TransparentQueueShift = 100;
+
+        /// <summary>
+        /// 特效内离原点这么远 (世界 Z，身后) 的渲染器视为背景层：不透明以外的材质改为深度测试 (LEqual)，被角色与 3D 物件遮挡
+        /// </summary>
+        private const float BackgroundDepth = 10f;
+
+        private static readonly int ZTestId = Shader.PropertyToID("_ZTest");
+
+        /// <summary>
+        /// 背景层材质：总在最前 (ZTest Always) 的材质复制一份改为 LEqual (资源名加 _bg)；其余原样返回
+        /// </summary>
+        private static Material BackgroundVariant(Material mat, string matDir, Dictionary<string, Material> materials)
+        {
+            if (mat == null || !mat.HasProperty(ZTestId) || (int)mat.GetFloat(ZTestId) != (int)UnityEngine.Rendering.CompareFunction.Always) return mat;
+            string key = $"{mat.name}_bg";
+            if (materials.TryGetValue(key, out Material cached)) return cached;
+            string path = $"{matDir}/{SafeName(key)}.mat";
+            var variant = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (variant == null)
+            {
+                variant = new Material(mat);
+                AssetDatabase.CreateAsset(variant, path);
+            }
+            else
+            {
+                variant.CopyPropertiesFromMaterial(mat);
+                variant.shader = mat.shader;
+            }
+            variant.shaderKeywords = mat.shaderKeywords;
+            variant.renderQueue = mat.renderQueue;
+            variant.SetFloat(ZTestId, (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+            EditorUtility.SetDirty(variant);
+            materials[key] = variant;
+            return variant;
+        }
 
         private string _exportDir = "";
         private string _character = "";
@@ -346,6 +389,23 @@ namespace KiHan.Editor
                     {
                         if (c.type == "AttachPrefab") BuildAttach(nodes[n], c, root, effect.name);
                     }
+                }
+
+                // 远处的背景层 (天空、远景云等，相对特效原点在角色身后 BackgroundDepth 以外) 改为深度测试，
+                // 不再盖住角色与不透明 3D 物件 (原版按距离从后往前排序，背景层先画)
+                foreach (Renderer r in nodes[0].GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.transform.position.z < BackgroundDepth) continue;
+                    Material[] shared = r.sharedMaterials;
+                    bool changed = false;
+                    for (int i = 0; i < shared.Length; i++)
+                    {
+                        Material behind = BackgroundVariant(shared[i], matDir, materials);
+                        if (behind == shared[i]) continue;
+                        shared[i] = behind;
+                        changed = true;
+                    }
+                    if (changed) r.sharedMaterials = shared;
                 }
 
                 GameObject rootGo = nodes[0];
@@ -479,6 +539,14 @@ namespace KiHan.Editor
                         break;
                     case "DontActive":
                         node.active = false;
+                        break;
+                    case "MaterialFloat":
+                        var materialFloat = go.AddComponent<FxMaterialFloat>();
+                        materialFloat.curves = (c.@params ?? Array.Empty<MaterialParamJson>()).Select(p => new FxFloatCurve
+                        {
+                            property = p.property,
+                            curve = new AnimationCurve((p.keys ?? Array.Empty<KeyJson>()).Select(k => new Keyframe(k.time, k.value, k.inTangent, k.outTangent)).ToArray()),
+                        }).ToArray();
                         break;
                 }
             }

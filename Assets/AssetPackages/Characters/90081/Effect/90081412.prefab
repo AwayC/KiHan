@@ -626,6 +626,7 @@ GameObject:
   - component: {fileID: 643191217909500131}
   - component: {fileID: 40207886433329607}
   - component: {fileID: 8363832520245948844}
+  - component: {fileID: 220292569864845056}
   - component: {fileID: 7827469508117057345}
   m_Layer: 0
   m_Name: lz_Plane1x1
@@ -722,6 +723,44 @@ MonoBehaviour:
   UvOffset: {x: 0, y: 0}
   SelfHidden: 0
   Destroyed: 0
+--- !u!114 &220292569864845056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3439735250568421607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 982ccbb481ed439488b4106379d7e5e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  curves:
+  - property: _DissInt
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0.002890123
+        value: 1.0393794
+        inSlope: 1
+        outSlope: -2.0933576
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.50017905
+        value: -0.0016242266
+        inSlope: -2.0933576
+        outSlope: 1
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
 --- !u!114 &7827469508117057345
 MonoBehaviour:
   m_ObjectHideFlags: 0
