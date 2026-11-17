@@ -20,13 +20,22 @@ namespace KiHan.View.Effects
         public float fps = 20f;
         public bool loop = true;
 
+        /// <summary>
+        /// 开始显示前的延迟 (秒)，延迟内隐藏
+        /// </summary>
+        public float delay;
+
         private SpriteRenderer _renderer;
 
         protected override void Sample(float time)
         {
             if (frames.Length == 0) return;
             if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
-            int index = Mathf.FloorToInt(Mathf.Max(0f, time) * fps);
+            float local = time - delay;
+            bool visible = local >= 0f;
+            if (_renderer.enabled != visible) _renderer.enabled = visible;
+            if (!visible) return;
+            int index = Mathf.FloorToInt(local * fps);
             index = loop ? index % frames.Length : Mathf.Min(index, frames.Length - 1);
             if (_renderer.sprite != frames[index]) _renderer.sprite = frames[index];
             if (index < offsets.Length) transform.localPosition = (Vector3)(offsets[index] / 100f);
