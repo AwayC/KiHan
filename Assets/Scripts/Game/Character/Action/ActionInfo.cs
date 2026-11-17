@@ -323,6 +323,11 @@ namespace KiHan.Logic
         public ArmorPhaseInfo[] armorPhase;
 
         /// <summary>
+        /// 隐藏本体与脚下阴影的动画帧区间 (闭区间，纯表现)
+        /// </summary>
+        public FrameRange[] hidden;
+
+        /// <summary>
         /// 动作时间轴事件 (特效 / 生成物 / 镜头)，按动画帧触发
         /// </summary>
         public ActionEventInfo[] events;

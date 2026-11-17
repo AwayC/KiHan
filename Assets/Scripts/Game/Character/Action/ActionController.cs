@@ -126,6 +126,18 @@ namespace KiHan.Logic
         public FP ZAcceleration { get; private set; } = FP.Zero;
 
         /// <summary>
+        /// 本帧是否瞬间设置离地高度，为 true 时物理层把高度设为 PositionZ 并清零竖直速度
+        /// </summary>
+        public bool PositionZTriggered { get; private set; }
+        public FP PositionZ { get; private set; } = FP.Zero;
+
+        /// <summary>
+        /// 本帧是否瞬移到最近的敌人处，为 true 时物理层把横向设为 敌人 x + TargetX × 朝向、纵深设为敌人纵深
+        /// </summary>
+        public bool TargetWarpTriggered { get; private set; }
+        public FP TargetX { get; private set; } = FP.Zero;
+
+        /// <summary>
         /// 本帧是否触发水平惯性速度设置，为 true 时物理层把水平惯性设为 PlanarVelocity (按朝向镜像)
         /// </summary>
         public bool PlanarVelocityTriggered { get; private set; }
@@ -149,6 +161,11 @@ namespace KiHan.Logic
         /// 当前霸体等级 (按本逻辑帧最新处理的动画帧计算)
         /// </summary>
         public ArmorLevel CurrentArmor { get; private set; } = ArmorLevel.None;
+
+        /// <summary>
+        /// 当前动画帧处于动作的 hidden 区间 (表现层隐藏本体与阴影)
+        /// </summary>
+        public bool BodyHidden { get; private set; }
 
         /// <summary>
         /// 锁定期间当前动作播完后循环播放 (僵直 / 被抓)；为 false 时停在最后一帧，由受击流程预约下一个动作
@@ -187,6 +204,7 @@ namespace KiHan.Logic
             // 3. 计算攻击盒与受击盒开启状态、霸体等级
             CalculateBoxInfo(_wasFrame, _curFrame);
             CalculateArmor(_curFrame);
+            CalculateHidden(_curFrame);
 
             // 4. 计算移动输入接受倍率与转向许可，并随摇杆转向 (先于物理与命中检测，本帧即按新朝向镜像)
             CalculateInputAcceptance(_wasFrame, _curFrame);
@@ -557,6 +575,25 @@ namespace KiHan.Logic
         }
 
         /// <summary>
+        /// 本体是否隐藏取本逻辑帧最近处理的动画帧 (curFrame - 1) 是否落在 hidden 区间内
+        /// </summary>
+        private void CalculateHidden(int curFrame)
+        {
+            BodyHidden = false;
+            FrameRange[] ranges = CurrentAction.hidden;
+            if (ranges == null) return;
+            int frame = curFrame - 1;
+            for (int i = 0; i < ranges.Length; i++)
+            {
+                if (frame >= ranges[i].x && frame <= ranges[i].y)
+                {
+                    BodyHidden = true;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>
         /// 霸体等级取本逻辑帧最近处理的动画帧 (curFrame - 1，停在末帧时即末帧) 上开启的最高等级
         /// </summary>
         private void CalculateArmor(int curFrame)
@@ -587,6 +624,10 @@ namespace KiHan.Logic
             VelocityZTriggered = false;
             VelocityZ = FP.Zero;
             ZAcceleration = FP.Zero;
+            PositionZTriggered = false;
+            PositionZ = FP.Zero;
+            TargetWarpTriggered = false;
+            TargetX = FP.Zero;
             PlanarVelocityTriggered = false;
             PlanarVelocity = FPVector3.zero;
 
@@ -608,6 +649,18 @@ namespace KiHan.Logic
                     {
                         VelocityZTriggered = true;
                         VelocityZ = seg.velocityZ;
+                    }
+
+                    if (seg.hasTargetX && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)
+                    {
+                        TargetWarpTriggered = true;
+                        TargetX = seg.targetX;
+                    }
+
+                    if (seg.hasPositionZ && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)
+                    {
+                        PositionZTriggered = true;
+                        PositionZ = seg.positionZ;
                     }
 
                     if (seg.hasPlanarVelocity && wasFrame <= seg.frameRange.x && seg.frameRange.x < curFrame)

@@ -360,7 +360,12 @@ namespace KiHan.View.Render
                 ? anim.CurrentAnimData.GetCurrentFrameData(anim.CurrentStepIndex)
                 : null;
 
-            if (frame == null || frame.Sprite == null)
+            // 动作 hidden 区间：本体、额外图层与脚下阴影都隐藏 (原版消失 → 瞬移 → 出现)
+            bool hidden = Character.action != null && Character.action.BodyHidden;
+            bool shadow = Character.Hittable && !hidden;
+            if (_footShadow.EnableShadow != shadow) _footShadow.EnableShadow = shadow;
+
+            if (hidden || frame == null || frame.Sprite == null)
             {
                 _mainRenderer.enabled = false;
                 HideExtraLayers(0);

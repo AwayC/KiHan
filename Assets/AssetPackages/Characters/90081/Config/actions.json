@@ -720,6 +720,20 @@
       "rootMotion": [
         {
           "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "targetX": "-4.5"
+        },
+        {
+          "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "positionZ": "2"
+        },
+        {
+          "frameRange": {
             "x": 10,
             "y": 10
           },
@@ -763,9 +777,16 @@
         {
           "frameRange": {
             "x": 17,
+            "y": 30
+          },
+          "moveX": "1.4"
+        },
+        {
+          "frameRange": {
+            "x": 25,
             "y": 25
           },
-          "moveX": "0.9"
+          "velocityZ": "0"
         },
         {
           "frameRange": {
@@ -780,20 +801,12 @@
             "y": 30
           },
           "accelerationZ": "-30"
-        },
+        }
+      ],
+      "hidden": [
         {
-          "frameRange": {
-            "x": 26,
-            "y": 26
-          },
-          "moveX": "0.06667"
-        },
-        {
-          "frameRange": {
-            "x": 27,
-            "y": 27
-          },
-          "moveX": "0.03333"
+          "x": 4,
+          "y": 9
         }
       ],
       "onLand": {
@@ -801,6 +814,64 @@
         "param": "attack5",
         "priority": 100
       },
+      "attackPhase": [
+        {
+          "frameRanges": [
+            {
+              "x": 22,
+              "y": 22
+            }
+          ],
+          "tag": [],
+          "attackPhase": 0,
+          "priority": 10
+        },
+        {
+          "frameRanges": [
+            {
+              "x": 24,
+              "y": 26
+            }
+          ],
+          "tag": [],
+          "attackPhase": 1,
+          "priority": 10
+        }
+      ],
+      "attacks": [
+        {
+          "phase": 0,
+          "attack": "50",
+          "hitStun": "0.6",
+          "push": {
+            "x": "0.6",
+            "inSec": "0.15",
+            "tweenMethod": "Slowly"
+          },
+          "air": {
+            "z": "5",
+            "x": "1"
+          },
+          "canHitSameTarget": 1,
+          "hitSameTargetDelay": "0"
+        },
+        {
+          "phase": 1,
+          "attack": "50",
+          "hitStun": "0.6",
+          "push": {
+            "x": "0.6",
+            "inSec": "0.15",
+            "tweenMethod": "Slowly"
+          },
+          "air": {
+            "z": "5",
+            "x": "1"
+          },
+          "canHitSameTarget": 1,
+          "hitSameTargetDelay": "0"
+        }
+      ],
       "events": [
         {
           "frame": 0,
@@ -827,6 +898,60 @@
           "frame": 17,
           "type": "StopEffect",
           "instance": "90081121b"
+        },
+        {
+          "frame": 17,
+          "type": "Effect",
+          "asset": "Effect/90081109",
+          "offset": {
+            "x": 95,
+            "y": 150
+          }
+        },
+        {
+          "frame": 19,
+          "type": "Effect",
+          "asset": "Effect/90081110",
+          "offset": {
+            "x": 95,
+            "y": 100
+          }
+        },
+        {
+          "frame": 20,
+          "type": "Effect",
+          "asset": "Effect/90081111",
+          "offset": {
+            "x": 95,
+            "y": 50
+          }
+        },
+        {
+          "frame": 22,
+          "type": "Effect",
+          "asset": "Effect/90081112",
+          "offset": {
+            "x": 365,
+            "y": -230
+          }
+        },
+        {
+          "frame": 24,
+          "type": "Effect",
+          "asset": "Effect/90081113",
+          "offset": {
+            "x": 255,
+            "y": -197
+          }
+        },
+        {
+          "frame": 25,
+          "type": "Effect",
+          "asset": "Effect/90081114",
+          "offset": {
+            "x": 205,
+            "y": -170
+          }
         }
       ]
     },
@@ -980,10 +1105,23 @@
       "rootMotion": [
         {
           "frameRange": {
+            "x": 8,
+            "y": 8
+          },
+          "targetX": "-6.5"
+        },
+        {
+          "frameRange": {
             "x": 25,
             "y": 25
           },
           "moveX": "0.3"
+        }
+      ],
+      "hidden": [
+        {
+          "x": 4,
+          "y": 10
         }
       ],
       "attackPhase": [
@@ -3891,6 +4029,12 @@
           "turn": true
         }
       ],
+      "hidden": [
+        {
+          "x": 0,
+          "y": 240
+        }
+      ],
       "events": [
         {
           "frame": 0,
@@ -4394,6 +4538,12 @@
             "y": 8
           },
           "moveX": "3"
+        }
+      ],
+      "hidden": [
+        {
+          "x": 0,
+          "y": 10
         }
       ],
       "events": [

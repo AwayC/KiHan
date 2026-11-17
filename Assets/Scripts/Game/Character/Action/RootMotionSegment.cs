@@ -50,6 +50,18 @@ namespace KiHan.Logic
         public FP accelerationZ;
 
         /// <summary>
+        /// 是否在 frameRange.x 帧把离地高度瞬间设为 positionZ (同时清零竖直速度)
+        /// </summary>
+        public bool hasPositionZ;
+        public FP positionZ;
+
+        /// <summary>
+        /// 是否在 frameRange.x 帧瞬移到最近的敌人处 (横向 = 敌人 x + targetX × 自身朝向，纵深与敌人相同)
+        /// </summary>
+        public bool hasTargetX;
+        public FP targetX;
+
+        /// <summary>
         /// 是否在 frameRange.x 帧设置水平惯性速度
         /// </summary>
         public bool hasPlanarVelocity;

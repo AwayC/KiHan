@@ -123,6 +123,28 @@ namespace KiHan.Logic
         }
 
         /// <summary>
+        /// 最近的敌人 (不同队伍、可被攻击、未死亡)：按 |Δx| + |Δy| 取最小，相同时取 EntityId 小的 (角色表按 EntityId 排序)；没有时返回 null
+        /// </summary>
+        public CharacterObj NearestEnemy(CharacterObj source)
+        {
+            CharacterObj best = null;
+            FP bestDistance = FP.Zero;
+            for (int i = 0; i < _characters.Count; i++)
+            {
+                CharacterObj c = _characters[i];
+                if (c == source || c.TeamId == source.TeamId || !c.Hittable || c.IsDead) continue;
+                FPVector3 d = c.motion.Position - source.motion.Position;
+                FP distance = FP.Abs(d.x) + FP.Abs(d.y);
+                if (best == null || distance < bestDistance)
+                {
+                    best = c;
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
         /// 动作事件 (由角色在第 2 步触发)：生成请求排队到第 7 步执行，表现事件记入 ViewEvents
         /// (Buff 由动作指令 addBuff 添加；Buff / BuffRemoved 只作为表现事件类型使用，配置在动作事件里时忽略并在加载时报错)
         /// </summary>

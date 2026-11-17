@@ -466,7 +466,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
       </div>
       <a class="sub" href="#t-BeHitBoxTurnOn" data-k="attackerActionChange selfActionChange defensePhase">BeHitBoxTurnOn</a>
       <a class="sub" href="#t-ArmorPhase" data-k="range level None Skill Super KingKong Invincible">ArmorPhase / ArmorLevel</a>
-      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ velocityX velocityY tweenMethod">RootMotionSegment</a>
+      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ positionZ targetX velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
       <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset bind stopOnActionEnd loop instance audience worldPos camera Effect StopEffect Camera Spawn Buff Sound Cinematic">ActionEvent</a>
       <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
       <a class="sub" href="#t-HurtIds" data-k="hurt hurt_1 hurt_2 hurt_3 grabbed float fall lie standup airHitStep lieSec">固定受击动作</a>
@@ -1658,13 +1658,17 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>tweenMethod</code></td><td>string</td><td>Linear</td><td><code>Linear</code> / <code>Slowly</code>，区分大小写。</td></tr>
 <tr><td><code>velocityZ</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 <b>x</b> 帧设置竖直速度（起跳）。写 <code>"0"</code> 表示清零竖直速度。<strong>配了它的动作不算空中动作</strong>。</td></tr>
 <tr><td><code>accelerationZ</code></td><td>字符串，单位/秒²</td><td>0</td><td>区间内附加的竖直加速度（与重力叠加），用于滞空、缓降。</td></tr>
+<tr><td><code>positionZ</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧把离地高度瞬间设为该值并清零竖直速度（瞬移到空中）。同帧再配 <code>velocityZ</code> 即从新高度起跳。</td></tr>
+<tr><td><code>targetX</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧瞬移到最近的敌人处：横向 = 敌人 x + targetX × 自身朝向（负值停在己方一侧），纵深与敌人相同；没有敌人时不移动。</td></tr>
 <tr><td><code>velocityX</code> / <code>velocityY</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 x 帧设置水平惯性速度（随朝向镜像），持续到落地、撞墙或换动作（<code>keepFrame</code> 切换除外）。</td></tr>
 </table>
 <h4>示例</h4>
 <pre><code class="json">{ "frameRange": { "x": 0, "y": 7 },  "moveX": "1" }                         // 前 8 帧前进 1
 { "frameRange": { "x": 1, "y": 4 },  "moveX": "-0.3", "tweenMethod": "Slowly" }  // 后撤
 { "frameRange": { "x": 9, "y": 9 },  "velocityX": "8", "velocityZ": "5" }   // 第 9 帧向前上方跳
-{ "frameRange": { "x": 5, "y": 12 }, "accelerationZ": "30" }               // 抵消重力，空中悬停</code></pre>
+{ "frameRange": { "x": 5, "y": 12 }, "accelerationZ": "30" }               // 抵消重力，空中悬停
+{ "frameRange": { "x": 8, "y": 8 },  "targetX": "-4.5", "positionZ": "2" } // 第 8 帧瞬移到敌人身前 4.5、离地 2 处</code></pre>
+<p>动作上的 <code>hidden</code>（帧区间数组，闭区间，如 <code>[{ "x": 4, "y": 9 }]</code>）在区间内隐藏本体与脚下阴影，纯表现（配合瞬移做"消失 → 出现"）。</p>
 <div class="callout"><b>moveX 与 velocityX 的区别</b><code>moveX</code> 绑定在动画帧上，动作被打断就停；<code>velocityX</code> 是物理惯性，和动画无关，一直飞到落地。跳跃招式用 velocityX，地面突进用 moveX。</div>
 
 <!-- ---------- Event ---------- -->

@@ -483,7 +483,25 @@ namespace KiHan.Logic
                 delta = NatureMove(deltaFP);
             }
 
-            // 竖直只走速度模型：起跳设置速度，动作附加加速度与重力合成积分 (曲线位移的 z 分量不参与)
+            // 瞬移到最近的敌人处 (横向按自身朝向偏移，纵深对齐)；没有敌人时不移动
+            if (action.TargetWarpTriggered && World != null)
+            {
+                CharacterObj target = World.NearestEnemy(this);
+                if (target != null)
+                {
+                    FP side = FacingLeft ? -FP.One : FP.One;
+                    motion.Position.x = target.motion.Position.x + action.TargetX * side;
+                    motion.Position.y = target.motion.Position.y;
+                }
+            }
+
+            // 竖直只走速度模型：起跳设置速度，动作附加加速度与重力合成积分 (曲线位移的 z 分量不参与)；
+            // 瞬间设置高度 (瞬移到空中) 先于速度设置，同帧再给速度即从新高度起跳
+            if (action.PositionZTriggered)
+            {
+                motion.Position.z = action.PositionZ > FP.Zero ? action.PositionZ : FP.Zero;
+                motion.Launch(FP.Zero);
+            }
             if (action.VelocityZTriggered) motion.Launch(action.VelocityZ);
 
             // 水平惯性：动作在本帧设置的速度按朝向镜像为世界速度，之后与动画帧无关地持续移动

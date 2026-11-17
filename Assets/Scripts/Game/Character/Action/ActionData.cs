@@ -41,8 +41,10 @@ namespace KiHan.Logic
         public RootMotionSegmentData[] rootMotion;
         public int priority;
         public ActionChangeData onLand;
-
         public ArmorPhaseData[] armorPhase;
+
+        [Tooltip("隐藏本体与脚下阴影的动画帧区间 (闭区间，如原版消失 → 瞬移 → 出现)")]
+        public FrameRange[] hidden;
 
         [Tooltip("动作时间轴事件 (特效 / 生成物 / 镜头)")]
         public ActionEventData[] events;
@@ -138,6 +140,7 @@ namespace KiHan.Logic
                 info.events = Array.Empty<ActionEventInfo>();
             }
 
+            info.hidden = hidden ?? Array.Empty<FrameRange>();
             if (armorPhase != null)
             {
                 info.armorPhase = new ArmorPhaseInfo[armorPhase.Length];
@@ -555,6 +558,12 @@ namespace KiHan.Logic
         [Tooltip("区间内附加的竖直加速度 (字符串，单位/秒²，向上为正)")]
         public string accelerationZ;
 
+        [Tooltip("在 frameRange.x 帧把离地高度瞬间设为该值 (字符串，单位) 并清零竖直速度 (瞬移到空中 / 回到地面)，留空表示不设置")]
+        public string positionZ;
+
+        [Tooltip("在 frameRange.x 帧瞬移到最近的敌人处：横向 = 敌人 x + targetX × 自身朝向 (负为停在己方一侧)，纵深与敌人相同 (字符串，单位)；没有敌人时不移动，留空表示不设置")]
+        public string targetX;
+
         [Tooltip("在 frameRange.x 帧设置的水平惯性速度 x (字符串，单位/秒，面朝方向前方为正)，与 velocityY 都留空表示不设置")]
         public string velocityX;
 
@@ -572,6 +581,10 @@ namespace KiHan.Logic
                 hasVelocityZ = !string.IsNullOrEmpty(velocityZ),
                 velocityZ = ActionData.ParseFP(velocityZ),
                 accelerationZ = ActionData.ParseFP(accelerationZ),
+                hasPositionZ = !string.IsNullOrEmpty(positionZ),
+                positionZ = ActionData.ParseFP(positionZ),
+                hasTargetX = !string.IsNullOrEmpty(targetX),
+                targetX = ActionData.ParseFP(targetX),
                 hasPlanarVelocity = !string.IsNullOrEmpty(velocityX) || !string.IsNullOrEmpty(velocityY),
                 velocityX = ActionData.ParseFP(velocityX),
                 velocityY = ActionData.ParseFP(velocityY)
