@@ -466,7 +466,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
       </div>
       <a class="sub" href="#t-BeHitBoxTurnOn" data-k="attackerActionChange selfActionChange defensePhase">BeHitBoxTurnOn</a>
       <a class="sub" href="#t-ArmorPhase" data-k="range level None Skill Super KingKong Invincible">ArmorPhase / ArmorLevel</a>
-      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ positionZ blinkX blinkTurn blinkTarget velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
+      <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ fallGravityScale positionZ blinkX blinkTurn blinkTarget velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
       <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset depth bind stopOnActionEnd loop instance audience worldPos camera Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic">ActionEvent</a>
       <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
       <a class="sub" href="#t-HurtIds" data-k="hurt hurt_1 hurt_2 hurt_3 grabbed float fall lie standup airHitStep lieSec">固定受击动作</a>
@@ -1658,6 +1658,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>tweenMethod</code></td><td>string</td><td>Linear</td><td><code>Linear</code> / <code>Slowly</code>，区分大小写。</td></tr>
 <tr><td><code>velocityZ</code></td><td>字符串，单位/秒</td><td>不设置</td><td>在第 <b>x</b> 帧设置竖直速度（起跳）。写 <code>"0"</code> 表示清零竖直速度。<strong>配了它的动作不算空中动作</strong>。</td></tr>
 <tr><td><code>accelerationZ</code></td><td>字符串，单位/秒²</td><td>0</td><td>区间内附加的竖直加速度（与重力叠加），用于滞空、缓降。</td></tr>
+<tr><td><code>fallGravityScale</code></td><td>字符串，倍率</td><td>1</td><td>区间内下落时的重力倍率（乘在角色重力上）：只在竖直速度 ≤ 0 时生效，上升段按正常重力。<code>"0.5"</code> 下落变慢（滞空），<code>"2"</code> 速落；击飞期间不生效（用角色的击飞重力倍率）。对应原版 1010 gRate。</td></tr>
 <tr><td><code>positionZ</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧把离地高度瞬间设为该值并清零竖直速度（瞬移到空中）。同帧再配 <code>velocityZ</code> 即从新高度起跳。</td></tr>
 <tr><td><code>blinkX</code></td><td>字符串，单位</td><td>不设置</td><td>在第 x 帧闪身（瞬移）：先按下面两项确定基准与朝向，再沿新朝向移动 blinkX（负值即向身后）。</td></tr>
 <tr><td><code>blinkTurn</code></td><td>bool</td><td>false</td><td>闪身前转身。</td></tr>

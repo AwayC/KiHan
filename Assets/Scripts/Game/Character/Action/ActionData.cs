@@ -558,6 +558,9 @@ namespace KiHan.Logic
         [Tooltip("区间内附加的竖直加速度 (字符串，单位/秒²，向上为正)")]
         public string accelerationZ;
 
+        [Tooltip("区间内下落时的重力倍率 (字符串，乘在角色重力上，只在竖直速度 ≤ 0 时生效，上升段按正常重力；如 \"0.5\" 滞空、\"2\" 速落)，留空表示 1")]
+        public string fallGravityScale;
+
         [Tooltip("在 frameRange.x 帧把离地高度瞬间设为该值 (字符串，单位) 并清零竖直速度 (瞬移到空中 / 回到地面)，留空表示不设置")]
         public string positionZ;
 
@@ -587,6 +590,8 @@ namespace KiHan.Logic
                 hasVelocityZ = !string.IsNullOrEmpty(velocityZ),
                 velocityZ = ActionData.ParseFP(velocityZ),
                 accelerationZ = ActionData.ParseFP(accelerationZ),
+                hasFallGravityScale = !string.IsNullOrEmpty(fallGravityScale),
+                fallGravityScale = ActionData.ParseFP(fallGravityScale),
                 hasPositionZ = !string.IsNullOrEmpty(positionZ),
                 positionZ = ActionData.ParseFP(positionZ),
                 hasBlink = !string.IsNullOrEmpty(blinkX),

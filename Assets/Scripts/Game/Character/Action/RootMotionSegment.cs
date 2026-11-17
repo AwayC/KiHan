@@ -50,6 +50,12 @@ namespace KiHan.Logic
         public FP accelerationZ;
 
         /// <summary>
+        /// 区间内下落时的重力倍率 (乘在角色重力上，只在竖直速度 ≤ 0 时生效；对应原版 1010 gRate)，逻辑帧只覆盖区间一部分时按覆盖帧数折算
+        /// </summary>
+        public bool hasFallGravityScale;
+        public FP fallGravityScale;
+
+        /// <summary>
         /// 是否在 frameRange.x 帧把离地高度瞬间设为 positionZ (同时清零竖直速度)
         /// </summary>
         public bool hasPositionZ;

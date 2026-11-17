@@ -126,6 +126,11 @@ namespace KiHan.Logic
         public FP ZAcceleration { get; private set; } = FP.Zero;
 
         /// <summary>
+        /// 本帧动作的下落重力倍率 (只在竖直速度 ≤ 0 时生效；默认 1，区间外为 1，多个区间重叠时各自的偏离量累加)
+        /// </summary>
+        public FP FallGravityScale { get; private set; } = FP.One;
+
+        /// <summary>
         /// 本帧是否瞬间设置离地高度，为 true 时物理层把高度设为 PositionZ 并清零竖直速度
         /// </summary>
         public bool PositionZTriggered { get; private set; }
@@ -617,7 +622,7 @@ namespace KiHan.Logic
         /// 按本逻辑帧处理过的动画帧 [wasFrame, curFrame) 计算全部 RootMotion 分段 (本帧未推进动画帧时区间为空，全部为 0)
         /// - 水平：每段位移 = move × (进度(curFrame) - 进度(wasFrame))，多段相加
         /// - 竖直速度：区间覆盖分段起始帧时触发
-        /// - 竖直加速度：按区间内实际覆盖的帧数折算，保证一个逻辑帧包含多个动画帧时与逐动画帧积分一致
+        /// - 竖直加速度、重力倍率：按区间内实际覆盖的帧数折算，保证一个逻辑帧包含多个动画帧时与逐动画帧积分一致
         /// </summary>
         private void CalculateRootMotion(int wasFrame, int curFrame)
         {
@@ -626,6 +631,7 @@ namespace KiHan.Logic
             VelocityZTriggered = false;
             VelocityZ = FP.Zero;
             ZAcceleration = FP.Zero;
+            FallGravityScale = FP.One;
             PositionZTriggered = false;
             PositionZ = FP.Zero;
             BlinkTriggered = false;
@@ -679,6 +685,12 @@ namespace KiHan.Logic
                     {
                         int overlap = System.Math.Min(curFrame, seg.frameRange.y + 1) - System.Math.Max(wasFrame, seg.frameRange.x);
                         if (overlap > 0) ZAcceleration += seg.accelerationZ * overlap / stride;
+                    }
+
+                    if (seg.hasFallGravityScale)
+                    {
+                        int overlap = System.Math.Min(curFrame, seg.frameRange.y + 1) - System.Math.Max(wasFrame, seg.frameRange.x);
+                        if (overlap > 0) FallGravityScale += (seg.fallGravityScale - FP.One) * overlap / stride;
                     }
                 }
             }
@@ -878,6 +890,7 @@ namespace KiHan.Logic
                 VelocityZTriggered = false;
                 VelocityZ = FP.Zero;
                 ZAcceleration = FP.Zero;
+                FallGravityScale = FP.One;
                 PlanarVelocityTriggered = false;
                 PlanarVelocity = FPVector3.zero;
                 RootMotionMove = FPVector3.zero;

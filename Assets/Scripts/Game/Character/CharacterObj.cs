@@ -547,7 +547,9 @@ namespace KiHan.Logic
                 motion.SetPlanarVelocity(FacingLeft ? -v.x : v.x, v.y);
             }
 
-            motion.GravityScale = Hurt == HurtState.Launch ? launchGravityScale : FP.One;
+            // 击飞期间按击飞重力倍率；否则下落时 (竖直速度 ≤ 0) 按动作的下落重力倍率，上升段按正常重力 [推断：原版 1010 gRate 只影响下落]
+            motion.GravityScale = Hurt == HurtState.Launch ? launchGravityScale
+                : motion.VelocityZ > FP.Zero ? FP.One : action.FallGravityScale;
             LastPhysicsEvent = motion.Step(delta, action.ZAcceleration, gravity, deltaFP, map);
 
             // 落地兜底：空中动作或击飞状态在地面上 (从未真正离地，不会产生 Landed 事件) 时视同落地
