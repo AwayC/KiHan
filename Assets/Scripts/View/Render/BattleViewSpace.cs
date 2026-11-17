@@ -36,9 +36,9 @@ namespace KiHan.View.Render
 
         /// <summary>
         /// 相机与纵深原点平面的距离 (正交相机只影响裁剪，不影响画面大小)。
-        /// 原版大招特效里有离角色 -90 ~ -30 的前景层 (全屏闪光、遮罩面片)，相机放远到它们之前
+        /// 原版特效里离角色 -20 以前的前景层 (如外道魔像特效的全屏辉光面片) 在原版画面里看不到，按原版录像对比取 20 (这些层被近裁剪面裁掉)
         /// </summary>
-        public const float CameraDistance = 100f;
+        public const float CameraDistance = 20f;
 
         /// <summary>
         /// 相机远裁剪面离纵深原点的距离：原版大招特效的远景层可达 +500 (地图隐藏后可见，见镜头指令 blackout)

@@ -52,6 +52,7 @@ namespace KiHan.View.Render
 
         private SpriteRenderer _mainRenderer;
         private readonly List<SpriteRenderer> _extraRenderers = new List<SpriteRenderer>();
+        private ActorAfterimages _afterimages;
         private CharacterFootShadow _footShadow;
 
         // 逻辑帧快照 (x 横向, y 纵深, z 高度)
@@ -153,8 +154,23 @@ namespace KiHan.View.Render
         public void Hide()
         {
             StopBoundEffects();
+            _afterimages?.Clear();
             Character = null;
             gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// 动作事件 Afterimage：留下当前帧的残影 (首次使用时创建残影节点)
+        /// </summary>
+        public void StartAfterimage(in AfterimageEventInfo info)
+        {
+            if (_afterimages == null) _afterimages = new ActorAfterimages(_mainRenderer, transform);
+            _afterimages.Start(info);
+        }
+
+        private void OnDestroy()
+        {
+            _afterimages?.Destroy();
         }
 
         /// <summary>
@@ -288,6 +304,7 @@ namespace KiHan.View.Render
             float alpha = LockstepManager.Instance.TickAlpha;
             ApplyTransform(Vector3.Lerp(_prevLogicPos, _currLogicPos, alpha));
             RenderFrame();
+            _afterimages?.Tick(Time.deltaTime);
             UpdateBoundEffects();
         }
 

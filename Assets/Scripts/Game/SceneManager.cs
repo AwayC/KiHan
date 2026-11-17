@@ -222,6 +222,10 @@ public class SceneManager : UnitySingleton<SceneManager>
             case ActionEventType.Cinematic:
                 CinematicPlayer.Instance.Play(evt, _localSlot);
                 break;
+            case ActionEventType.Afterimage:
+                ActorView source = ViewManager.Instance.GetView(evt.EntityId);
+                if (source != null) source.StartAfterimage(evt.Afterimage);
+                break;
         }
     }
 

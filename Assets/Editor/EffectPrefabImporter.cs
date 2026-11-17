@@ -181,6 +181,8 @@ namespace KiHan.Editor
             public int repeatCount;
             public float prefabLifeTime;
             public MaterialParamJson[] @params;
+            public float[] color;
+            public float intensity;
         }
 
         [Serializable]
@@ -540,6 +542,11 @@ namespace KiHan.Editor
                     case "DontActive":
                         node.active = false;
                         break;
+                    case "Light":
+                        var light = go.AddComponent<FxLight>();
+                        light.color = ToColor(c.color);
+                        light.intensity = c.intensity;
+                        break;
                     case "MaterialFloat":
                         var materialFloat = go.AddComponent<FxMaterialFloat>();
                         materialFloat.curves = (c.@params ?? Array.Empty<MaterialParamJson>()).Select(p => new FxFloatCurve
@@ -868,6 +875,8 @@ namespace KiHan.Editor
                 mesh.boneWeights = d.BoneWeights;
                 mesh.bindposes = d.Bindposes;
             }
+            // 原版网格法线未导出：卡通 Shader 的光照用重算的法线
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             if (created) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);

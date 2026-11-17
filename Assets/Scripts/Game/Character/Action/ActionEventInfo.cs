@@ -12,6 +12,7 @@ namespace KiHan.Logic
     /// - StopEffect 只通知表现层：停止本角色具名 (instance) 的动作特效，instance 为 "*" 时停止本角色全部动作特效 (Buff 特效除外)
     /// - DetachEffect 只通知表现层：具名 (instance) 的动作特效停止跟随本角色，留在当前位置播完
     /// - Sound / Cinematic 只通知表现层
+    /// - Afterimage 只通知表现层：在触发者身上留下残影 (当前帧精灵的淡出副本，可按间隔连续留)
     /// - Buff / BuffRemoved 只出现在表现事件中 (Buff 添加 / 移除时播放 / 停止循环特效)；给角色加 Buff 用动作指令 addBuff
     /// </summary>
     public enum ActionEventType
@@ -25,6 +26,7 @@ namespace KiHan.Logic
         Cinematic = 6,
         StopEffect = 7,
         DetachEffect = 8,
+        Afterimage = 9,
     }
 
     /// <summary>Cinematic 事件的观看者 (按本机槽位过滤，表现层判断)</summary>
@@ -113,6 +115,11 @@ namespace KiHan.Logic
         /// Camera：指令参数 (见 CameraEffects)
         /// </summary>
         public CameraEventInfo camera;
+
+        /// <summary>
+        /// Afterimage：残影参数
+        /// </summary>
+        public AfterimageEventInfo afterimage;
     }
 
     /// <summary>
@@ -152,6 +159,9 @@ namespace KiHan.Logic
         [Tooltip("Camera：shot / shake / pulse / reset 的参数")]
         public CameraEventData camera;
 
+        [Tooltip("Afterimage：残影参数")]
+        public AfterimageEventData afterimage;
+
         public ActionEventInfo ToRuntime()
         {
             bool world = worldPos.IsSet;
@@ -177,9 +187,77 @@ namespace KiHan.Logic
                 audience = ActionData.ParseEnum(audience, CinematicAudience.All),
                 useWorldPos = world,
                 worldPos = world ? worldPos.ToRuntime() : FPVector3.zero,
-                camera = camera.ToRuntime(asset)
+                camera = camera.ToRuntime(asset),
+                afterimage = afterimage.ToRuntime()
             };
         }
+    }
+
+    /// <summary>
+    /// 残影参数 (运行时，纯表现)：每个残影复制触发者当前帧精灵，颜色 color 起始，
+    /// 透明度每秒变化 alphaSpeed、缩放从 scale 起每秒变化 scaleSpeed，duration 秒后消失；
+    /// interval > 0 时在 repeatSec 秒内每 interval 秒再留一个，最多 maxCount 个 (含第一个)
+    /// </summary>
+    [Serializable]
+    public struct AfterimageEventInfo
+    {
+        public Color color;
+        public FP scale;
+        public FP scaleSpeed;
+        public FP alphaSpeed;
+        public FP duration;
+        public FP interval;
+        public FP repeatSec;
+        public int maxCount;
+    }
+
+    /// <summary>
+    /// 残影参数 DTO (定点数字符串，未填取默认)
+    /// </summary>
+    [Serializable]
+    public struct AfterimageEventData
+    {
+        [Tooltip("起始颜色 (乘在精灵上，a 为起始透明度)，未填为白色不透明")]
+        public Color color;
+
+        [Tooltip("起始缩放 (相对角色，默认 1)")]
+        public string scale;
+
+        [Tooltip("缩放每秒变化量 (默认 0)")]
+        public string scaleSpeed;
+
+        [Tooltip("透明度每秒变化量 (默认 -3，约 0.33 秒淡完)")]
+        public string alphaSpeed;
+
+        [Tooltip("每个残影的存在时间 (秒，默认 0.2)")]
+        public string duration;
+
+        [Tooltip("连续残影的间隔 (秒)，留空或 0 只留一个")]
+        public string interval;
+
+        [Tooltip("连续残影的持续时间 (秒)")]
+        public string repeatSec;
+
+        [Tooltip("连续残影最多个数 (含第一个，默认不限)")]
+        public int maxCount;
+
+        public AfterimageEventInfo ToRuntime()
+        {
+            bool colorSet = color.r != 0f || color.g != 0f || color.b != 0f || color.a != 0f;
+            return new AfterimageEventInfo
+            {
+                color = colorSet ? color : Color.white,
+                scale = Fp(scale, "1"),
+                scaleSpeed = Fp(scaleSpeed, "0"),
+                alphaSpeed = Fp(alphaSpeed, "-3"),
+                duration = Fp(duration, "0.2"),
+                interval = Fp(interval, "0"),
+                repeatSec = Fp(repeatSec, "0"),
+                maxCount = maxCount > 0 ? maxCount : int.MaxValue
+            };
+        }
+
+        private static FP Fp(string value, string fallback) => ActionData.ParseFP(string.IsNullOrEmpty(value) ? fallback : value);
     }
 
     /// <summary>
@@ -267,5 +345,10 @@ namespace KiHan.Logic
         /// Camera：指令参数
         /// </summary>
         public CameraEventInfo Camera;
+
+        /// <summary>
+        /// Afterimage：残影参数
+        /// </summary>
+        public AfterimageEventInfo Afterimage;
     }
 }

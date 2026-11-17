@@ -164,7 +164,8 @@ namespace KiHan.Logic
                 Position = point,
                 Audience = evt.audience,
                 OwnerSlot = source.RootOwner.InputSlot,
-                Camera = evt.camera
+                Camera = evt.camera,
+                Afterimage = evt.afterimage
             });
         }
 
