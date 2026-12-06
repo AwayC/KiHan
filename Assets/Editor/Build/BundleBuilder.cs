@@ -12,6 +12,7 @@ namespace KiHan.Editor
     /// <summary>
     /// AB 包构建：Res 与 Lua 目录下的全部资源 (连同依赖) 按目录规则分包，输出到 Build/Bundles/&lt;平台&gt;/
     /// (包文件名带内容哈希 + manifest_N.json + version.json，该目录即热更服务器目录)；
+    /// 构建前把全部材质用到的 shader 关键字组合写进变体集 (ShaderVariants.shadervariants，与 shader 同进 shaders 包，见 CollectShaderVariants)；
     /// InstallBuiltin 把当前版本复制为首包。
     /// </summary>
     public static class BundleBuilder
@@ -19,6 +20,7 @@ namespace KiHan.Editor
         private const string ResFolder = "Assets/AssetPackages/Res";
         private const string LuaFolder = "Assets/Lua";
         private const string VersionFile = "version.json";
+        private const string VariantsPath = ResFolder + "/Render/ShaderVariants.shadervariants";
         private const string MenuRoot = "KiHan/资源/";
         private const string UseBundlesMenu = MenuRoot + "编辑器使用 AB 包";
 
@@ -60,8 +62,9 @@ namespace KiHan.Editor
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => !AssetDatabase.IsValidFolder(p))
                 .Distinct()
-                .OrderBy(p => p, StringComparer.Ordinal)
                 .ToArray();
+            CollectShaderVariants(AssetDatabase.GetDependencies(roots, true));
+            roots = roots.Append(VariantsPath).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToArray();
 
             // 2. 闭包 + 3. 分包
             var bundleAssets = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
@@ -164,6 +167,49 @@ namespace KiHan.Editor
             }
 
             return $"resVersion={manifest.resVersion} bundles={bundles.Length} assets={manifest.assets.Length} changed={changed}";
+        }
+
+        private static readonly UnityEngine.Rendering.PassType[] PassTypes = (UnityEngine.Rendering.PassType[])Enum.GetValues(typeof(UnityEngine.Rendering.PassType));
+
+        /// <summary>
+        /// shader_feature 变体只按与 shader 同包的材质 (或变体集) 收集：shader 统一进 shaders 包后，其他包里材质用到的关键字组合
+        /// (如 TMP 描边 / 阴影的 OUTLINE_ON、UNDERLAY_ON) 会被剔除，真机上退回无关键字的变体 (字体黑边消失)；编辑器按需编译，看不出来。
+        /// 构建前把包内全部材质 (shader 在 Assets 下) 的关键字组合写进变体集，变体集按分包规则与 shader 同进 shaders 包
+        /// </summary>
+        private static void CollectShaderVariants(IEnumerable<string> paths)
+        {
+            var collection = new ShaderVariantCollection();
+            foreach (string path in paths)
+            {
+                if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) continue;
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null || mat.shader == null || !AssetDatabase.GetAssetPath(mat.shader).StartsWith("Assets/", StringComparison.Ordinal)) continue;
+                string[] keywords = mat.enabledKeywords.Select(k => k.name).ToArray();
+                foreach (UnityEngine.Rendering.PassType pass in PassTypes)
+                {
+                    // 变体不存在 (shader 没有该类型的 Pass) 时构造函数抛异常
+                    try
+                    {
+                        collection.Add(new ShaderVariantCollection.ShaderVariant(mat.shader, pass, keywords));
+                    }
+                    catch (ArgumentException)
+                    {
+                    }
+                }
+            }
+
+            var existing = AssetDatabase.LoadAssetAtPath<ShaderVariantCollection>(VariantsPath);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(collection, VariantsPath);
+            }
+            else
+            {
+                EditorUtility.CopySerialized(collection, existing);
+                EditorUtility.SetDirty(existing);
+                UnityEngine.Object.DestroyImmediate(collection);
+            }
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>

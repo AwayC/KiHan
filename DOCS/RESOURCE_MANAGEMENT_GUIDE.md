@@ -360,6 +360,7 @@ ObjectPoolManager.Instance.Prewarm("Effects/Hits/Spark1", 10, PoolCategory.FX);
   | `AssetPackages/GUI/<sub>/` | `gui_<sub>` |
   | 其余 | `shared` |
 
+- shader 变体：shader 全部进 `shaders` 包，而 `shader_feature` 变体只按**同包**的材质收集，其他包里材质用到的关键字组合会被剔除 (真机退回无关键字变体，如 TMP 描边 `OUTLINE_ON` / 阴影 `UNDERLAY_ON` 丢失导致字体黑边消失、特效 `MF_MASK` 等失效；编辑器按需编译看不出来)。因此每次构建前自动把全部材质 (shader 在 `Assets/` 下) 的关键字组合写进 `Res/Render/ShaderVariants.shadervariants`，随 shader 进 `shaders` 包。运行时改材质关键字 (代码里 `EnableKeyword`) 用到的新组合不在其中，需要另配材质或加进变体集。
 - 输出 `Build/Bundles/<target>/`：`<name>_<md5前8位>.ab` + `manifest_<resVersion>.json` + `version.json`。内容有变化时 `resVersion` 自动 +1，没有变化返回 `无变化`。该目录即热更服务器根目录。
 - **KiHan/资源/写入首包/Android**：把当前版本复制到 `Assets/StreamingAssets/bundles/` (已 gitignore)；**写入首包/编辑器验证 (Win64)**：复制到 `Build/Builtin/StandaloneWindows64/`，供编辑器 AB 模式测试。
 - Build Settings 打包 (Build / Build And Run) 时 `BundleBuildHook` (`BuildPlayerWindow.RegisterBuildPlayerHandler`) 先构建该平台的 AB 包并写入 `Assets/StreamingAssets/bundles/`，再按默认流程打包 (打包开始后 Unity 不允许再构建 AB，不能放在 IPreprocessBuild 里)；脚本调用 `BuildPipeline.BuildPlayer` 不经过该入口，打包前检查到没有首包会中止并提示 (漏写首包会在启动时提示"缺少首包资源")。Android 出包前只需 `XLua/Generate Code`。
