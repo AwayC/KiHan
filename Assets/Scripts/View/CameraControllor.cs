@@ -254,7 +254,7 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     private float FitMarginX => (_originalSize - _baseSize) * _cam.aspect;
 
     /// <summary>
-    /// 在场角色 (已注册的角色视图) 需要的最大体型取景倍率，2D 背景板地图不超过背景板高度能容纳的倍率
+    /// 在场角色 (已注册的角色视图) 需要的最大体型取景倍率 (不设上限：超出 2D 背景板高度时画面上方露出背景板外)
     /// </summary>
     private float DesiredFitZoom()
     {
@@ -263,8 +263,7 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         {
             if (view != null && view.Character != null && view.CameraZoomOut > zoom) zoom = view.CameraZoomOut;
         }
-        float fit = (_backdropMaxY - _backdropMinY) / (2f * _baseSize);
-        return Mathf.Min(zoom, Mathf.Max(1f, fit));
+        return zoom;
     }
 
     private void ApplyFitZoom(float zoom)
