@@ -61,9 +61,9 @@ namespace KiHan.View.Render
         private CharacterManifest _modelManifest;
 
         /// <summary>
-        /// 本角色在场时相机取景需要的放大倍数 (角色包清单 cameraZoomOut，序列帧角色与生成物为 1)
+        /// 本角色在场时相机取景需要的放大倍数 (角色包清单 cameraZoomOut，每帧读取，Play 模式下改清单即时生效；序列帧角色与生成物为 1)
         /// </summary>
-        public float CameraZoomOut { get; private set; } = 1f;
+        public float CameraZoomOut => _modelManifest != null && Character != null && Character.Spawn == null ? Mathf.Max(1f, _modelManifest.cameraZoomOut) : 1f;
 
         private readonly List<SpriteRenderer> _extraRenderers = new List<SpriteRenderer>();
         private ActorAfterimages _afterimages;
@@ -161,7 +161,6 @@ namespace KiHan.View.Render
             }
             _model.Init();
             _modelManifest = manifest;
-            if (character.Spawn == null) CameraZoomOut = Mathf.Max(1f, manifest.cameraZoomOut);
         }
 
         private void Bind(CharacterObj character)
