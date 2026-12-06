@@ -62,11 +62,7 @@ public class MapManager : UnitySingleton<MapManager>
             return;
         }
 
-        if (CameraControllor.Instance != null)
-        {
-            CameraControllor.Instance.SetMap3D(map.is3D ? map.camera3D : null);
-            CameraControllor.Instance.SetBackdropRangeY(float.NegativeInfinity, float.PositiveInfinity);
-        }
+        if (CameraControllor.Instance != null) CameraControllor.Instance.SetMap3D(map.is3D ? map.camera3D : null);
 
         if (map.is3D)
         {
@@ -81,17 +77,10 @@ public class MapManager : UnitySingleton<MapManager>
         _mapInstance.transform.localScale = new Vector3(BattleViewSpace.MapScale, BattleViewSpace.MapScale, 1f);
 
         // 背景板不写深度，必须在透明队列中最先绘制，否则会盖住同样不写深度的特效与阴影
-        bool any = false;
-        Bounds bounds = default;
         foreach (SpriteRenderer sr in _mapInstance.GetComponentsInChildren<SpriteRenderer>(true))
         {
             sr.sortingOrder += BattleViewSpace.BackdropSortingOffset;
-            if (!any) bounds = sr.bounds;
-            else bounds.Encapsulate(sr.bounds);
-            any = true;
         }
-        // 相机体型取景拉远时不超出背景板上下沿
-        if (any && CameraControllor.Instance != null) CameraControllor.Instance.SetBackdropRangeY(bounds.min.y, bounds.max.y);
     }
 
     /// <summary>

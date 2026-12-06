@@ -71,12 +71,6 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     private float _fitZoom = 1f;
 
     /// <summary>
-    /// 2D 背景板的世界纵向范围 (SetBackdropRangeY)；3D 地图为无穷
-    /// </summary>
-    private float _backdropMinY = float.NegativeInfinity;
-    private float _backdropMaxY = float.PositiveInfinity;
-
-    /// <summary>
     /// 跟随结果 (最终位置叠加了镜头效果，不能回读 transform)
     /// </summary>
     private float _followX;
@@ -167,15 +161,6 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         SyncMap3D();
     }
 
-    /// <summary>
-    /// 切换地图时由 MapManager 调用：2D 背景板的世界纵向范围 (体型取景拉远时画面不超出背景板，不露黑底)；3D 地图与没有地图时传无穷
-    /// </summary>
-    public void SetBackdropRangeY(float minY, float maxY)
-    {
-        _backdropMinY = minY;
-        _backdropMaxY = maxY;
-    }
-
     public void SetTarget(ActorView target, bool immediate = false)
     {
         Target = target;
@@ -235,18 +220,9 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     public Vector2 FollowCenter => new Vector2(_followX, CenterY);
 
     /// <summary>
-    /// 正常取景的画面中心高度：体型取景拉远时画面下沿不动、中心随尺寸升高；上沿超出 2D 背景板时整体下移 (下沿不低于背景板底边)
+    /// 正常取景的画面中心高度：体型取景拉远时画面下沿不动 (地面保持在画面下方)，中心随尺寸升高
     /// </summary>
-    private float CenterY
-    {
-        get
-        {
-            float bottom = yOffset - _baseSize;
-            float height = 2f * _originalSize;
-            if (bottom + height > _backdropMaxY) bottom = Mathf.Max(_backdropMinY, _backdropMaxY - height);
-            return bottom + _originalSize;
-        }
-    }
+    private float CenterY => yOffset + _originalSize - _baseSize;
 
     /// <summary>
     /// 体型取景拉远后画面变宽，跟随边界按多出的半宽收紧 (画面横向范围与默认取景一致)
