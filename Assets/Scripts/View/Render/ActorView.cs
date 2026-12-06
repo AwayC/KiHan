@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using KiHan.Asset;
+using KiHan.Config;
 using KiHan.Logic;
 using KiHan.Math;
 using Managers;
@@ -15,6 +16,7 @@ namespace KiHan.View.Render
     ///   ├ 脚下阴影 (CharacterFootShadow，略微后移，不随跳跃升高)
     ///   └ Body (本地 Y = 逻辑高度 z；挂接特效的父节点)
     ///       └ Sprite (帧偏移 + 主精灵) └ ExtraLayer_n (额外图层)
+    ///       └ 3D 模型 (角色包清单 model，可选：设置后不画精灵，按当前动画帧采样模型片段，帧库只提供判定盒与锚点)
     ///
     /// 时序：位置在相邻两个逻辑帧快照之间插值 (滞后一帧，任意渲染帧率平滑)；
     /// 精灵帧与朝向直接读取逻辑当前状态 (素材帧率与逻辑帧率一致，逐帧精确)
@@ -51,6 +53,13 @@ namespace KiHan.View.Render
         public Transform Body { get; private set; }
 
         private SpriteRenderer _mainRenderer;
+        private ActorModel _model;
+
+        /// <summary>
+        /// 本角色在场时相机取景需要的放大倍数 (角色包清单 cameraZoomOut，序列帧角色与生成物为 1)
+        /// </summary>
+        public float CameraZoomOut { get; private set; } = 1f;
+
         private readonly List<SpriteRenderer> _extraRenderers = new List<SpriteRenderer>();
         private ActorAfterimages _afterimages;
         private CharacterFootShadow _footShadow;
@@ -107,6 +116,7 @@ namespace KiHan.View.Render
             var go = new GameObject($"{character.name}_View");
             var view = go.AddComponent<ActorView>();
             view.Build();
+            view.BuildModel(character);
             view.Bind(character);
             return view;
         }
@@ -124,6 +134,28 @@ namespace KiHan.View.Render
             spriteGo.transform.SetParent(Body, false);
             _mainRenderer = spriteGo.AddComponent<SpriteRenderer>();
             _mainRenderer.sharedMaterial = SpriteMaterial;
+        }
+
+        /// <summary>
+        /// 3D 模型角色：模型实例挂在 Body 下 (随朝向镜像由 ActorModel 处理)；简单生成物 (投射物) 用自己的帧库精灵，分身 (Actor 生成物) 同本体
+        /// </summary>
+        private void BuildModel(CharacterObj character)
+        {
+            if (character.Spawn != null && character.Spawn.type != SpawnType.Actor) return;
+            CharacterManifest manifest = CharacterRegistry.Find(character.CharacterId);
+            if (manifest == null || manifest.model == null) return;
+
+            GameObject go = Instantiate(manifest.model, Body, false);
+            go.transform.localScale = Vector3.one * (manifest.modelScale > 0f ? manifest.modelScale : 1f);
+            _model = go.GetComponent<ActorModel>();
+            if (_model == null)
+            {
+                Debug.LogError($"[ActorView] 角色 {character.CharacterId} 的模型 {manifest.model.name} 根节点没有 ActorModel");
+                Destroy(go);
+                return;
+            }
+            _model.Init();
+            if (character.Spawn == null) CameraZoomOut = Mathf.Max(1f, manifest.cameraZoomOut);
         }
 
         private void Bind(CharacterObj character)
@@ -164,6 +196,8 @@ namespace KiHan.View.Render
         /// </summary>
         public void StartAfterimage(in AfterimageEventInfo info)
         {
+            // 残影复制精灵，3D 模型角色不支持
+            if (_model != null) return;
             if (_afterimages == null) _afterimages = new ActorAfterimages(_mainRenderer, transform);
             _afterimages.Start(info);
         }
@@ -405,6 +439,12 @@ namespace KiHan.View.Render
             bool shadow = Character.Hittable && !hidden;
             if (_footShadow.EnableShadow != shadow) _footShadow.EnableShadow = shadow;
 
+            if (_model != null)
+            {
+                RenderModel(anim, hidden);
+                return;
+            }
+
             if (hidden || frame == null || frame.Sprite == null)
             {
                 _mainRenderer.enabled = false;
@@ -424,6 +464,23 @@ namespace KiHan.View.Render
                 0f);
 
             RenderExtraLayers(frame, flip, alpha);
+        }
+
+        /// <summary>
+        /// 3D 模型：按当前动画名与已播放的动画帧采样 (素材帧率 RENDER_FPS)，hidden 区间隐藏整个模型
+        /// </summary>
+        private void RenderModel(FrameAnimator anim, bool hidden)
+        {
+            _mainRenderer.enabled = false;
+            HideExtraLayers(0);
+            bool show = !hidden;
+            if (_model.gameObject.activeSelf != show) _model.gameObject.SetActive(show);
+            if (show && anim != null && anim.CurrentAnimData != null)
+            {
+                AnimationFrameData data = anim.CurrentAnimData;
+                string clip = string.IsNullOrEmpty(data.ModelClip) ? anim.CurrentAnimKey : data.ModelClip;
+                _model.Sample(clip, Character.FacingLeft, (data.ModelClipStartFrame + anim.ElapsedFrames) * GameConfig.RENDER_TICK_TIME);
+            }
         }
 
         private void RenderExtraLayers(SpriteFrameData frame, bool flip, float alpha)

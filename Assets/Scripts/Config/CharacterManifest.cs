@@ -52,6 +52,17 @@ namespace KiHan.Config
         [Tooltip("暴击伤害倍率 (≥ 1)")]
         public string critMultiplier = "1.5";
 
+        [Header("3D 模型 (手动填写；序列帧角色留空)")]
+        [Tooltip("3D 角色模型预制体 (根节点挂 ActorModel，原版 VPlayerActor.A3D 角色由 KiHan/资源/导入原版特效 生成到 Model/)。" +
+                 "设置后不再绘制帧库精灵，帧库只提供判定盒与锚点")]
+        public GameObject model;
+
+        [Tooltip("模型缩放 (只影响画面)")]
+        public float modelScale = 1f;
+
+        [Tooltip("该角色在场时相机取景的放大倍数 (正交尺寸倍率，≥ 1；画面下沿不动)，体型大的角色用来装下整个模型")]
+        public float cameraZoomOut = 1f;
+
         [Header("配置 (自动收集 Config/ 目录)")]
         public TextAsset actions;
         public TextAsset skills;

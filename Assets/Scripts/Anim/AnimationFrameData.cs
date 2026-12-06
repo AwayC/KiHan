@@ -8,6 +8,13 @@ public class AnimationFrameData : ScriptableObject
     public string AnimName;
     public CharacterSpriteLibrary Library;
 
+    [Header("3D 模型角色 (角色包清单 model，只影响画面)")]
+    [Tooltip("采样的模型动画名 (ActorModel 片段表)，为空时用本资源名")]
+    public string ModelClip;
+
+    [Tooltip("从模型片段的第几帧开始采样 (素材帧，30fps)：同一片段可拆成多个动画 (如倒地只用死亡片段的末段)")]
+    public int ModelClipStartFrame;
+
     [System.Serializable]
     public class AnimStep
     {

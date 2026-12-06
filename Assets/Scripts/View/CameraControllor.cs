@@ -1,3 +1,4 @@
+using Managers;
 using UnityEngine;
 using KiHan.Config;
 using KiHan.Logic;
@@ -6,8 +7,9 @@ using KiHan.View.Render;
 
 /// <summary>
 /// 相机控制器：正交相机 (沿 +Z 观察)，技能 / 演出时可绕视线轴旋转
-/// 每帧分层合成：跟随 -> 动作镜头 (Camera shot 指令) -> 演出镜头 (Timeline CameraShotTrack) -> 边界 -> 旋转补偿 -> 缩放脉冲 -> 晃动
-/// 所有镜头效果都限制在正常跟随的取景范围内 (minX / maxX 与正常画面上下沿)，推近后可在该范围内移动，不会露出范围外
+/// 每帧分层合成：体型取景 -> 跟随 -> 动作镜头 (Camera shot 指令) -> 演出镜头 (Timeline CameraShotTrack) -> 边界 -> 旋转补偿 -> 缩放脉冲 -> 晃动
+/// 所有镜头效果都限制在正常跟随的取景范围内 (minX / maxX 与正常画面上下沿)，推近后可在该范围内移动，不会露出范围外；
+/// 体型取景：在场角色中体型大的 (3D 模型角色，角色包清单 cameraZoomOut) 把正常取景整体拉远，画面下沿不动、横向范围不变 (跟随边界同步收紧)
 /// 3D 地图另由 Map3DCameraRig 的两台透视相机绘制背景，每帧与本相机同步
 /// 晚于角色视图更新 (读取本帧插值后的角色位置)
 /// </summary>
@@ -52,7 +54,27 @@ public class CameraControllor : UnitySingleton<CameraControllor>
 
     private Camera _cam;
     private Map3DCameraRig _map3D;
+
+    /// <summary>
+    /// 默认正交尺寸 (体型取景倍率为 1 时)
+    /// </summary>
+    private float _baseSize;
+
+    /// <summary>
+    /// 正常取景的正交尺寸 = 默认尺寸 × 体型取景倍率 (镜头效果的推近 / 拉远都以此为基准)
+    /// </summary>
     private float _originalSize;
+
+    /// <summary>
+    /// 体型取景倍率：在场角色视图 CameraZoomOut 的最大值，缓动过渡 (换人时不跳变)
+    /// </summary>
+    private float _fitZoom = 1f;
+
+    /// <summary>
+    /// 2D 背景板的世界纵向范围 (SetBackdropRangeY)；3D 地图为无穷
+    /// </summary>
+    private float _backdropMinY = float.NegativeInfinity;
+    private float _backdropMaxY = float.PositiveInfinity;
 
     /// <summary>
     /// 跟随结果 (最终位置叠加了镜头效果，不能回读 transform)
@@ -122,7 +144,8 @@ public class CameraControllor : UnitySingleton<CameraControllor>
 
         _cam.orthographic = true;
         _cam.orthographicSize = 2.8f * BattleViewSpace.MapScale;
-        _originalSize = _cam.orthographicSize;
+        _baseSize = _cam.orthographicSize;
+        _originalSize = _baseSize;
         _cam.clearFlags = CameraClearFlags.SolidColor;
         _cam.backgroundColor = Color.black;
         _cam.cullingMask &= ~BattleViewSpace.Map3DAllMask;
@@ -144,13 +167,24 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         SyncMap3D();
     }
 
+    /// <summary>
+    /// 切换地图时由 MapManager 调用：2D 背景板的世界纵向范围 (体型取景拉远时画面不超出背景板，不露黑底)；3D 地图与没有地图时传无穷
+    /// </summary>
+    public void SetBackdropRangeY(float minY, float maxY)
+    {
+        _backdropMinY = minY;
+        _backdropMaxY = maxY;
+    }
+
     public void SetTarget(ActorView target, bool immediate = false)
     {
         Target = target;
         if (immediate && Target != null)
         {
+            ApplyFitZoom(DesiredFitZoom());
             _followX = DesiredX();
-            transform.position = BattleViewSpace.CameraPosition(_followX, yOffset);
+            transform.position = BattleViewSpace.CameraPosition(_followX, CenterY);
+            _cam.orthographicSize = _originalSize;
             SyncMap3D();
         }
     }
@@ -167,7 +201,8 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         _pulsing = false;
         _rolling = false;
         _followX = 0f;
-        transform.position = BattleViewSpace.CameraPosition(0f, yOffset);
+        ApplyFitZoom(DesiredFitZoom());
+        transform.position = BattleViewSpace.CameraPosition(0f, CenterY);
         transform.rotation = Quaternion.identity;
         _cam.orthographicSize = _originalSize;
         SyncMap3D();
@@ -197,7 +232,46 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     /// <summary>
     /// 正常跟随镜头的画面中心 (世界坐标，未叠加任何镜头效果)
     /// </summary>
-    public Vector2 FollowCenter => new Vector2(_followX, yOffset);
+    public Vector2 FollowCenter => new Vector2(_followX, CenterY);
+
+    /// <summary>
+    /// 正常取景的画面中心高度：体型取景拉远时画面下沿不动、中心随尺寸升高；上沿超出 2D 背景板时整体下移 (下沿不低于背景板底边)
+    /// </summary>
+    private float CenterY
+    {
+        get
+        {
+            float bottom = yOffset - _baseSize;
+            float height = 2f * _originalSize;
+            if (bottom + height > _backdropMaxY) bottom = Mathf.Max(_backdropMinY, _backdropMaxY - height);
+            return bottom + _originalSize;
+        }
+    }
+
+    /// <summary>
+    /// 体型取景拉远后画面变宽，跟随边界按多出的半宽收紧 (画面横向范围与默认取景一致)
+    /// </summary>
+    private float FitMarginX => (_originalSize - _baseSize) * _cam.aspect;
+
+    /// <summary>
+    /// 在场角色 (已注册的角色视图) 需要的最大体型取景倍率，2D 背景板地图不超过背景板高度能容纳的倍率
+    /// </summary>
+    private float DesiredFitZoom()
+    {
+        float zoom = 1f;
+        foreach (ActorView view in ViewManager.Instance.Views)
+        {
+            if (view != null && view.Character != null && view.CameraZoomOut > zoom) zoom = view.CameraZoomOut;
+        }
+        float fit = (_backdropMaxY - _backdropMinY) / (2f * _baseSize);
+        return Mathf.Min(zoom, Mathf.Max(1f, fit));
+    }
+
+    private void ApplyFitZoom(float zoom)
+    {
+        _fitZoom = zoom;
+        _originalSize = _baseSize * zoom;
+    }
 
     /// <summary>
     /// 演出镜头 (Timeline)：参数含义同 SetActionShot，叠加在动作镜头之上
@@ -314,7 +388,9 @@ public class CameraControllor : UnitySingleton<CameraControllor>
     private float DesiredX()
     {
         float offset = Target.Character != null && Target.Character.FacingLeft ? -lookAheadDistance : lookAheadDistance;
-        return Mathf.Clamp(Target.transform.position.x + offset, minX, maxX);
+        float margin = FitMarginX;
+        float lo = minX + margin, hi = maxX - margin;
+        return lo > hi ? (minX + maxX) * 0.5f : Mathf.Clamp(Target.transform.position.x + offset, lo, hi);
     }
 
     public void SetBoundaries(float min, float max)
@@ -328,13 +404,18 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         if (Target == null) return;
         float dt = Time.deltaTime;
 
+        // 0. 体型取景：缓动到在场角色需要的倍率
+        float fit = DesiredFitZoom();
+        if (!Mathf.Approximately(_fitZoom, fit)) ApplyFitZoom(Mathf.Lerp(_fitZoom, fit, Mathf.Min(1f, dt * smoothSpeed * 2f)));
+
         // 1. 追踪角色视图位置 (表现层插值后的位置，避免追踪逻辑位置导致画面相对抖动)，缓动跟随
         _followX = Mathf.Lerp(_followX, DesiredX(), dt * smoothSpeed);
 
         // 2. 动作镜头按权重与跟随镜头混合，演出镜头再叠加在其上；旋转层叠加在最后
         float aw = Mathf.Clamp01(_actionWeight);
         float freeWeight = _actionFree ? aw : 0f;
-        Vector2 center = Vector2.Lerp(new Vector2(_followX, yOffset), _actionCenter, aw);
+        float centerY = CenterY;
+        Vector2 center = Vector2.Lerp(new Vector2(_followX, centerY), _actionCenter, aw);
         float zoom = Mathf.Lerp(1f, _actionZoom, aw);
         float roll = _actionRoll * aw;
 
@@ -359,7 +440,7 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         float box = _originalSize * zoom;
         if (shakeAmp > 0f) box = Mathf.Min(box, _originalSize - shakeAmp);
         float aspect = _cam.aspect;
-        float marginX = (_originalSize - box) * aspect;
+        float marginX = (_originalSize - box) * aspect - FitMarginX;
         float lo = minX - marginX + shakeAmp;
         float hi = maxX + marginX - shakeAmp;
         float x = lo > hi ? (minX + maxX) * 0.5f : Mathf.Clamp(center.x, lo, hi);
@@ -367,11 +448,11 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         if (box <= _originalSize)
         {
             float marginY = _originalSize - box - shakeAmp;
-            y = Mathf.Clamp(center.y, yOffset - marginY, yOffset + marginY);
+            y = Mathf.Clamp(center.y, centerY - marginY, centerY + marginY);
         }
         else
         {
-            y = yOffset + (box - _originalSize);
+            y = centerY + (box - _originalSize);
         }
 
         // 5. 旋转补偿：按可能出现的最大旋转角缩小正交尺寸，使旋转后的视口完整落在外接框内 (四角不露黑底，抖动时尺寸不跳变)

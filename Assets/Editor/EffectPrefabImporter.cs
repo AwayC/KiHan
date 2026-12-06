@@ -19,6 +19,8 @@ namespace KiHan.Editor
     ///   FXMaker 组件换成工程的 Fx* 组件，粒子系统按序列化路径逐项写入，根节点挂 EffectView (回收时间 = 原版特效时长)
     /// - 蒙皮渲染器按节点下标绑定骨骼；Animator 的默认状态片段 (&lt;特效&gt;/*.clip.json) 存为 Effect/Animations/ 下的 .anim + 单状态 .controller，
     ///   材质属性由动画驱动的渲染器不挂 FxRendererState；NcAttachPrefab 嵌套被引用特效的 prefab 实例 (被引用的特效先导入)，由 FxAttachPrefab 按延迟激活
+    /// - 3D 角色模型 (effect.json 的 model，原版 VPlayerActor.A3D) 不生成特效：骨骼根与方向光挂到新根节点 (ActorModel)，
+    ///   控制器的全部片段存为 Model/Animations/，预制体存为 {角色}/Model/{模型名}.prefab (角色包清单 model 引用)
     /// 外部工具可写入 Temp/EffectImport.request：每行一项 "导出目录|角色目录名"；脚本加载后执行一次
     /// </summary>
     public class EffectPrefabImporter : EditorWindow
@@ -28,6 +30,7 @@ namespace KiHan.Editor
         {
             public string name;
             public float lifeTime;
+            public bool model;
             public NodeJson[] nodes;
             public MaterialJson[] materials;
         }
@@ -62,6 +65,11 @@ namespace KiHan.Editor
         {
             public string clip;
             public float speed;
+
+            /// <summary>
+            /// 3D 角色模型：控制器的全部片段文件 (默认状态在首位)
+            /// </summary>
+            public string[] clips;
         }
 
         /// <summary>
@@ -381,7 +389,7 @@ namespace KiHan.Editor
                 {
                     NodeJson node = effect.nodes[n];
                     if (nodes[n].TryGetComponent(out SkinnedMeshRenderer skin)) BindBones(skin, node, nodes);
-                    if (node.animator != null && !string.IsNullOrEmpty(node.animator.clip))
+                    if (!effect.model && node.animator != null && !string.IsNullOrEmpty(node.animator.clip))
                     {
                         // 资源名：特效名_片段文件名 (去掉 .clip.json)
                         string clipName = node.animator.clip.Substring(0, node.animator.clip.Length - ".clip.json".Length);
@@ -391,6 +399,12 @@ namespace KiHan.Editor
                     {
                         if (c.type == "AttachPrefab") BuildAttach(nodes[n], c, root, effect.name);
                     }
+                }
+
+                if (effect.model)
+                {
+                    SaveModel(effect, nodes, dir, $"{CharacterRoot}/{character}/Model", materials);
+                    continue;
                 }
 
                 // 远处的背景层 (天空、远景云等，相对特效原点在角色身后 BackgroundDepth 以外) 改为深度测试，
@@ -633,6 +647,85 @@ namespace KiHan.Editor
             animator.runtimeAnimatorController = ctrl;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.applyRootMotion = false;
+        }
+
+        /// <summary>
+        /// 3D 角色模型：挂 Animator 的骨骼根节点与方向光 (FxLight) 改挂到新根节点 (局部位置归零，保留朝向)，原版站位用的外层节点 (位置 / 缩放) 丢弃；
+        /// 模型内的粒子改为按层级缩放 (Hierarchy)，最上层的粒子节点再除以外层节点的缩放：原版粒子多为 Local 缩放、不随外层放大，
+        /// 这样粒子相对模型的大小与原版一致，并随角色包清单的模型缩放一起缩放。
+        /// 全部片段存为 {modelDir}/Animations/{片段名}.anim，根节点挂 ActorModel：动画名为片段名去掉 "{模型名}_" 前缀，
+        /// *_l / *_r 记为出招方向 (左 / 右) 并去掉后缀
+        /// </summary>
+        private static void SaveModel(EffectJson effect, GameObject[] nodes, string effectDir, string modelDir, Dictionary<string, Material> materials)
+        {
+            int rig = Array.FindIndex(effect.nodes, n => n.animator != null && n.animator.clips != null && n.animator.clips.Length > 0);
+            if (rig < 0)
+            {
+                Debug.LogError($"[EffectPrefabImporter] 模型 {effect.name} 没有带动画片段的 Animator，跳过");
+                Object.DestroyImmediate(nodes[0]);
+                return;
+            }
+
+            string animDir = $"{modelDir}/Animations";
+            Directory.CreateDirectory(animDir);
+            for (int n = 0; n < effect.nodes.Length; n++)
+            {
+                if (!effect.nodes[n].active) nodes[n].SetActive(false);
+            }
+
+            var root = new GameObject(effect.name);
+            Transform rigTransform = nodes[rig].transform;
+            float wrapperScale = rigTransform.lossyScale.x;
+            if (wrapperScale > 0f && !Mathf.Approximately(wrapperScale, 1f))
+            {
+                foreach (ParticleSystem ps in nodes[rig].GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ParticleSystem.MainModule main = ps.main;
+                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    Transform parent = ps.transform.parent;
+                    if (parent != null && parent.GetComponentInParent<ParticleSystem>(true) != null) continue;
+                    ps.transform.localScale /= wrapperScale;
+                }
+            }
+            rigTransform.SetParent(root.transform, false);
+            rigTransform.localPosition = Vector3.zero;
+            rigTransform.localScale = Vector3.one;
+            foreach (FxLight light in nodes[0].GetComponentsInChildren<FxLight>(true))
+            {
+                light.transform.SetParent(root.transform, false);
+                light.transform.localPosition = Vector3.zero;
+            }
+            Object.DestroyImmediate(nodes[0]);
+
+            var animator = nodes[rig].AddComponent<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.applyRootMotion = false;
+
+            var entries = new List<ActorModel.ClipEntry>();
+            string prefix = $"{effect.name}_";
+            foreach (string file in effect.nodes[rig].animator.clips)
+            {
+                string path = Path.Combine(effectDir, file);
+                if (!File.Exists(path))
+                {
+                    Debug.LogWarning($"[EffectPrefabImporter] 缺少动画片段 {path}");
+                    continue;
+                }
+                var data = JsonUtility.FromJson<ClipJson>(File.ReadAllText(path));
+                AnimationClip clip = SaveClip(data, $"{animDir}/{SafeName(data.name)}.anim", materials);
+                string name = data.name.StartsWith(prefix, StringComparison.Ordinal) ? data.name.Substring(prefix.Length) : data.name;
+                ActorModel.Side side = ActorModel.Side.None;
+                if (name.EndsWith("_l", StringComparison.Ordinal)) side = ActorModel.Side.Left;
+                else if (name.EndsWith("_r", StringComparison.Ordinal)) side = ActorModel.Side.Right;
+                if (side != ActorModel.Side.None) name = name.Substring(0, name.Length - 2);
+                entries.Add(new ActorModel.ClipEntry { name = name, side = side, clip = clip });
+            }
+
+            var model = root.AddComponent<ActorModel>();
+            model.animator = animator;
+            model.clips = entries.ToArray();
+            PrefabUtility.SaveAsPrefabAsset(root, $"{modelDir}/{effect.name}.prefab");
+            Object.DestroyImmediate(root);
         }
 
         private static AnimationClip SaveClip(ClipJson data, string path, Dictionary<string, Material> materials)
