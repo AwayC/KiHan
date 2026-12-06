@@ -16,7 +16,7 @@ namespace KiHan.View.Render
     ///   ├ 脚下阴影 (CharacterFootShadow，略微后移，不随跳跃升高)
     ///   └ Body (本地 Y = 逻辑高度 z；挂接特效的父节点)
     ///       └ Sprite (帧偏移 + 主精灵) └ ExtraLayer_n (额外图层)
-    ///       └ 3D 模型 (角色包清单 model，可选：设置后不画精灵，按当前动画帧采样模型片段，帧库只提供判定盒与锚点)
+    ///       └ 3D 模型 (角色包清单 model，可选：当前动画填了 ModelClip 时不画精灵、按动画帧采样模型片段，帧库只提供判定盒与锚点)
     ///
     /// 时序：位置在相邻两个逻辑帧快照之间插值 (滞后一帧，任意渲染帧率平滑)；
     /// 精灵帧与朝向直接读取逻辑当前状态 (素材帧率与逻辑帧率一致，逐帧精确)
@@ -61,9 +61,9 @@ namespace KiHan.View.Render
         private CharacterManifest _modelManifest;
 
         /// <summary>
-        /// 本角色在场时相机取景需要的放大倍数 (角色包清单 cameraZoomOut，每帧读取，Play 模式下改清单即时生效；序列帧角色与生成物为 1)
+        /// 本角色在场时相机取景需要的放大倍数 (当前动画用模型绘制时为角色包清单 cameraZoomOut，每帧读取，Play 模式下改清单即时生效；否则为 1)
         /// </summary>
-        public float CameraZoomOut => _modelManifest != null && Character != null && Character.Spawn == null ? Mathf.Max(1f, _modelManifest.cameraZoomOut) : 1f;
+        public float CameraZoomOut => ModelActive && Character.Spawn == null ? Mathf.Max(1f, _modelManifest.cameraZoomOut) : 1f;
 
         private readonly List<SpriteRenderer> _extraRenderers = new List<SpriteRenderer>();
         private ActorAfterimages _afterimages;
@@ -201,8 +201,8 @@ namespace KiHan.View.Render
         /// </summary>
         public void StartAfterimage(in AfterimageEventInfo info)
         {
-            // 残影复制精灵，3D 模型角色不支持
-            if (_model != null) return;
+            // 残影复制精灵，用 3D 模型绘制时不支持
+            if (ModelActive) return;
             if (_afterimages == null) _afterimages = new ActorAfterimages(_mainRenderer, transform);
             _afterimages.Start(info);
         }
@@ -444,11 +444,12 @@ namespace KiHan.View.Render
             bool shadow = Character.Hittable && !hidden;
             if (_footShadow.EnableShadow != shadow) _footShadow.EnableShadow = shadow;
 
-            if (_model != null)
+            if (ModelActive)
             {
                 RenderModel(anim, hidden);
                 return;
             }
+            if (_model != null && _model.gameObject.activeSelf) _model.gameObject.SetActive(false);
 
             if (hidden || frame == null || frame.Sprite == null)
             {
@@ -472,7 +473,20 @@ namespace KiHan.View.Render
         }
 
         /// <summary>
-        /// 3D 模型：按当前动画名与已播放的动画帧采样 (素材帧率 RENDER_FPS)，hidden 区间隐藏整个模型
+        /// 当前动画用 3D 模型绘制：角色包配置了模型且当前动画填了 ModelClip (没填的动画画帧库精灵，如带土开大前的动作)
+        /// </summary>
+        private bool ModelActive
+        {
+            get
+            {
+                if (_model == null || Character == null || Character.action == null || Character.action.anim == null) return false;
+                AnimationFrameData data = Character.action.anim.CurrentAnimData;
+                return data != null && !string.IsNullOrEmpty(data.ModelClip);
+            }
+        }
+
+        /// <summary>
+        /// 3D 模型：按当前动画的模型片段与已播放的动画帧采样 (素材帧率 RENDER_FPS)，hidden 区间隐藏整个模型
         /// </summary>
         private void RenderModel(FrameAnimator anim, bool hidden)
         {
@@ -483,11 +497,10 @@ namespace KiHan.View.Render
             Vector2 offset = _modelManifest.modelOffset;
             _model.transform.localPosition = new Vector3(
                 (Character.FacingLeft ? -offset.x : offset.x) * BattleViewSpace.PixelToWorld, offset.y * BattleViewSpace.PixelToWorld, 0f);
-            if (show && anim != null && anim.CurrentAnimData != null)
+            if (show)
             {
                 AnimationFrameData data = anim.CurrentAnimData;
-                string clip = string.IsNullOrEmpty(data.ModelClip) ? anim.CurrentAnimKey : data.ModelClip;
-                _model.Sample(clip, Character.FacingLeft, (data.ModelClipStartFrame + anim.ElapsedFrames) * GameConfig.RENDER_TICK_TIME);
+                _model.Sample(data.ModelClip, Character.FacingLeft, (data.ModelClipStartFrame + anim.ElapsedFrames) * GameConfig.RENDER_TICK_TIME);
             }
         }
 

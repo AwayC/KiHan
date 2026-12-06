@@ -721,11 +721,37 @@ namespace KiHan.Editor
                 entries.Add(new ActorModel.ClipEntry { name = name, side = side, clip = clip });
             }
 
+            // 重新导入时保留手动加进片段表的项 (如从特效烘焙来的 aoyi)，以及已关闭的节点 (如 50373 的地面黑影 dimianFX)
+            string prefabPath = $"{modelDir}/{effect.name}.prefab";
+            var previous = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (previous != null && previous.TryGetComponent(out ActorModel old))
+            {
+                foreach (ActorModel.ClipEntry e in old.clips)
+                {
+                    if (e.clip != null && !entries.Exists(n => n.name == e.name && n.side == e.side)) entries.Add(e);
+                }
+                foreach (Transform t in previous.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.gameObject.activeSelf) continue;
+                    Transform now = FindByName(root.transform, t.name);
+                    if (now != null) now.gameObject.SetActive(false);
+                }
+            }
+
             var model = root.AddComponent<ActorModel>();
             model.animator = animator;
             model.clips = entries.ToArray();
-            PrefabUtility.SaveAsPrefabAsset(root, $"{modelDir}/{effect.name}.prefab");
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
+        }
+
+        private static Transform FindByName(Transform root, string name)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == name) return t;
+            }
+            return null;
         }
 
         private static AnimationClip SaveClip(ClipJson data, string path, Dictionary<string, Material> materials)

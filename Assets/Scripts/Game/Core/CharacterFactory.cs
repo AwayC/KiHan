@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using KiHan.Asset;
 using KiHan.Config;
@@ -71,26 +72,44 @@ namespace KiHan.Logic
         }
 
         /// <summary>
-        /// 按角色包清单解析出模板 (不缓存；编辑器校验未注册的角色包时也直接调用)
+        /// 按角色包清单解析出模板 (不缓存；编辑器校验未注册的角色包时也直接调用)。
+        /// 有基础包 (basePackage) 时先解析基础包，本包的动画 (按资源名)、动作 (按 id)、生成物与 Buff (按 id) 覆盖同名的，其余追加；
+        /// 本包没有 skills.json 时沿用基础包的技能
         /// </summary>
         public static CharacterTemplate BuildTemplate(CharacterManifest manifest)
         {
+            CharacterTemplate baseTemplate = manifest.basePackage != null && manifest.basePackage != manifest ? BuildTemplate(manifest.basePackage) : null;
             var template = new CharacterTemplate
             {
                 Id = manifest.id,
                 Manifest = manifest,
-                Anims = manifest.animations.FindAll(clip => clip != null).ToArray(),
-                Actions = LoadActions(manifest),
+                Anims = MergeAnims(manifest.animations.FindAll(clip => clip != null), baseTemplate),
+                Actions = MergeActions(LoadActions(manifest), baseTemplate),
                 CritRate = ParseStat(manifest.critRate, FP.Zero),
                 CritMultiplier = ParseStat(manifest.critMultiplier, FP.One)
             };
 
             SkillDataContainer skills = LoadJson<SkillDataContainer>(manifest.skills);
-            template.ChakraMax = skills != null ? skills.chakraMax : 0;
-            template.ChakraStart = skills != null ? skills.chakraStart : 0;
-            int skillCount = skills?.data != null ? skills.data.Length : 0;
-            template.Skills = new SkillInfo[skillCount];
-            for (int i = 0; i < skillCount; i++) template.Skills[i] = skills.data[i].ToRuntime();
+            if (skills == null && baseTemplate != null)
+            {
+                template.Skills = baseTemplate.Skills;
+                template.ChakraMax = baseTemplate.ChakraMax;
+                template.ChakraStart = baseTemplate.ChakraStart;
+            }
+            else
+            {
+                template.ChakraMax = skills != null ? skills.chakraMax : 0;
+                template.ChakraStart = skills != null ? skills.chakraStart : 0;
+                int skillCount = skills?.data != null ? skills.data.Length : 0;
+                template.Skills = new SkillInfo[skillCount];
+                for (int i = 0; i < skillCount; i++) template.Skills[i] = skills.data[i].ToRuntime();
+            }
+
+            if (baseTemplate != null)
+            {
+                foreach (KeyValuePair<string, SpawnInfo> kv in baseTemplate.Spawns) template.Spawns[kv.Key] = kv.Value;
+                foreach (KeyValuePair<string, BuffInfo> kv in baseTemplate.Buffs) template.Buffs[kv.Key] = kv.Value;
+            }
 
             SpawnDataContainer spawns = LoadJson<SpawnDataContainer>(manifest.spawns);
             if (spawns?.data != null)
@@ -113,6 +132,31 @@ namespace KiHan.Logic
             }
 
             return template;
+        }
+
+        private static AnimationFrameData[] MergeAnims(List<AnimationFrameData> own, CharacterTemplate baseTemplate)
+        {
+            if (baseTemplate == null) return own.ToArray();
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (AnimationFrameData clip in own) names.Add(clip.name);
+            foreach (AnimationFrameData clip in baseTemplate.Anims)
+            {
+                if (names.Add(clip.name)) own.Add(clip);
+            }
+            return own.ToArray();
+        }
+
+        private static List<ActionInfo> MergeActions(List<ActionInfo> own, CharacterTemplate baseTemplate)
+        {
+            if (baseTemplate == null) return own;
+            var merged = new List<ActionInfo>(baseTemplate.Actions);
+            foreach (ActionInfo action in own)
+            {
+                int index = merged.FindIndex(a => a.id == action.id);
+                if (index >= 0) merged[index] = action;
+                else merged.Add(action);
+            }
+            return merged;
         }
 
         /// <summary>
@@ -316,7 +360,7 @@ namespace KiHan.Logic
         {
             foreach (CharacterObj entity in _instances)
             {
-                if (entity != null) Object.Destroy(entity.gameObject);
+                if (entity != null) UnityEngine.Object.Destroy(entity.gameObject);
             }
             _instances.Clear();
             _free.Clear();

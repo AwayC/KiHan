@@ -52,6 +52,11 @@ namespace KiHan.Config
         [Tooltip("暴击伤害倍率 (≥ 1)")]
         public string critMultiplier = "1.5";
 
+        [Header("基础包 (手动填写，可选)")]
+        [Tooltip("继承的角色包：本包没有的动画 (按资源名)、动作 (按 id)、技能 / 生成物 / Buff 配置与资源 key 从基础包补充，本包同名的覆盖基础包。" +
+                 "如外道魔像 50373 以带土 90081 为基础包，开大后切到本包的 gedo_* 动作")]
+        public CharacterManifest basePackage;
+
         [Header("3D 模型 (手动填写；序列帧角色留空)")]
         [Tooltip("3D 角色模型预制体 (根节点挂 ActorModel，原版 VPlayerActor.A3D 角色由 KiHan/资源/导入原版特效 生成到 Model/)。" +
                  "设置后不再绘制帧库精灵，帧库只提供判定盒与锚点")]
@@ -82,13 +87,14 @@ namespace KiHan.Config
         [NonSerialized] private Dictionary<string, string> _addresses;
 
         /// <summary>
-        /// 按 key 查找包内资源，没有或类型不符返回 null
+        /// 按 key 查找包内资源 (本包没有时查基础包)，没有或类型不符返回 null
         /// </summary>
         public T FindResource<T>(string key) where T : Object
         {
             if (string.IsNullOrEmpty(key)) return null;
             BuildLookup();
-            return _lookup.TryGetValue(key, out Object asset) ? asset as T : null;
+            if (_lookup.TryGetValue(key, out Object asset) && asset is T found) return found;
+            return basePackage != null && basePackage != this ? basePackage.FindResource<T>(key) : null;
         }
 
         /// <summary>
