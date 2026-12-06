@@ -6,7 +6,7 @@ local Tween = require "ui.base.Tween"
 
 local Sprite = { Win = 0, Draw = 1, Perfect = 2, Lose = 3, BgWin = 4, BgLose = 5 }
 local InTime = 0.3
-local StartScale = 3
+local StartScale = 5
 local ClickDelay = 0.8
 
 local M = class("BattleFinalResultPopup", Panel)
@@ -25,11 +25,11 @@ function M:OnOpen(args)
     self.resultBg.sprite = sprites:Get(result == "lose" and Sprite.BgLose or Sprite.BgWin)
 
     self.clickable = false
-    local tr = self.resultBg.transform
+    local tr = self.resultText.transform
     local tween = self.tween
     tween:Clear()
     Tween.SetScale(tr, StartScale)
-    tween:Add(0, InTime, function(t) Tween.SetScale(tr, Tween.Lerp(StartScale, 1, t)) end, Tween.OutBack)
+    tween:Add(0, InTime, function(t) Tween.SetScale(tr, Tween.Lerp(StartScale, 2.1, t)) end, Tween.OutBack)
     tween:Call(ClickDelay, function() self.clickable = true end)
 end
 

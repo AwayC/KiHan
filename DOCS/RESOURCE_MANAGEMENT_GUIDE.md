@@ -362,7 +362,7 @@ ObjectPoolManager.Instance.Prewarm("Effects/Hits/Spark1", 10, PoolCategory.FX);
 
 - 输出 `Build/Bundles/<target>/`：`<name>_<md5前8位>.ab` + `manifest_<resVersion>.json` + `version.json`。内容有变化时 `resVersion` 自动 +1，没有变化返回 `无变化`。该目录即热更服务器根目录。
 - **KiHan/资源/写入首包/Android**：把当前版本复制到 `Assets/StreamingAssets/bundles/` (已 gitignore)；**写入首包/编辑器验证 (Win64)**：复制到 `Build/Builtin/StandaloneWindows64/`，供编辑器 AB 模式测试。
-- Android 出包前：`XLua/Generate Code` → 构建 AB 包/Android → 写入首包/Android。
+- Build Settings 打包 (Build / Build And Run) 时 `BundleBuildHook` (`BuildPlayerWindow.RegisterBuildPlayerHandler`) 先构建该平台的 AB 包并写入 `Assets/StreamingAssets/bundles/`，再按默认流程打包 (打包开始后 Unity 不允许再构建 AB，不能放在 IPreprocessBuild 里)；脚本调用 `BuildPipeline.BuildPlayer` 不经过该入口，打包前检查到没有首包会中止并提示 (漏写首包会在启动时提示"缺少首包资源")。Android 出包前只需 `XLua/Generate Code`。
 - 不进 AB 的例外：`Assets/TextMesh Pro/Resources` (TMP 自身要求)、`Assets/StreamingAssets/LoginTen.mp4` (登录视频按 URL 播放)。
 
 ### 2. 热更新 (只更 Lua 与资源，不用 xLua `[Hotfix]`)

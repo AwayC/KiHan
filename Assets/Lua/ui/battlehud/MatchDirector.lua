@@ -16,7 +16,7 @@ local FPS = CS.KiHan.Logic.GameConfig.LOGIC_FPS
 local WipeLead = FPS * 3 // 10
 local RoundPopupAt = FPS * 4 // 10
 local StartPopupAt = BattleMatch.IntroTicks - BattleMatch.StartAnnounceTicks
-local KoResultAt = FPS * 3 // 2
+local KoResultAt = FPS // 2
 local TimeUpResultAt = FPS * 2
 
 local M = {}

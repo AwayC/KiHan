@@ -32,12 +32,16 @@ namespace KiHan.HotUpdate
             string persistentManifest = persistentRoot + "/" + BundlePaths.ManifestFile;
 
             // 1. 首包清单
+            string builtinPath = BundlePaths.BuiltinRoot + "/" + BundlePaths.ManifestFile;
             string builtinText = null;
-            yield return ReadText(BundlePaths.BuiltinRoot + "/" + BundlePaths.ManifestFile, t => builtinText = t);
+            string readError = null;
+            yield return ReadText(builtinPath, (t, e) => { builtinText = t; readError = e; });
             BundleManifest builtin = Parse<BundleManifest>(builtinText);
             if (builtin == null)
             {
-                view.ShowFatal("缺少首包资源");
+                string detail = readError ?? (string.IsNullOrEmpty(builtinText) ? "内容为空" : "解析失败");
+                Debug.LogError($"[HotUpdate] 读取首包清单失败: {builtinPath} ({detail})");
+                view.ShowFatal($"缺少首包资源\n{builtinPath}\n{detail}");
                 yield break;
             }
 
@@ -159,19 +163,66 @@ namespace KiHan.HotUpdate
             view.SetProgress((float)done / total, $"正在更新资源 {done / BytesPerMb:F1}/{total / BytesPerMb:F1} MB");
         }
 
-        private static IEnumerator ReadText(string path, Action<string> onDone)
+        /// <summary>
+        /// 读取文本：本地文件直接读；StreamingAssets 在 Android 上位于 APK 内 (jar:file://...!/assets/...)，
+        /// 先用 UnityWebRequest 读，失败时用 Android AssetManager 直接读 APK 内的 assets；回调 (内容, 失败原因)
+        /// </summary>
+        private static IEnumerator ReadText(string path, Action<string, string> onDone)
         {
-            if (path.Contains("://"))
+            if (!path.Contains("://"))
             {
-                using UnityWebRequest req = UnityWebRequest.Get(path);
+                onDone(File.Exists(path) ? File.ReadAllText(path) : null, File.Exists(path) ? null : "文件不存在");
+                yield break;
+            }
+
+            string text = null;
+            string error;
+            using (UnityWebRequest req = UnityWebRequest.Get(path))
+            {
                 yield return req.SendWebRequest();
-                onDone(req.result == UnityWebRequest.Result.Success ? req.downloadHandler.text : null);
+                if (req.result == UnityWebRequest.Result.Success) text = req.downloadHandler.text;
+                error = req.result == UnityWebRequest.Result.Success ? null : $"UnityWebRequest {req.result}: {req.error}";
             }
-            else
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (text == null)
             {
-                onDone(File.Exists(path) ? File.ReadAllText(path) : null);
+                const string marker = "!/assets/";
+                int at = path.IndexOf(marker, StringComparison.Ordinal);
+                if (at >= 0)
+                {
+                    try
+                    {
+                        text = ReadApkAsset(path.Substring(at + marker.Length));
+                        error = null;
+                    }
+                    catch (Exception e)
+                    {
+                        error += $" | AssetManager: {e.Message}";
+                    }
+                }
             }
+#endif
+            onDone(text, error);
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        /// <summary>
+        /// 通过 Android AssetManager 读取 APK assets 目录下的文本 (relativePath 相对 assets/)
+        /// </summary>
+        private static string ReadApkAsset(string relativePath)
+        {
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            using AndroidJavaObject assets = activity.Call<AndroidJavaObject>("getAssets");
+            using AndroidJavaObject stream = assets.Call<AndroidJavaObject>("open", relativePath);
+            var bytes = new List<byte>(32 * 1024);
+            int b;
+            while ((b = stream.Call<int>("read")) >= 0) bytes.Add((byte)b);
+            stream.Call("close");
+            return Encoding.UTF8.GetString(bytes.ToArray());
+        }
+#endif
 
         private static T Parse<T>(string json) where T : class
         {

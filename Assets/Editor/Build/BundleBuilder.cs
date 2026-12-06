@@ -166,26 +166,36 @@ namespace KiHan.Editor
             return $"resVersion={manifest.resVersion} bundles={bundles.Length} assets={manifest.assets.Length} changed={changed}";
         }
 
+        /// <summary>
+        /// 首包在播放器中的目录 (BundlePaths.BuiltinRoot 在播放器里即 StreamingAssets/bundles)
+        /// </summary>
+        public static string StreamingBuiltinDir => $"{ProjectRoot}/Assets/StreamingAssets/bundles";
+
         public static string InstallBuiltin(BuildTarget target)
+        {
+            switch (target)
+            {
+                case BuildTarget.Android: return InstallTo(target, StreamingBuiltinDir);
+                case BuildTarget.StandaloneWindows64: return InstallTo(target, $"{ProjectRoot}/Build/Builtin/StandaloneWindows64");
+                default: throw new NotSupportedException($"[BundleBuilder] 不支持的首包平台 {target}");
+            }
+        }
+
+        /// <summary>
+        /// 把 target 平台当前的构建结果 (全部包 + 清单存为 manifest.json) 复制到 dst (先清空)；dst 在 Assets 下时刷新资源库
+        /// </summary>
+        public static string InstallTo(BuildTarget target, string dst)
         {
             string output = OutputDir(target);
             BundleManifest manifest = ReadCurrent(output, out string manifestPath);
             if (manifest == null) throw new Exception($"[BundleBuilder] 没有 {target} 的构建结果，先执行构建");
-
-            string dst;
-            switch (target)
-            {
-                case BuildTarget.Android: dst = $"{ProjectRoot}/Assets/StreamingAssets/bundles"; break;
-                case BuildTarget.StandaloneWindows64: dst = $"{ProjectRoot}/Build/Builtin/StandaloneWindows64"; break;
-                default: throw new NotSupportedException($"[BundleBuilder] 不支持的首包平台 {target}");
-            }
 
             if (Directory.Exists(dst)) Directory.Delete(dst, true);
             Directory.CreateDirectory(dst);
             foreach (BundleInfo info in manifest.bundles) File.Copy($"{output}/{info.file}", $"{dst}/{info.file}");
             File.Copy(manifestPath, $"{dst}/{BundlePaths.ManifestFile}");
 
-            if (target == BuildTarget.Android) AssetDatabase.Refresh();
+            if (dst.StartsWith($"{ProjectRoot}/Assets/", StringComparison.Ordinal)) AssetDatabase.Refresh();
             return $"首包 {target} resVersion={manifest.resVersion} → {dst}";
         }
 

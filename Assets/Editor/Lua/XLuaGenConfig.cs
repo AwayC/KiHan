@@ -92,6 +92,16 @@ namespace KiHan.Editor
         }
 
         /// <summary>
+        /// 只在编辑器存在的成员 (生成的包装代码在打包时编译失败)：类型全名 + 成员名
+        /// </summary>
+        [BlackList]
+        public static List<List<string>> EditorOnlyMembers = new List<List<string>>
+        {
+            new List<string> { "UnityEngine.Texture", "imageContentsHash" },
+            new List<string> { "UnityEngine.UI.Graphic", "OnRebuildRequested" },
+        };
+
+        /// <summary>
         /// 签名含 ref struct (Span / ReadOnlySpan，Unity 2022 新增的重载) 的成员无法生成包装代码
         /// </summary>
         [BlackList]

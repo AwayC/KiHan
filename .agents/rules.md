@@ -162,5 +162,5 @@
 1. **禁止 `Resources.Load`**：运行时资源一律走 `AssetManager.Instance.Load<T>` / `TryLoad<T>` (静默回退查找) / `LoadAll<T>` (单个文件的子资产)。
 2. **地址规则**：相对 `Assets/AssetPackages/Res/` 的路径、不含扩展名 (如 `Config/MapRegistry`)；Lua 为 `Lua/` + 相对 `Assets/Lua/` 的路径 (`KiHan.Asset.AssetAddress`)。
 3. **Lua 面板**：面板逻辑放 `Assets/Lua/ui/`，入口 `Assets/Lua/main.lua`；Lua 新用到的 `CS.` 类型必须同步加进 `Assets/Editor/Lua/XLuaGenConfig.cs` 的 `LuaCallCSharp` (编辑器走反射，IL2CPP 真机需 `XLua/Generate Code` 生成代码)。
-4. **AB 与首包**：菜单 `KiHan/资源/构建 AB 包/Android|编辑器验证 (Win64)` 输出 `Build/Bundles/<target>/`，`KiHan/资源/写入首包/...` 写入首包；编辑器默认直接读 AssetDatabase，勾选 `KiHan/资源/编辑器使用 AB 包` 走 AB。
+4. **AB 与首包**：菜单 `KiHan/资源/构建 AB 包/Android|编辑器验证 (Win64)` 输出 `Build/Bundles/<target>/`，`KiHan/资源/写入首包/...` 写入首包；从 Build Settings 打包时 `BundleBuildHook` 先自动构建并写入首包 (StreamingAssets/bundles)，脚本打包需先手动写入 (缺首包会中止打包)；编辑器默认直接读 AssetDatabase，勾选 `KiHan/资源/编辑器使用 AB 包` 走 AB。
 5. **热更范围**：只热更 Lua 与资源 (启动时 `HotUpdater`)，不启用 xLua `[Hotfix]`；C# 改动必须整包更新。

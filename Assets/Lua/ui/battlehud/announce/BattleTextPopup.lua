@@ -6,7 +6,7 @@ local Tween = require "ui.base.Tween"
 local InTime = 0.25
 local HoldTime = 0.8
 local OutTime = 0.15
-local StartScale = 3
+local StartScale = 0
 
 local M = class("BattleTextPopup", Panel)
 

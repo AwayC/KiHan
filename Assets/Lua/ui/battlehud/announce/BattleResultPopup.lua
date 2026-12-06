@@ -4,15 +4,15 @@ local Panel = require "ui.base.Panel"
 local Tween = require "ui.base.Tween"
 
 local InTime = 0.2
-local TitleDelay = 0.15
-local TitleStep = 0.08
-local TitleTime = 0.12
-local TitleScale = 1.8
-local WinnerDelay = 0.6
+local TitleDelay = 0.1
+local TitleStep = 0.04
+local TitleTime = 0.05
+local TitleScale = 0.8
+local WinnerDelay = 0.2
 local WinnerTime = 0.2
 local OutAt = 2.1
 local OutTime = 0.15
-local StartScale = 1.6
+local StartScale = 0.3
 
 local M = class("BattleResultPopup", Panel)
 
@@ -35,19 +35,11 @@ function M:OnOpen(manifest)
         local img = titles[i]
         local itr = img.transform
         Tween.SetAlpha(img, 0)
-        tween:Add(TitleDelay + (i - 1) * TitleStep, TitleTime, function(t)
+        tween:Add(TitleDelay + (3 - i) * TitleStep, TitleTime, function(t)
             Tween.SetAlpha(img, t)
             Tween.SetScale(itr, Tween.Lerp(TitleScale, 1, t))
         end, Tween.OutQuad)
     end
-
-    local card, name = self.winnerCard.transform, self.charName
-    Tween.SetScale(card, 0)
-    Tween.SetAlpha(name, 0)
-    tween:Add(WinnerDelay, WinnerTime, function(t)
-        Tween.SetScale(card, t)
-        Tween.SetAlpha(name, t)
-    end, Tween.OutBack)
 
     tween:Add(OutAt, OutTime, function(t) Tween.SetScale(tr, 1, 1 - t) end, Tween.InQuad, function() self:Close() end)
 end
