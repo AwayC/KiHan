@@ -583,7 +583,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
 </table>
 <p><b>包内 key</b>：相对包根目录的路径、不含扩展名，多图切片追加 <code>#子图名</code>，如 <code>Effect/lxw/ball</code>、<code>UI/90001_SkillIconAtlas#90001_SkillIconAtlas_0</code>。key 在本包资源表中找不到时，按全局资源地址 (Assets/AssetPackages/Res 下，不含扩展名) 加载（用于多个角色共用的特效）。</p>
 <p>清单里的配置、动画与资源表按目录<strong>自动收集</strong>（包内文件变化时自动刷新，也可用菜单 <code>KiHan/角色/刷新全部角色包</code>），只需手填 ID、显示名与头像。插拔角色：在注册表 <code>Assets/AssetPackages/Res/Config/CharacterRegistry.asset</code> 中增删一行或切换启用；<code>KiHan/角色/校验全部角色包</code> 检查全部角色包的引用。</p>
-<p><b>3D 模型角色</b>（如外道魔像 50373）：清单的 <code>model</code> 填模型预制体（根节点挂 <code>ActorModel</code>，由 <code>KiHan/资源/导入原版特效</code> 从原版 VPlayerActor.A3D 角色生成到包内 <code>Model/</code>），<code>modelScale</code> 是画面缩放，<code>cameraZoomOut</code> 是该角色在场时相机取景的放大倍数（画面下沿不动；2D 背景板地图最多放大到背景板高度能容纳的倍数）。这类角色不画帧库精灵，<code>AnimationFrameData</code> 只提供判定盒与锚点（帧库的帧不填精灵），每个动画用 <code>ModelClip</code> 指定采样的模型片段（为空时用资源名）、<code>ModelClipStartFrame</code> 指定从片段第几帧开始，按已播放的动画帧采样。模型面朝相机：原版分左右的片段（<code>*_l</code> / <code>*_r</code>）按朝向选用，只有反方向片段时左右镜像。残影事件对模型角色不生效。</p>
+<p><b>3D 模型角色</b>（如外道魔像 50373）：清单的 <code>model</code> 填模型预制体（根节点挂 <code>ActorModel</code>，由 <code>KiHan/资源/导入原版特效</code> 从原版 VPlayerActor.A3D 角色生成到包内 <code>Model/</code>），<code>modelScale</code> 是画面缩放，<code>modelOffset</code> 是模型相对脚底的偏移（像素，x 面朝方向为正、y 向上，只影响画面；Play 模式下改清单即时生效），<code>cameraZoomOut</code> 是该角色在场时相机取景的放大倍数（画面下沿不动；2D 背景板地图最多放大到背景板高度能容纳的倍数）。这类角色不画帧库精灵，<code>AnimationFrameData</code> 只提供判定盒与锚点（帧库的帧不填精灵），每个动画用 <code>ModelClip</code> 指定采样的模型片段（为空时用资源名）、<code>ModelClipStartFrame</code> 指定从片段第几帧开始，按已播放的动画帧采样。模型面朝相机：原版分左右的片段（<code>*_l</code> / <code>*_r</code>）按朝向选用，只有反方向片段时左右镜像。残影事件对模型角色不生效。</p>
 
 <h3>通用约定</h3>
 <table>

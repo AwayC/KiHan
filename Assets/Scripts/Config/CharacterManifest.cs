@@ -60,6 +60,9 @@ namespace KiHan.Config
         [Tooltip("模型缩放 (只影响画面)")]
         public float modelScale = 1f;
 
+        [Tooltip("模型相对脚底的偏移 (像素，x 面朝方向为正，y 向上；只影响画面，不影响判定盒)。Play 模式下修改即时生效")]
+        public Vector2 modelOffset;
+
         [Tooltip("该角色在场时相机取景的放大倍数 (正交尺寸倍率，≥ 1；画面下沿不动)，体型大的角色用来装下整个模型")]
         public float cameraZoomOut = 1f;
 

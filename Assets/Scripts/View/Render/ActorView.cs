@@ -56,6 +56,11 @@ namespace KiHan.View.Render
         private ActorModel _model;
 
         /// <summary>
+        /// 模型所属角色包清单 (每帧读取 modelOffset，Play 模式下改清单即时生效)
+        /// </summary>
+        private CharacterManifest _modelManifest;
+
+        /// <summary>
         /// 本角色在场时相机取景需要的放大倍数 (角色包清单 cameraZoomOut，序列帧角色与生成物为 1)
         /// </summary>
         public float CameraZoomOut { get; private set; } = 1f;
@@ -155,6 +160,7 @@ namespace KiHan.View.Render
                 return;
             }
             _model.Init();
+            _modelManifest = manifest;
             if (character.Spawn == null) CameraZoomOut = Mathf.Max(1f, manifest.cameraZoomOut);
         }
 
@@ -475,6 +481,9 @@ namespace KiHan.View.Render
             HideExtraLayers(0);
             bool show = !hidden;
             if (_model.gameObject.activeSelf != show) _model.gameObject.SetActive(show);
+            Vector2 offset = _modelManifest.modelOffset;
+            _model.transform.localPosition = new Vector3(
+                (Character.FacingLeft ? -offset.x : offset.x) * BattleViewSpace.PixelToWorld, offset.y * BattleViewSpace.PixelToWorld, 0f);
             if (show && anim != null && anim.CurrentAnimData != null)
             {
                 AnimationFrameData data = anim.CurrentAnimData;
