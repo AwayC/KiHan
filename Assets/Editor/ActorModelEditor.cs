@@ -48,8 +48,7 @@ namespace KiHan.Editor
             var names = new string[model.clips.Length];
             for (int i = 0; i < names.Length; i++)
             {
-                ActorModel.ClipEntry e = model.clips[i];
-                names[i] = e.side == ActorModel.Side.None ? e.name : $"{e.name} ({(e.side == ActorModel.Side.Left ? "左" : "右")})";
+                names[i] = model.clips[i].name;
             }
 
             EditorGUI.BeginChangeCheck();

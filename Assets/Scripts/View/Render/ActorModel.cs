@@ -7,28 +7,16 @@ namespace KiHan.View.Render
 {
     /// <summary>
     /// 3D 角色模型 (角色包清单 model 引用的预制体根节点，原版 VPlayerActor.A3D 角色，如外道魔像 50373)：
-    /// 动作的动画名 (AnimationFrameData 资源名) 对应片段名，ActorView 每个渲染帧按当前动画帧采样 (手动驱动的 PlayableGraph，不走 Animator 状态机)。
-    ///
-    /// 模型面朝相机 (原版站桩 BOSS 的朝向)：同名片段可按出招方向分左右两份 (原版 *_l / *_r)，朝向与片段方向相反且没有对应方向的片段时左右镜像；
-    /// 不分方向的片段 (Side.None) 两个朝向共用、不镜像
+    /// 动作的动画名 (AnimationFrameData.ModelClip) 对应片段名，ActorView 每个渲染帧按当前动画帧采样 (手动驱动的 PlayableGraph，不走 Animator 状态机)。
+    /// 朝向由水平镜像 localScale.x 控制 (朝左取负，朝右取正)
     /// </summary>
     public sealed class ActorModel : MonoBehaviour
     {
-        public enum Side
-        {
-            None,
-            Right,
-            Left,
-        }
-
         [Serializable]
         public struct ClipEntry
         {
-            [Tooltip("动画名 (AnimationFrameData 资源名)")]
+            [Tooltip("动画名 (AnimationFrameData.ModelClip)")]
             public string name;
-
-            [Tooltip("片段的出招方向 (画面左右)；None 为不分方向")]
-            public Side side;
 
             public AnimationClip clip;
         }
@@ -65,15 +53,13 @@ namespace KiHan.View.Render
             }
         }
 
-        public bool HasClip(string animName) => Find(animName, Side.Right, out _) >= 0;
-
         /// <summary>
-        /// 按动画名与朝向采样到 time 秒 (超出片段长度时停在末帧)；没有该动画时保持上一个姿势
+        /// 按动画名与朝向采样到 time 秒 (超出片段长度时停在末帧；朝左水平镜像)；没有该动画时保持上一个姿势
         /// </summary>
         public void Sample(string animName, bool facingLeft, float time)
         {
             if (!_graph.IsValid()) return;
-            int index = Find(animName, facingLeft ? Side.Left : Side.Right, out bool mirror);
+            int index = Find(animName);
             if (index < 0 || !_playables[index].IsValid()) return;
 
             if (index != _current)
@@ -83,7 +69,7 @@ namespace KiHan.View.Render
             }
 
             Vector3 scale = transform.localScale;
-            float x = mirror ? -_baseScaleX : _baseScaleX;
+            float x = facingLeft ? -_baseScaleX : _baseScaleX;
             if (scale.x != x)
             {
                 scale.x = x;
@@ -95,23 +81,13 @@ namespace KiHan.View.Render
             _graph.Evaluate();
         }
 
-        /// <summary>
-        /// 查找片段：同方向 → 不分方向 → 反方向 (镜像)
-        /// </summary>
-        private int Find(string animName, Side facing, out bool mirror)
+        private int Find(string animName)
         {
-            mirror = false;
-            int neutral = -1, opposite = -1;
             for (int i = 0; i < clips.Length; i++)
             {
-                if (!string.Equals(clips[i].name, animName, StringComparison.OrdinalIgnoreCase)) continue;
-                if (clips[i].side == facing) return i;
-                if (clips[i].side == Side.None) neutral = i;
-                else opposite = i;
+                if (string.Equals(clips[i].name, animName, StringComparison.OrdinalIgnoreCase)) return i;
             }
-            if (neutral >= 0) return neutral;
-            mirror = opposite >= 0;
-            return opposite;
+            return -1;
         }
 
         private void OnDestroy()

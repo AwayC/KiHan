@@ -714,11 +714,7 @@ namespace KiHan.Editor
                 var data = JsonUtility.FromJson<ClipJson>(File.ReadAllText(path));
                 AnimationClip clip = SaveClip(data, $"{animDir}/{SafeName(data.name)}.anim", materials);
                 string name = data.name.StartsWith(prefix, StringComparison.Ordinal) ? data.name.Substring(prefix.Length) : data.name;
-                ActorModel.Side side = ActorModel.Side.None;
-                if (name.EndsWith("_l", StringComparison.Ordinal)) side = ActorModel.Side.Left;
-                else if (name.EndsWith("_r", StringComparison.Ordinal)) side = ActorModel.Side.Right;
-                if (side != ActorModel.Side.None) name = name.Substring(0, name.Length - 2);
-                entries.Add(new ActorModel.ClipEntry { name = name, side = side, clip = clip });
+                entries.Add(new ActorModel.ClipEntry { name = name, clip = clip });
             }
 
             // 重新导入时保留手动加进片段表的项 (如从特效烘焙来的 aoyi)，以及已关闭的节点 (如 50373 的地面黑影 dimianFX)
@@ -728,7 +724,7 @@ namespace KiHan.Editor
             {
                 foreach (ActorModel.ClipEntry e in old.clips)
                 {
-                    if (e.clip != null && !entries.Exists(n => n.name == e.name && n.side == e.side)) entries.Add(e);
+                    if (e.clip != null && !entries.Exists(n => n.name == e.name)) entries.Add(e);
                 }
                 foreach (Transform t in previous.GetComponentsInChildren<Transform>(true))
                 {
