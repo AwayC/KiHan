@@ -78,7 +78,8 @@ namespace KiHan.Logic
         /// </summary>
         public static CharacterTemplate BuildTemplate(CharacterManifest manifest)
         {
-            CharacterTemplate baseTemplate = manifest.basePackage != null && manifest.basePackage != manifest ? BuildTemplate(manifest.basePackage) : null;
+            CharacterManifest basePackage = manifest.ResolvedBasePackage;
+            CharacterTemplate baseTemplate = basePackage != null ? BuildTemplate(basePackage) : null;
             var template = new CharacterTemplate
             {
                 Id = manifest.id,

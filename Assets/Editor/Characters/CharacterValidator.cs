@@ -4,6 +4,7 @@ using KiHan.Asset;
 using KiHan.Config;
 using KiHan.Logic;
 using KiHan.View.Audio;
+using KiHan.View.Render;
 using UnityEngine;
 using UnityEngine.Playables;
 
@@ -31,6 +32,7 @@ namespace KiHan.Editor
                 return problems;
             }
             if (manifest.animations.Exists(a => a == null)) problems.Add("动画列表中有丢失的资源 (请刷新角色包)");
+            if (manifest.BaseChainHasCycle()) problems.Add($"基础包 basePackage 循环引用 ({CharacterPackages.PackageRoot(manifest.basePackage)})，不会继承");
 
             foreach (CharacterManifest other in CharacterPackages.FindManifests())
             {
@@ -60,6 +62,7 @@ namespace KiHan.Editor
             foreach (ActionInfo a in template.Actions) actionIds.Add(a.id);
             var animKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (AnimationFrameData clip in template.Anims) animKeys.Add(clip.name);
+            ValidateModelClips(template, problems);
 
             if (!actionIds.Contains(CharacterFactory.DefaultActionId)) problems.Add($"缺少默认动作 {CharacterFactory.DefaultActionId}");
             List<string> missingHurt = HurtActionIds.FindMissing(template.Actions);
@@ -243,6 +246,26 @@ namespace KiHan.Editor
                 RequireAction(spawn.despawnActionId, $"生成物 {spawn.id} 的消失动作");
             }
             return problems;
+        }
+
+        /// <summary>
+        /// 3D 模型片段：填了 ModelClip 的动画要求角色包配置了模型 (根节点挂 ActorModel)，且片段表里有同名片段
+        /// </summary>
+        private static void ValidateModelClips(CharacterTemplate template, List<string> problems)
+        {
+            CharacterManifest manifest = template.Manifest;
+            ActorModel model = manifest != null && manifest.model != null ? manifest.model.GetComponent<ActorModel>() : null;
+            foreach (AnimationFrameData clip in template.Anims)
+            {
+                if (string.IsNullOrEmpty(clip.ModelClip)) continue;
+                if (model == null)
+                {
+                    problems.Add($"动画 {clip.name} 填了模型片段 {clip.ModelClip}，但角色包没有配置模型 (model 根节点需挂 ActorModel)");
+                    continue;
+                }
+                if (Array.FindIndex(model.clips, e => e.clip != null && string.Equals(e.name, clip.ModelClip, StringComparison.OrdinalIgnoreCase)) < 0)
+                    problems.Add($"动画 {clip.name} 的模型片段 {clip.ModelClip} 不在模型 {model.name} 的片段表中");
+            }
         }
 
         /// <summary>

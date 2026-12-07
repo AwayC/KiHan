@@ -87,6 +87,26 @@ namespace KiHan.Config
         [NonSerialized] private Dictionary<string, string> _addresses;
 
         /// <summary>
+        /// 生效的基础包：基础包链上有循环引用 (含引用自己) 时为 null，不继承 (校验器报错)
+        /// </summary>
+        public CharacterManifest ResolvedBasePackage => basePackage != null && !BaseChainHasCycle() ? basePackage : null;
+
+        /// <summary>
+        /// 基础包链是否成环 (快慢指针，不分配)
+        /// </summary>
+        public bool BaseChainHasCycle()
+        {
+            CharacterManifest slow = this, fast = this;
+            while (fast != null && fast.basePackage != null)
+            {
+                slow = slow.basePackage;
+                fast = fast.basePackage.basePackage;
+                if (slow == fast) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// 按 key 查找包内资源 (本包没有时查基础包)，没有或类型不符返回 null
         /// </summary>
         public T FindResource<T>(string key) where T : Object
@@ -94,7 +114,8 @@ namespace KiHan.Config
             if (string.IsNullOrEmpty(key)) return null;
             BuildLookup();
             if (_lookup.TryGetValue(key, out Object asset) && asset is T found) return found;
-            return basePackage != null && basePackage != this ? basePackage.FindResource<T>(key) : null;
+            CharacterManifest basePkg = ResolvedBasePackage;
+            return basePkg != null ? basePkg.FindResource<T>(key) : null;
         }
 
         /// <summary>
