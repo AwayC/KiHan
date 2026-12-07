@@ -33,8 +33,48 @@ namespace KiHan.Editor
         [SerializeField] private Vector2 _inspectorScroll;
 
         private SerializedObject _so;
-        private readonly Dictionary<string, AnimationFrameData> _anims = new Dictionary<string, AnimationFrameData>();
+
+        /// <summary>
+        /// 动作合并后的可用动画：本包优先，其次按基础包链 (basePackage) 由近到远补充；按名称忽略大小写 (与 CharacterFactory.MergeAnims 一致)
+        /// </summary>
+        private readonly Dictionary<string, AnimationFrameData> _anims = new Dictionary<string, AnimationFrameData>(StringComparer.OrdinalIgnoreCase);
         private string[] _animNames = Array.Empty<string>();
+
+        /// <summary>
+        /// 当前角色包的清单 (_characterDir 下的 Character.asset)
+        /// </summary>
+        private CharacterManifest _manifest;
+
+        /// <summary>
+        /// 基础包链中的动作 (同 id 取最近的基础包)；本包定义了同 id 的动作时不算继承 (见 IsInherited)
+        /// </summary>
+        private readonly List<InheritedAction> _inherited = new List<InheritedAction>();
+
+        /// <summary>
+        /// 选中的继承动作 (_inherited 下标)；与 _selected 互斥
+        /// </summary>
+        private int _inheritedSelected = -1;
+
+        private struct InheritedAction
+        {
+            public ActionData Action;
+
+            /// <summary>
+            /// 该动作在基础包 actions.json 中的原文
+            /// </summary>
+            public string Source;
+
+            /// <summary>
+            /// 基础包目录名
+            /// </summary>
+            public string Package;
+        }
+
+        partial void OnEnableScenePreview();
+
+        partial void OnDisableScenePreview();
+
+        partial void OnCharacterLoadedScenePreview();
 
         [MenuItem("KiHan/动作编辑器")]
         public static void Open()
@@ -56,7 +96,8 @@ namespace KiHan.Editor
             if (_state != null && !string.IsNullOrEmpty(_state.jsonPath))
             {
                 // 域重载后 (_state 为 DontSave 对象，跨重载保留) 只需重建缓存
-                LoadAnimations();
+                LoadPackageCaches();
+                OnCharacterLoadedScenePreview();
             }
             else if (string.IsNullOrEmpty(_characterDir))
             {
@@ -67,10 +108,12 @@ namespace KiHan.Editor
             {
                 LoadCharacter(_characterDir);
             }
+            OnEnableScenePreview();
         }
 
         private void OnDisable()
         {
+            OnDisableScenePreview();
             Undo.undoRedoPerformed -= OnUndoRedo;
             EditorApplication.update -= OnEditorUpdate;
         }
@@ -147,16 +190,21 @@ namespace KiHan.Editor
             _state.rootSource = string.Empty;
             _so = null;
             _selected = -1;
+            _inheritedSelected = -1;
             _selection = default;
             _frame = 0;
             _dirty = false;
             hasUnsavedChanges = false;
             _validation = null;
 
-            LoadAnimations();
+            LoadPackageCaches();
 
             string path = ActionsPath(dir);
-            if (!File.Exists(path)) return;
+            if (!File.Exists(path))
+            {
+                OnCharacterLoadedScenePreview();
+                return;
+            }
 
             string text = File.ReadAllText(path).Replace("\r\n", "\n");
             JNode root;
@@ -169,6 +217,7 @@ namespace KiHan.Editor
             catch (Exception e)
             {
                 EditorUtility.DisplayDialog("动作编辑器", $"{path} 解析失败：\n{e.Message}", "确定");
+                OnCharacterLoadedScenePreview();
                 return;
             }
 
@@ -185,7 +234,94 @@ namespace KiHan.Editor
                 });
             }
             _selected = _state.entries.Count > 0 ? 0 : -1;
+            OnCharacterLoadedScenePreview();
         }
+
+        /// <summary>
+        /// 清单、基础包继承动作与动画缓存 (不随域重载保留，需重建)
+        /// </summary>
+        private void LoadPackageCaches()
+        {
+            _manifest = null;
+            if (!string.IsNullOrEmpty(_characterDir))
+            {
+                string manifestPath = CharacterPackages.FindManifestPath($"{_characterDir}/x");
+                _manifest = manifestPath != null ? AssetDatabase.LoadAssetAtPath<CharacterManifest>(manifestPath) : null;
+            }
+            LoadInherited();
+            LoadAnimations();
+        }
+
+        /// <summary>
+        /// 基础包链 (由近到远，ResolvedBasePackage 已排除成环)
+        /// </summary>
+        private List<CharacterManifest> BaseChain()
+        {
+            var chain = new List<CharacterManifest>();
+            for (CharacterManifest m = _manifest != null ? _manifest.ResolvedBasePackage : null; m != null && !chain.Contains(m); m = m.ResolvedBasePackage)
+            {
+                chain.Add(m);
+            }
+            return chain;
+        }
+
+        private void LoadInherited()
+        {
+            _inherited.Clear();
+            var seen = new HashSet<string>();
+            foreach (CharacterManifest pkg in BaseChain())
+            {
+                string dir = CharacterPackages.PackageRoot(pkg);
+                string path = ActionsPath(dir);
+                if (!File.Exists(path)) continue;
+
+                string text = File.ReadAllText(path).Replace("\r\n", "\n");
+                JNode data;
+                ActionDataContainer container;
+                try
+                {
+                    data = ActionJson.Parse(text).Get("data");
+                    container = JsonUtility.FromJson<ActionDataContainer>(text);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[动作编辑器] 基础包 {path} 解析失败：{e.Message}");
+                    continue;
+                }
+
+                ActionData[] actions = container?.data ?? Array.Empty<ActionData>();
+                for (int i = 0; i < actions.Length; i++)
+                {
+                    if (actions[i] == null || string.IsNullOrEmpty(actions[i].id) || !seen.Add(actions[i].id)) continue;
+                    _inherited.Add(new InheritedAction
+                    {
+                        Action = actions[i],
+                        Source = data != null && i < data.Items.Count ? data.Items[i].Raw : null,
+                        Package = Path.GetFileName(dir)
+                    });
+                }
+            }
+        }
+
+        /// <summary>
+        /// 基础包中定义、本包未覆盖的动作下标；没有返回 -1
+        /// </summary>
+        private int FindInherited(string id)
+        {
+            if (string.IsNullOrEmpty(id) || FindAction(id) >= 0) return -1;
+            for (int i = 0; i < _inherited.Count; i++)
+            {
+                if (_inherited[i].Action.id == id) return i;
+            }
+            return -1;
+        }
+
+        private bool IsInherited(int index) => index >= 0 && index < _inherited.Count && FindAction(_inherited[index].Action.id) < 0;
+
+        /// <summary>
+        /// 本包或基础包链中存在该动作
+        /// </summary>
+        private bool ActionExists(string id) => FindAction(id) >= 0 || FindInherited(id) >= 0;
 
         private void LoadAnimations()
         {
@@ -196,14 +332,27 @@ namespace KiHan.Editor
                 return;
             }
 
-            foreach (string guid in AssetDatabase.FindAssets("t:AnimationFrameData", new[] { _characterDir }))
+            AddAnimations(_characterDir);
+            foreach (CharacterManifest pkg in BaseChain())
             {
-                var anim = AssetDatabase.LoadAssetAtPath<AnimationFrameData>(AssetDatabase.GUIDToAssetPath(guid));
-                if (anim != null && !_anims.ContainsKey(anim.name)) _anims.Add(anim.name, anim);
+                string dir = CharacterPackages.PackageRoot(pkg);
+                if (AssetDatabase.IsValidFolder(dir)) AddAnimations(dir);
             }
             _animNames = new string[_anims.Count];
             _anims.Keys.CopyTo(_animNames, 0);
             Array.Sort(_animNames, StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 先加入的同名动画优先 (本包覆盖基础包)
+        /// </summary>
+        private void AddAnimations(string dir)
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:AnimationFrameData", new[] { dir }))
+            {
+                var anim = AssetDatabase.LoadAssetAtPath<AnimationFrameData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (anim != null && !_anims.ContainsKey(anim.name)) _anims.Add(anim.name, anim);
+            }
         }
 
         private void CreateActionsFile()
@@ -222,9 +371,7 @@ namespace KiHan.Editor
             sb.Append("    }\n  ]\n}\n");
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
             AssetDatabase.ImportAsset(path);
-            string manifestPath = CharacterPackages.FindManifestPath($"{_characterDir}/x");
-            var manifest = manifestPath != null ? AssetDatabase.LoadAssetAtPath<CharacterManifest>(manifestPath) : null;
-            if (manifest != null) CharacterPackages.Refresh(manifest);
+            if (_manifest != null) CharacterPackages.Refresh(_manifest);
             LoadCharacter(_characterDir);
         }
 
@@ -428,6 +575,7 @@ namespace KiHan.Editor
                     // 透明按钮：与内置控件一样只响应滚动视图可见区域内的点击
                     if (GUI.Button(row, GUIContent.none, GUIStyle.none)) SelectAction(i);
                 }
+                DrawInheritedList(idStyle);
                 EditorGUILayout.EndScrollView();
 
                 using (new EditorGUILayout.HorizontalScope())
@@ -451,8 +599,75 @@ namespace KiHan.Editor
 
         private static bool Contains(string s, string part) => !string.IsNullOrEmpty(s) && s.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
 
+        /// <summary>
+        /// 列表底部：基础包链中本包未覆盖的动作 (灰色，只读)
+        /// </summary>
+        private void DrawInheritedList(GUIStyle idStyle)
+        {
+            string package = null;
+            for (int i = 0; i < _inherited.Count; i++)
+            {
+                if (!IsInherited(i)) continue;
+                InheritedAction inherited = _inherited[i];
+                ActionData a = inherited.Action;
+                if (!MatchesSearch(a)) continue;
+
+                if (inherited.Package != package)
+                {
+                    package = inherited.Package;
+                    EditorGUILayout.Space(4);
+                    GUILayout.Label($"继承自 {package}", EditorStyles.miniBoldLabel);
+                }
+
+                Rect row = GUILayoutUtility.GetRect(ListWidth - 16, 20, GUILayout.ExpandWidth(true));
+                if (i == _inheritedSelected) EditorGUI.DrawRect(row, new Color(0.5f, 0.5f, 0.5f, 0.35f));
+                else if (row.Contains(Event.current.mousePosition)) EditorGUI.DrawRect(row, new Color(1f, 1f, 1f, 0.06f));
+
+                bool missingAnim = !string.IsNullOrEmpty(a.animKey) && !_anims.ContainsKey(a.animKey);
+                string warn = missingAnim ? "  <color=#ff6060>缺动画</color>" : string.Empty;
+                GUI.Label(new Rect(row.x + 4, row.y + 2, row.width - 4, row.height), $"<color=#808080>{a.id}</color>{warn}", idStyle);
+
+                if (GUI.Button(row, GUIContent.none, GUIStyle.none)) SelectInherited(i);
+            }
+        }
+
+        private void SelectInherited(int index)
+        {
+            _inheritedSelected = index;
+            _selected = -1;
+            _selection = default;
+            _frame = 0;
+            _playing = false;
+            GUI.FocusControl(null);
+        }
+
+        /// <summary>
+        /// 选中继承动作时的中栏：只读信息与覆盖按钮
+        /// </summary>
+        private void DrawInheritedCenter(InheritedAction inherited)
+        {
+            ActionData a = inherited.Action;
+            GUILayout.Label(a.id, EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("继承自", inherited.Package);
+            EditorGUILayout.LabelField("animKey", a.animKey);
+            if (!string.IsNullOrEmpty(a.catalog)) EditorGUILayout.LabelField("catalog", a.catalog);
+            EditorGUILayout.HelpBox("基础包中的动作不能在此直接编辑；覆盖到本包后可编辑，本包同 id 动作优先。", MessageType.Info);
+            if (GUILayout.Button("覆盖到本包", GUILayout.Height(26), GUILayout.Width(160))) OverrideInherited(inherited);
+        }
+
+        private void OverrideInherited(InheritedAction inherited)
+        {
+            Undo.RecordObject(_state, "覆盖继承动作");
+            // 经 JsonUtility 深拷贝；保留基础包原文写法
+            ActionData action = JsonUtility.FromJson<ActionData>(JsonUtility.ToJson(inherited.Action));
+            _state.entries.Add(new ActionEditorState.Entry { action = action, source = inherited.Source });
+            MarkDirty();
+            SelectAction(_state.entries.Count - 1);
+        }
+
         private void SelectAction(int index)
         {
+            _inheritedSelected = -1;
             if (index == _selected) return;
             _selected = index;
             _selection = default;
@@ -535,7 +750,8 @@ namespace KiHan.Editor
             ActionData a = Current;
             if (a == null)
             {
-                EditorGUILayout.HelpBox("左侧选择一个动作。", MessageType.Info);
+                if (IsInherited(_inheritedSelected)) DrawInheritedCenter(_inherited[_inheritedSelected]);
+                else EditorGUILayout.HelpBox("左侧选择一个动作。", MessageType.Info);
                 GUILayout.FlexibleSpace();
                 DrawValidation();
                 return;
@@ -613,8 +829,13 @@ namespace KiHan.Editor
                 }
 
                 int index = FindAction(r.Value);
-                GUI.color = index >= 0 ? Color.white : new Color(1f, 0.5f, 0.5f);
-                if (GUILayout.Button(content, style, GUILayout.Width(w)) && index >= 0) SelectAction(index);
+                int inherited = index < 0 ? FindInherited(r.Value) : -1;
+                GUI.color = index >= 0 ? Color.white : inherited >= 0 ? new Color(0.75f, 0.75f, 0.75f) : new Color(1f, 0.5f, 0.5f);
+                if (GUILayout.Button(content, style, GUILayout.Width(w)))
+                {
+                    if (index >= 0) SelectAction(index);
+                    else if (inherited >= 0) SelectInherited(inherited);
+                }
                 GUI.color = Color.white;
                 used += w + style.margin.horizontal;
             }
@@ -696,6 +917,7 @@ namespace KiHan.Editor
             { "events", "events 事件" },
             { "breakHurt", "breakHurt 受击中可用" },
             { "airHitStep", "airHitStep 空中受击起播步" },
+            { "hidden", "hidden 隐藏区间" },
         };
 
         private void DrawInspector()
@@ -752,9 +974,13 @@ namespace KiHan.Editor
 
         private string[] ActionIds()
         {
-            var ids = new string[_state.entries.Count];
-            for (int i = 0; i < ids.Length; i++) ids[i] = _state.entries[i].action.id;
-            return ids;
+            var ids = new List<string>(_state.entries.Count + _inherited.Count);
+            foreach (ActionEditorState.Entry entry in _state.entries) ids.Add(entry.action.id);
+            for (int i = 0; i < _inherited.Count; i++)
+            {
+                if (IsInherited(i)) ids.Add(_inherited[i].Action.id);
+            }
+            return ids.ToArray();
         }
 
         /// <summary>

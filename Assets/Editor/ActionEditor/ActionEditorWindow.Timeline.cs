@@ -38,6 +38,7 @@ namespace KiHan.Editor
             BeCancelled,
             InputAccept,
             RootMotion,
+            Hidden,
             Event,
             CancelTag,
         }
@@ -86,7 +87,8 @@ namespace KiHan.Editor
             new TrackInfo { Kind = TrackKind.BeCancelled, Name = "可被取消", Field = "beCancelledTag", Color = new Color(0.35f, 0.8f, 0.4f), Tip = "beCancelledTag：区间内可被带有这些 cancelTag 的动作打断" },
             new TrackInfo { Kind = TrackKind.InputAccept, Name = "移动输入", Field = "inputAcceptance", Color = new Color(0.3f, 0.75f, 0.75f), Tip = "inputAcceptance：区间内接受摇杆移动的速率与转向" },
             new TrackInfo { Kind = TrackKind.RootMotion, Name = "位移", Field = "rootMotion", Color = new Color(0.65f, 0.45f, 0.95f), Tip = "rootMotion：区间内的水平位移 / 起始帧设置的速度" },
-            new TrackInfo { Kind = TrackKind.Event, Name = "事件", Field = "events", Color = new Color(0.95f, 0.85f, 0.3f), Point = true, Tip = "events：在该帧触发特效 / 生成物 / 镜头 / 音效 / 演出" },
+            new TrackInfo { Kind = TrackKind.Hidden, Name = "隐藏", Field = "hidden", Color = new Color(0.6f, 0.5f, 0.7f), Tip = "hidden：区间内隐藏本体 (精灵 / 模型 / 额外图层 / 阴影)" },
+            new TrackInfo { Kind = TrackKind.Event, Name = "事件", Field = "events", Color = new Color(0.95f, 0.85f, 0.3f), Point = true, Tip = "events：在该帧触发特效 / 生成物 / 镜头 / 音效 / 演出 / 停止特效 / 残影" },
             new TrackInfo { Kind = TrackKind.CancelTag, Name = "切入帧", Field = "cancelTag", Color = new Color(0.7f, 0.7f, 0.7f), Point = true, Tip = "cancelTag.startFormFrame：以该标签切入本动作时从这一帧开始播放" },
         };
 
@@ -235,10 +237,13 @@ namespace KiHan.Editor
         private void DrawFrame(ActionData a, SpriteFrameData frame, Vector2 origin)
         {
             float zoom = _previewZoom;
-            DrawSprite(frame.Sprite, origin, frame.Offset, zoom, Color.white);
-            if (frame.ExtraLayers != null)
+            if (!InRanges(a.hidden, _frame))
             {
-                foreach (EffectLayerInfo layer in frame.ExtraLayers) DrawSprite(layer.Sprite, origin, frame.Offset + layer.Offset, zoom, layer.TintColor);
+                DrawSprite(frame.Sprite, origin, frame.Offset, zoom, Color.white);
+                if (frame.ExtraLayers != null)
+                {
+                    foreach (EffectLayerInfo layer in frame.ExtraLayers) DrawSprite(layer.Sprite, origin, frame.Offset + layer.Offset, zoom, layer.TintColor);
+                }
             }
 
             if (!_showBoxes) return;
@@ -394,6 +399,7 @@ namespace KiHan.Editor
                     if (f >= p.frameRange.x && f <= p.frameRange.y) sb.Append($"\n位移  {RootMotionLabel(p)}");
                 }
             }
+            if (InRanges(a.hidden, f)) sb.Append("\n隐藏  本体");
             if (a.events != null)
             {
                 foreach (ActionEventData ev in a.events)
@@ -423,6 +429,7 @@ namespace KiHan.Editor
                 _showBoxes = GUILayout.Toggle(_showBoxes, "判定盒", "Button", GUILayout.Width(52));
                 if (GUILayout.Button("复位视图", GUILayout.Width(64))) { _previewZoom = 1.2f; _previewPan = Vector2.zero; }
 
+                DrawScenePreviewTransport(a);
                 GUILayout.FlexibleSpace();
                 GUILayout.Label("帧宽", GUILayout.Width(28));
                 _frameWidth = GUILayout.HorizontalSlider(_frameWidth, 8f, 40f, GUILayout.Width(90));
@@ -452,13 +459,19 @@ namespace KiHan.Editor
         private static string EventLabel(ActionEventData ev)
         {
             string type = string.IsNullOrEmpty(ev.type) ? "Effect" : ev.type;
+            ActionEventType kind = ActionData.ParseEnum(ev.type, ActionEventType.Effect);
+            if (kind == ActionEventType.StopEffect) return $"Stop:{ev.instance}";
+            if (kind == ActionEventType.DetachEffect) return $"Detach:{ev.instance}";
             string target = !string.IsNullOrEmpty(ev.spawnId) ? ev.spawnId : ev.asset;
             if (!string.IsNullOrEmpty(target))
             {
                 int slash = target.LastIndexOf('/');
                 if (slash >= 0) target = target.Substring(slash + 1);
             }
-            return string.IsNullOrEmpty(target) ? type : $"{type}:{target}";
+            if (kind == ActionEventType.Camera) type = "Camera";
+            string label = string.IsNullOrEmpty(target) ? type : $"{type}:{target}";
+            if (kind == ActionEventType.Effect && !string.IsNullOrEmpty(ev.instance)) label += $"#{ev.instance}";
+            return label;
         }
 
         private static void CollectItems(ActionData a, TrackKind kind, List<TimelineItem> items)
@@ -518,6 +531,13 @@ namespace KiHan.Editor
                         items.Add(new TimelineItem { Kind = kind, Index = i, X = a.rootMotion[i].frameRange.x, Y = a.rootMotion[i].frameRange.y, Label = RootMotionLabel(a.rootMotion[i]) });
                     }
                     return;
+                case TrackKind.Hidden:
+                    if (a.hidden == null) return;
+                    for (int i = 0; i < a.hidden.Length; i++)
+                    {
+                        items.Add(new TimelineItem { Kind = kind, Index = i, X = a.hidden[i].x, Y = a.hidden[i].y, Label = "隐藏" });
+                    }
+                    return;
                 case TrackKind.Event:
                     if (a.events == null) return;
                     for (int i = 0; i < a.events.Length; i++)
@@ -545,6 +565,7 @@ namespace KiHan.Editor
                 case TrackKind.BeCancelled: a.beCancelledTag[item.Index].frameRange = new FrameRange { x = x, y = y }; break;
                 case TrackKind.InputAccept: a.inputAcceptance[item.Index].range = new FrameRange { x = x, y = y }; break;
                 case TrackKind.RootMotion: a.rootMotion[item.Index].frameRange = new FrameRange { x = x, y = y }; break;
+                case TrackKind.Hidden: a.hidden[item.Index] = new FrameRange { x = x, y = y }; break;
                 case TrackKind.Event: a.events[item.Index].frame = x; break;
                 case TrackKind.CancelTag: a.cancelTag[item.Index].startFormFrame = x; break;
             }
@@ -676,6 +697,12 @@ namespace KiHan.Editor
             {
                 EditorGUI.DrawRect(new Rect(0, tops[t] - 1, content.width, 1), new Color(0f, 0f, 0f, 0.35f));
                 foreach (TimelineItem item in rows[t]) DrawItem(item, Tracks[t], tops[t], total);
+            }
+
+            // 事件轨道区域：供拖入预制体等外部拖放 (与条目同一内容坐标系)
+            for (int t = 0; t < Tracks.Length; t++)
+            {
+                if (Tracks[t].Kind == TrackKind.Event) HandleEventTrackDragAndDrop(new Rect(0, tops[t], content.width, lanes[t] * LaneHeight + 4), total);
             }
 
             // 动画结束线与播放头
@@ -1046,6 +1073,10 @@ namespace KiHan.Editor
                     a.rootMotion = Append(a.rootMotion, new RootMotionSegmentData { frameRange = range, moveX = "0" });
                     index = a.rootMotion.Length - 1;
                     break;
+                case TrackKind.Hidden:
+                    a.hidden = Append(a.hidden, range);
+                    index = a.hidden.Length - 1;
+                    break;
                 case TrackKind.Event:
                     a.events = Append(a.events, new ActionEventData { frame = frame, type = ActionEventType.Effect.ToString() });
                     index = a.events.Length - 1;
@@ -1082,6 +1113,7 @@ namespace KiHan.Editor
                 case TrackKind.BeCancelled: a.beCancelledTag = RemoveAt(a.beCancelledTag, i); break;
                 case TrackKind.InputAccept: a.inputAcceptance = RemoveAt(a.inputAcceptance, i); break;
                 case TrackKind.RootMotion: a.rootMotion = RemoveAt(a.rootMotion, i); break;
+                case TrackKind.Hidden: a.hidden = RemoveAt(a.hidden, i); break;
                 case TrackKind.Event: a.events = RemoveAt(a.events, i); break;
                 case TrackKind.CancelTag: a.cancelTag = RemoveAt(a.cancelTag, i); break;
             }
@@ -1120,7 +1152,11 @@ namespace KiHan.Editor
             EditorGUILayout.PropertyField(element, new GUIContent($"{track.Field}[{_selection.Index}]"), true);
 
             if (_selection.Kind == TrackKind.AttackPhase) DrawLinkedAttack(a, basePath);
-            if (_selection.Kind == TrackKind.Event) DrawEventTypeButtons(element);
+            if (_selection.Kind == TrackKind.Event)
+            {
+                DrawEventTypeButtons(element);
+                DrawScenePreviewInspector(a);
+            }
         }
 
         /// <summary>
@@ -1152,19 +1188,37 @@ namespace KiHan.Editor
             }
         }
 
+        /// <summary>
+        /// 配置中可用的事件类型 (Buff / BuffRemoved 由运行时内部产生，不在此列)
+        /// </summary>
+        private static readonly string[][] EventTypeRows =
+        {
+            new[] { "Effect", "Spawn", "Camera", "Sound" },
+            new[] { "Cinematic", "StopEffect", "DetachEffect", "Afterimage" },
+        };
+
         private static void DrawEventTypeButtons(SerializedProperty element)
         {
             SerializedProperty type = element.FindPropertyRelative("type");
-            using (new EditorGUILayout.HorizontalScope())
+            for (int row = 0; row < EventTypeRows.Length; row++)
             {
-                GUILayout.Label("类型", GUILayout.Width(40));
-                foreach (string name in new[] { "Effect", "Spawn", "Camera", "Sound", "Cinematic" })
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    bool on = string.Equals(type.stringValue, name, StringComparison.OrdinalIgnoreCase) || (name == "Effect" && string.IsNullOrEmpty(type.stringValue));
-                    if (GUILayout.Toggle(on, name, EditorStyles.miniButton) && !on) type.stringValue = name;
+                    GUILayout.Label(row == 0 ? "类型" : string.Empty, GUILayout.Width(40));
+                    foreach (string name in EventTypeRows[row])
+                    {
+                        bool on = string.Equals(type.stringValue, name, StringComparison.OrdinalIgnoreCase) || (name == "Effect" && string.IsNullOrEmpty(type.stringValue));
+                        if (GUILayout.Toggle(on, name, EditorStyles.miniButton) && !on) type.stringValue = name;
+                    }
                 }
             }
         }
+
+        partial void DrawScenePreviewTransport(ActionData a);
+
+        partial void DrawScenePreviewInspector(ActionData a);
+
+        partial void HandleEventTrackDragAndDrop(Rect eventTrackRect, int total);
 
         #endregion
     }

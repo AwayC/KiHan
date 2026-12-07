@@ -34,6 +34,22 @@ namespace KiHan.Editor
                 ids[id] = ids.TryGetValue(id, out int n) ? n + 1 : 1;
             }
 
+            // StopEffect / DetachEffect 可引用的特效实例名 (本包 + 继承动作)
+            var instances = new HashSet<string>();
+            void CollectInstances(ActionData action)
+            {
+                if (action.events == null) return;
+                foreach (ActionEventData e in action.events)
+                {
+                    if (!string.IsNullOrEmpty(e.instance) && ActionData.ParseEnum(e.type, ActionEventType.Effect) == ActionEventType.Effect) instances.Add(e.instance);
+                }
+            }
+            foreach (ActionEditorState.Entry entry in _state.entries) CollectInstances(entry.action);
+            for (int i = 0; i < _inherited.Count; i++)
+            {
+                if (IsInherited(i)) CollectInstances(_inherited[i].Action);
+            }
+
             for (int i = 0; i < _state.entries.Count; i++)
             {
                 ActionData a = _state.entries[i].action;
@@ -44,13 +60,13 @@ namespace KiHan.Editor
                 else if (ids[a.id] > 1) Err("id 重复");
 
                 if (string.IsNullOrEmpty(a.animKey)) Err("animKey 为空");
-                else if (!_anims.ContainsKey(a.animKey)) Err($"动画 {a.animKey} 不在角色目录中");
+                else if (!_anims.ContainsKey(a.animKey)) Err($"动画 {a.animKey} 不在角色目录及基础包中");
 
                 var refs = new List<KeyValuePair<string, string>>();
                 CollectOutgoing(a, refs);
                 foreach (KeyValuePair<string, string> r in refs)
                 {
-                    if (FindAction(r.Value) >= 0) continue;
+                    if (ActionExists(r.Value)) continue;
                     // 对手受击动作属于被打的一方，可能是其他角色的动作
                     if (r.Key.StartsWith("对手", StringComparison.Ordinal)) Warn($"{r.Key} 指向本角色不存在的动作 {r.Value}");
                     else Err($"{r.Key} 指向不存在的动作 {r.Value}");
@@ -112,8 +128,17 @@ namespace KiHan.Editor
                         ActionEventType type = ActionData.ParseEnum(e.type, ActionEventType.Effect);
                         if (type == ActionEventType.Buff || type == ActionEventType.BuffRemoved) Err($"events[{ev}] 动作事件不能使用 {type} 类型，给角色加 Buff 改用 scripts 的 addBuff");
                         if (type == ActionEventType.Spawn && string.IsNullOrEmpty(e.spawnId)) Err($"events[{ev}] Spawn 事件缺少 spawnId");
-                        if (type != ActionEventType.Spawn && string.IsNullOrEmpty(e.asset)) Err($"events[{ev}] {type} 事件缺少 asset");
+                        bool needAsset = type == ActionEventType.Effect || type == ActionEventType.Sound || type == ActionEventType.Cinematic || type == ActionEventType.Camera;
+                        if (needAsset && string.IsNullOrEmpty(e.asset)) Err($"events[{ev}] {type} 事件缺少 asset");
+                        if (type == ActionEventType.StopEffect || type == ActionEventType.DetachEffect)
+                        {
+                            if (string.IsNullOrEmpty(e.instance)) Err($"events[{ev}] {type} 事件缺少 instance");
+                            else if (e.instance != "*" && !instances.Contains(e.instance)) Warn($"events[{ev}] {type} 的 instance \"{e.instance}\" 没有对应的 Effect 事件 (本包及基础包)");
+                        }
                         if (e.loop && !e.bind) Warn($"events[{ev}] 循环特效未绑定角色 (bind)");
+                        if (e.persist && e.loop) Warn($"events[{ev}] persist 与 loop 同时开启，含义矛盾");
+                        if (e.screen && e.bind) Warn($"events[{ev}] 开启了 screen (画面中心)，bind 不生效");
+                        CheckNumber(e.depth, $"events[{ev}].depth", Err);
                         CheckEnum<CinematicAudience>(e.audience, $"events[{ev}].audience", Err);
                         if (type != ActionEventType.Cinematic && type != ActionEventType.Camera && !string.IsNullOrEmpty(e.audience)) Warn($"events[{ev}] audience 只对 Cinematic / Camera 生效");
                         CheckNumber(e.worldPos.x, $"events[{ev}].worldPos.x", Err);

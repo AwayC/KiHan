@@ -321,7 +321,8 @@ namespace KiHan.Editor
 
         /// <summary>
         /// 以原始节点为底合并新值：保留原键顺序、原数字写法 ("1.0" 不会变成 "1") 与 DTO 不认识的键；
-        /// 原文没有的键只在新值非默认时追加；数组按下标逐个合并，新增元素按稀疏写法输出。
+        /// 原文没有的键只在新值非默认时追加；数组元素按内容配对 (未变的元素沿用原文，中间删除 / 插入不会串键)，
+        /// 数量不变时未配对的元素按下标合并 (原地编辑)，其余新元素按稀疏写法输出。
         /// 内容未变的子树返回原节点本身 (写回时按原文输出)
         /// </summary>
         public static JNode Merge(JNode original, JNode updated)
@@ -352,13 +353,51 @@ namespace KiHan.Editor
 
             if (original.Type == JNode.Kind.Array && updated.Type == JNode.Kind.Array)
             {
-                JNode result = JNode.Arr();
-                bool changed = updated.Items.Count != original.Items.Count;
-                for (int i = 0; i < updated.Items.Count; i++)
+                int count = original.Items.Count;
+                bool sameCount = updated.Items.Count == count;
+                var used = new bool[count];
+                var merged = new JNode[updated.Items.Count];
+
+                // 1. 内容未变的元素：优先同下标，其次任一未用的原元素
+                for (int i = 0; i < merged.Length; i++)
                 {
-                    JNode merged = i < original.Items.Count ? Merge(original.Items[i], updated.Items[i]) : Sparse(updated.Items[i]);
-                    changed |= i >= original.Items.Count || !ReferenceEquals(merged, original.Items[i]);
-                    result.Items.Add(merged);
+                    JNode u = updated.Items[i];
+                    if (i < count && ReferenceEquals(Merge(original.Items[i], u), original.Items[i]))
+                    {
+                        used[i] = true;
+                        merged[i] = original.Items[i];
+                        continue;
+                    }
+                    for (int j = 0; j < count; j++)
+                    {
+                        if (used[j] || j == i || !ReferenceEquals(Merge(original.Items[j], u), original.Items[j])) continue;
+                        used[j] = true;
+                        merged[i] = original.Items[j];
+                        break;
+                    }
+                }
+
+                // 2. 同下标的原元素未被占用 (原地编辑) 时按它合并，保留原写法；否则按新元素输出。
+                //    增删元素造成的错位已在第 1 步按内容配对，剩下同下标未占用的才是被编辑的那一个
+                bool changed = !sameCount;
+                JNode result = JNode.Arr();
+                for (int i = 0; i < merged.Length; i++)
+                {
+                    JNode m = merged[i];
+                    if (m == null)
+                    {
+                        if (i < count && !used[i] && original.Items[i].Type == updated.Items[i].Type)
+                        {
+                            used[i] = true;
+                            m = Merge(original.Items[i], updated.Items[i]);
+                        }
+                        else
+                        {
+                            m = Sparse(updated.Items[i]);
+                        }
+                    }
+                    changed |= i >= count || !ReferenceEquals(m, original.Items[i]);
+                    result.Items.Add(m);
                 }
                 if (!changed) return original;
                 result.Multiline = original.Multiline;
