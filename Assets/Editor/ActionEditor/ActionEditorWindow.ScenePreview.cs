@@ -16,11 +16,12 @@ using Object = UnityEngine.Object;
 namespace KiHan.Editor
 {
     /// <summary>
-    /// 动作编辑器的场景预览 (Scene 窗口，编辑模式，不进 Play)：
-    /// - 在当前场景生成不保存的临时角色 (帧库精灵或 3D 模型) 与本动作已触发的特效，按时间轴当前帧采样 (FxAnimatedBase.SampleTree)
+    /// 动作编辑器的场景预览 (编辑模式，不进 Play)：
+    /// - 在当前场景生成不保存的临时角色 (帧库精灵或 3D 模型) 与本动作已触发的特效，按时间轴当前帧采样 (FxAnimatedBase.SampleTree)；
+    ///   编辑器预览区用专用相机渲染这些对象 (只拍预览图层)，Scene 窗口里同样可见
     /// - 特效位置与运行时一致：跟随 (bind) 挂在角色身上对齐锚点；独立特效放在触发帧的锚点 + offset；画面特效 (screen) 放在触发时的镜头中心 + offset；worldPos 按逻辑世界坐标
     /// - 黄框为该帧的战斗镜头取景 (按本动作的 shot / roll 指令推算，忽略晃动与取景边界，近似)
-    /// - Scene 窗口里点特效圆点选中对应事件，拖动改 offset / worldPos；从 Project 拖特效 prefab 到 Scene 窗口或时间轴事件轨，在当前帧 / 落点帧新增特效事件
+    /// - 预览区或 Scene 窗口里点特效圆点选中对应事件，拖动改 offset / worldPos；从 Project 拖特效 prefab 到预览区、Scene 窗口或时间轴事件轨，在当前帧 / 落点帧新增特效事件
     /// 角色固定在场地原点、不播放位移 (rootMotion)，跨动作延续的特效 (上一动作触发的) 不显示
     /// </summary>
     public partial class ActionEditorWindow
@@ -37,6 +38,13 @@ namespace KiHan.Editor
         /// 自动检测时长的特效最长存活时间 (EffectView.MaxLifetime)
         /// </summary>
         private const float MaxEffectLifetime = 5f;
+
+        /// <summary>
+        /// 预览对象所在的图层 (项目未使用的 31 号)：预览区相机只拍这一层，不拍场景里的其他东西
+        /// </summary>
+        private const int PreviewLayer = 31;
+
+        private static readonly int PaneControlHint = "KiHan.ActionEditor.ScenePane".GetHashCode();
 
         private sealed class PreviewEffect
         {
@@ -72,6 +80,12 @@ namespace KiHan.Editor
         private PreviewCamera _previewCam;
         private int _sceneDragGroup = -1;
         private float _sceneOrthoRatio;
+
+        [SerializeField] private float _paneZoom = 1f;
+        [SerializeField] private Vector2 _panePan;
+        private Camera _paneCamera;
+        private RenderTexture _paneTexture;
+        private int _paneDragIndex = -1;
 
         private float PreviewSign => _previewFacingLeft ? -1f : 1f;
 
@@ -119,6 +133,13 @@ namespace KiHan.Editor
             _previewEffects.Clear();
             _previewAction = -1;
             _previewSignature = null;
+            _paneCamera = null;
+            if (_paneTexture != null)
+            {
+                _paneTexture.Release();
+                DestroyImmediate(_paneTexture);
+                _paneTexture = null;
+            }
             SceneView.RepaintAll();
         }
 
@@ -144,19 +165,32 @@ namespace KiHan.Editor
                 if (_previewModel == null) DestroyImmediate(model);
             }
 
+            _paneCamera = NewPreviewObject("PaneCamera", _previewRoot.transform).AddComponent<Camera>();
+            _paneCamera.enabled = false;
+            _paneCamera.orthographic = true;
+            _paneCamera.cullingMask = 1 << PreviewLayer;
+            _paneCamera.clearFlags = CameraClearFlags.SolidColor;
+            _paneCamera.backgroundColor = new Color(0.16f, 0.16f, 0.18f);
+            _paneCamera.nearClipPlane = 0.01f;
+            _paneCamera.farClipPlane = BattleViewSpace.FarDistance + BattleViewSpace.CameraDistance;
+
             SceneVisibilityManager.instance.DisablePicking(_previewRoot, true);
         }
 
         private static GameObject NewPreviewObject(string name, Transform parent)
         {
-            var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
+            var go = new GameObject(name) { hideFlags = HideFlags.DontSave, layer = PreviewLayer };
             if (parent != null) go.transform.SetParent(parent, false);
             return go;
         }
 
         private static void SetPreviewFlags(GameObject root)
         {
-            foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.hideFlags = HideFlags.DontSave;
+                t.gameObject.layer = PreviewLayer;
+            }
         }
 
         #endregion
@@ -189,10 +223,12 @@ namespace KiHan.Editor
                     _previewSignature = null;
                 }
                 _sceneFollowCamera = GUILayout.Toggle(_sceneFollowCamera, new GUIContent("跟随镜头", "Scene 窗口每帧对准战斗镜头取景"), "Button", GUILayout.Width(64));
-                if (GUILayout.Button(new GUIContent("对准", "Scene 窗口对准当前帧的战斗镜头取景"), GUILayout.Width(40)))
+                if (GUILayout.Button(new GUIContent("对准", "预览区与 Scene 窗口对准当前帧的战斗镜头取景"), GUILayout.Width(40)))
                 {
                     _frameSceneOnce = true;
                     _previewSignature = null;
+                    _paneZoom = 1f;
+                    _panePan = Vector2.zero;
                 }
             }
 
@@ -787,7 +823,217 @@ namespace KiHan.Editor
                 _sceneOrthoRatio = sceneCam.orthographicSize / view.size;
             }
             float ratio = _sceneOrthoRatio > 0f ? _sceneOrthoRatio : 1f;
-            view.LookAt(new Vector3(cam.Center.x, cam.Center.y, 0f), Quaternion.identity, cam.Size * 1.15f / ratio, true, true);
+            float size = cam.Size * 1.15f / ratio;
+            // 正交 Scene 相机位于 pivot 前方 2 × size 处：pivot 往后放，使相机退到最近的特效层 (EffectNearestZ) 之前，近景特效不被裁掉
+            float pivotZ = Mathf.Min(0f, 2f * size - (BattleViewSpace.CameraDistance + 5f));
+            view.LookAt(new Vector3(cam.Center.x, cam.Center.y, pivotZ), Quaternion.identity, size, true, true);
+        }
+
+        #endregion
+
+        #region 预览区 (编辑器窗口内)
+
+        /// <summary>
+        /// 预览区相机：以战斗镜头取景为基准 (完整装下取景框)，可滚轮缩放、右键 / 中键平移；随镜头旋转
+        /// </summary>
+        private void PlacePaneCamera(Rect rect)
+        {
+            float paneAspect = rect.height > 0f ? rect.width / rect.height : 1f;
+            float size = _previewCam.Size * Mathf.Max(1f, GameAspect() / paneAspect) * 1.08f / Mathf.Max(0.05f, _paneZoom);
+            Transform t = _paneCamera.transform;
+            t.rotation = Quaternion.Euler(0f, 0f, _previewCam.Roll);
+            Vector3 pan = t.rotation * new Vector3(_panePan.x, _panePan.y, 0f);
+            t.position = new Vector3(_previewCam.Center.x + pan.x, _previewCam.Center.y + pan.y, -(BattleViewSpace.CameraDistance + 1f));
+            _paneCamera.orthographicSize = size;
+            _paneCamera.aspect = paneAspect;
+        }
+
+        private Vector2 WorldToPane(Rect rect, Vector3 world)
+        {
+            Vector3 vp = _paneCamera.WorldToViewportPoint(world);
+            return new Vector2(rect.x + vp.x * rect.width, rect.y + (1f - vp.y) * rect.height);
+        }
+
+        /// <summary>
+        /// 预览区坐标 -> 世界坐标 (z 取 worldZ 平面)
+        /// </summary>
+        private Vector3 PaneToWorld(Rect rect, Vector2 point, float worldZ)
+        {
+            var vp = new Vector3((point.x - rect.x) / rect.width, 1f - (point.y - rect.y) / rect.height, worldZ - _paneCamera.transform.position.z);
+            Vector3 world = _paneCamera.ViewportToWorldPoint(vp);
+            world.z = worldZ;
+            return world;
+        }
+
+        private void DrawScenePreviewPane(ActionData a, Rect rect)
+        {
+            Event e = Event.current;
+            if (e.type == EventType.Layout) SyncPreview(a);
+            if (_previewRoot == null || _paneCamera == null || rect.width < 4f || rect.height < 4f)
+            {
+                GUI.Label(rect, EditorApplication.isPlayingOrWillChangePlaymode ? "Play 模式下不预览" : "场景预览准备中…", EditorStyles.centeredGreyMiniLabel);
+                return;
+            }
+
+            PlacePaneCamera(rect);
+            HandlePaneInput(a, rect, e);
+            if (e.type != EventType.Repaint) return;
+
+            float ppp = EditorGUIUtility.pixelsPerPoint;
+            int width = Mathf.Max(1, Mathf.RoundToInt(rect.width * ppp));
+            int height = Mathf.Max(1, Mathf.RoundToInt(rect.height * ppp));
+            if (_paneTexture == null || _paneTexture.width != width || _paneTexture.height != height)
+            {
+                if (_paneTexture != null)
+                {
+                    _paneTexture.Release();
+                    DestroyImmediate(_paneTexture);
+                }
+                _paneTexture = new RenderTexture(width, height, 24) { hideFlags = HideFlags.DontSave, antiAliasing = 2 };
+            }
+            _paneCamera.targetTexture = _paneTexture;
+            _paneCamera.Render();
+            _paneCamera.targetTexture = null;
+            GUI.DrawTexture(rect, _paneTexture, ScaleMode.StretchToFill, false);
+
+            GUI.BeginClip(rect);
+            DrawPaneOverlay(a, new Rect(0f, 0f, rect.width, rect.height));
+            GUI.EndClip();
+        }
+
+        private void DrawPaneOverlay(ActionData a, Rect rect)
+        {
+            // 镜头取景框
+            float halfH = _previewCam.Size;
+            float halfW = halfH * GameAspect();
+            Quaternion rot = Quaternion.Euler(0f, 0f, _previewCam.Roll);
+            var c = new Vector3(_previewCam.Center.x, _previewCam.Center.y, 0f);
+            Vector2[] dirs = { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(-1f, -1f) };
+            var corners = new Vector3[dirs.Length];
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                Vector2 p = WorldToPane(rect, c + rot * new Vector3(dirs[i].x * halfW, dirs[i].y * halfH, 0f));
+                corners[i] = new Vector3(p.x, p.y, 0f);
+            }
+            Handles.color = new Color(1f, 0.85f, 0.2f, 0.9f);
+            Handles.DrawAAPolyLine(2f, corners);
+
+            // 地面线
+            Handles.color = new Color(1f, 1f, 1f, 0.2f);
+            Handles.DrawLine(WorldToPane(rect, new Vector3(-16f, 0f, 0f)), WorldToPane(rect, new Vector3(16f, 0f, 0f)));
+
+            if (_previewCam.Blackout) GUI.Label(new Rect(6f, 4f, 200f, 18f), "黑屏中 (地图隐藏)", EditorStyles.whiteMiniLabel);
+
+            // 特效圆点 (选中的为黄色，可拖动)
+            ActionEventData[] events = a.events ?? Array.Empty<ActionEventData>();
+            bool selectedEvent = SelectionValid() && _selection.Kind == TrackKind.Event;
+            foreach (KeyValuePair<int, PreviewEffect> pair in _previewEffects)
+            {
+                if (!pair.Value.Visible || pair.Value.Instance == null || pair.Key >= events.Length) continue;
+                Vector2 p = WorldToPane(rect, pair.Value.Instance.transform.position);
+                bool selected = selectedEvent && _selection.Index == pair.Key;
+                Handles.color = Color.black;
+                Handles.DrawSolidDisc(p, Vector3.forward, selected ? 7f : 5f);
+                Handles.color = selected ? new Color(1f, 0.85f, 0.2f) : new Color(0.4f, 0.9f, 1f);
+                Handles.DrawSolidDisc(p, Vector3.forward, selected ? 5.5f : 3.5f);
+                GUI.Label(new Rect(p.x + 7f, p.y - 8f, 160f, 16f), $"#{pair.Key} {Path.GetFileName(events[pair.Key].asset)}", EditorStyles.whiteMiniLabel);
+            }
+        }
+
+        /// <summary>
+        /// 预览区交互：左键点特效圆点选中并拖动改位置；右键 / 中键平移、滚轮缩放；接受特效 prefab 拖入 (在当前帧新增，落点为位置)
+        /// </summary>
+        private void HandlePaneInput(ActionData a, Rect rect, Event e)
+        {
+            int id = GUIUtility.GetControlID(PaneControlHint, FocusType.Passive, rect);
+            switch (e.GetTypeForControl(id))
+            {
+                case EventType.MouseDown:
+                    if (!rect.Contains(e.mousePosition)) return;
+                    if (e.button == 0)
+                    {
+                        int hit = HitPaneEffect(a, rect, e.mousePosition);
+                        if (hit < 0) return;
+                        _selection = new ItemRef { Valid = true, Kind = TrackKind.Event, Index = hit };
+                        _paneDragIndex = hit;
+                        GUIUtility.hotControl = id;
+                        GUI.FocusControl(null);
+                        e.Use();
+                    }
+                    else if (e.button == 1 || e.button == 2)
+                    {
+                        _paneDragIndex = -1;
+                        GUIUtility.hotControl = id;
+                        e.Use();
+                    }
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl != id) return;
+                    if (_paneDragIndex >= 0)
+                    {
+                        if (a.events != null && _paneDragIndex < a.events.Length &&
+                            _previewEffects.TryGetValue(_paneDragIndex, out PreviewEffect effect) && effect.Instance != null)
+                        {
+                            ApplyEffectPosition(a, _paneDragIndex, PaneToWorld(rect, e.mousePosition, effect.Instance.transform.position.z));
+                        }
+                    }
+                    else
+                    {
+                        float unitsPerPoint = _paneCamera.orthographicSize * 2f / rect.height;
+                        _panePan += new Vector2(-e.delta.x, e.delta.y) * unitsPerPoint;
+                    }
+                    e.Use();
+                    Repaint();
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl != id) return;
+                    GUIUtility.hotControl = 0;
+                    _paneDragIndex = -1;
+                    _sceneDragGroup = -1;
+                    e.Use();
+                    break;
+                case EventType.ScrollWheel:
+                    if (!rect.Contains(e.mousePosition)) return;
+                    _paneZoom = Mathf.Clamp(_paneZoom * (1f - e.delta.y * 0.05f), 0.1f, 10f);
+                    e.Use();
+                    Repaint();
+                    break;
+                case EventType.DragUpdated:
+                case EventType.DragPerform:
+                    if (!rect.Contains(e.mousePosition)) return;
+                    List<GameObject> prefabs = DraggedPrefabs();
+                    if (prefabs.Count == 0) return;
+                    DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                    if (e.type == EventType.DragPerform)
+                    {
+                        DragAndDrop.AcceptDrag();
+                        Vector3 point = PaneToWorld(rect, e.mousePosition, 0f);
+                        Vector3 feet = BattleViewSpace.GroundToWorld(0f, 0f);
+                        var offset = new Vector2Int(Mathf.RoundToInt((point.x - feet.x) / BattleViewSpace.PixelToWorld * PreviewSign), Mathf.RoundToInt((point.y - feet.y) / BattleViewSpace.PixelToWorld));
+                        AddEffectEvents(a, prefabs, _frame, offset);
+                    }
+                    e.Use();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 预览区坐标下最近的可见特效圆点 (10 像素内)，没有返回 -1
+        /// </summary>
+        private int HitPaneEffect(ActionData a, Rect rect, Vector2 mouse)
+        {
+            int best = -1;
+            float bestDist = 10f;
+            int count = a.events?.Length ?? 0;
+            foreach (KeyValuePair<int, PreviewEffect> pair in _previewEffects)
+            {
+                if (!pair.Value.Visible || pair.Value.Instance == null || pair.Key >= count) continue;
+                float d = Vector2.Distance(WorldToPane(rect, pair.Value.Instance.transform.position), mouse);
+                if (d >= bestDist) continue;
+                bestDist = d;
+                best = pair.Key;
+            }
+            return best;
         }
 
         #endregion
@@ -1016,7 +1262,7 @@ namespace KiHan.Editor
                 GUI.enabled = true;
             }
 
-            if (!_scenePreview) EditorGUILayout.HelpBox("开启时间轴上方的「场景预览」后，可在 Scene 窗口点选、拖动特效；从 Project 拖 prefab 到 Scene 窗口或事件轨新增特效。", MessageType.Info);
+            if (!_scenePreview) EditorGUILayout.HelpBox("开启时间轴上方的「场景预览」后，可在预览区或 Scene 窗口点选、拖动特效；从 Project 拖 prefab 到预览区、Scene 窗口或事件轨新增特效。", MessageType.Info);
             else if (ev.frame > _frame) EditorGUILayout.HelpBox($"该特效在第 {ev.frame} 帧触发，当前第 {_frame} 帧还没出现。", MessageType.None);
         }
 

@@ -205,6 +205,16 @@ namespace KiHan.Editor
             Rect rect = GUILayoutUtility.GetRect(0, PreviewHeight, GUILayout.ExpandWidth(true));
             EditorGUI.DrawRect(rect, new Color(0.13f, 0.13f, 0.13f));
 
+            if (_scenePreview)
+            {
+                // 场景预览：窗口内显示临时场景的渲染 (模型、特效、镜头框)，可点选 / 拖动特效
+                DrawScenePreviewPane(a, rect);
+                AnimationFrameData previewAnim = CurrentAnim(a);
+                SpriteFrameData previewFrame = previewAnim != null && previewAnim.Steps.Count > 0 ? previewAnim.GetCurrentFrameData(StepIndexOfFrame(previewAnim, _frame)) : null;
+                DrawFrameStatus(a, rect, previewAnim, previewFrame);
+                return;
+            }
+
             Event e = Event.current;
             if (rect.Contains(e.mousePosition))
             {
