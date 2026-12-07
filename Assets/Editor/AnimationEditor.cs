@@ -1,7 +1,11 @@
 using UnityEditor;
 using UnityEngine;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using KiHan.Config;
 using KiHan.Logic;
+using KiHan.View.Render;
 
 [CustomEditor(typeof(AnimationFrameData))]
 public class AnimationFrameDataEditor : Editor
@@ -13,6 +17,11 @@ public class AnimationFrameDataEditor : Editor
 
     private SerializedProperty _stepsProp;
     private SerializedProperty _libraryProp;
+    private SerializedProperty _modelClipProp;
+    private SerializedProperty _modelClipStartFrameProp;
+
+    private ActorModel _actorModel;
+    private bool _showModelSection;
 
     private int _batchStartIndex = 0;
     private int _batchEndIndex = 0;
@@ -30,8 +39,31 @@ public class AnimationFrameDataEditor : Editor
         _data = (AnimationFrameData)target;
         _stepsProp = serializedObject.FindProperty("Steps");
         _libraryProp = serializedObject.FindProperty("Library");
+        _modelClipProp = serializedObject.FindProperty("ModelClip");
+        _modelClipStartFrameProp = serializedObject.FindProperty("ModelClipStartFrame");
+        _actorModel = FindOwnerActorModel(_data);
+        _showModelSection = _actorModel != null || !string.IsNullOrEmpty(_data.ModelClip) || _data.ModelClipStartFrame != 0;
         _lastUpdateTime = EditorApplication.timeSinceStartup;
         EditorApplication.update += OnEditorUpdate;
+    }
+
+    private static ActorModel FindOwnerActorModel(AnimationFrameData data)
+    {
+        string path = AssetDatabase.GetAssetPath(data);
+        if (string.IsNullOrEmpty(path)) return null;
+        string dir = Path.GetDirectoryName(path)?.Replace('\\', '/');
+        while (!string.IsNullOrEmpty(dir) && dir.StartsWith("Assets", StringComparison.Ordinal))
+        {
+            var manifest = AssetDatabase.LoadAssetAtPath<CharacterManifest>($"{dir}/{CharacterManifest.FileName}.asset");
+            if (manifest != null)
+            {
+                return manifest.model != null ? manifest.model.GetComponent<ActorModel>() : null;
+            }
+            int slash = dir.LastIndexOf('/');
+            if (slash < 0) break;
+            dir = dir.Substring(0, slash);
+        }
+        return null;
     }
     private int GetTotalTicks()
     {
@@ -108,6 +140,8 @@ public class AnimationFrameDataEditor : Editor
             }
         }
 
+        DrawModelClipSection();
+
         if (_data.Library == null)
         {
             EditorGUILayout.HelpBox("请先指定一个 CharacterSpriteLibrary 资源，方可预览和配置动作。", MessageType.Warning);
@@ -121,6 +155,102 @@ public class AnimationFrameDataEditor : Editor
         DrawStepList();
 
         serializedObject.ApplyModifiedProperties();
+    }
+
+    private void DrawModelClipSection()
+    {
+        if (_modelClipProp == null || _modelClipStartFrameProp == null) return;
+
+        using (new EditorGUILayout.VerticalScope(GUI.skin.box))
+        {
+            if (_actorModel == null)
+            {
+                _showModelSection = EditorGUILayout.Foldout(_showModelSection, "3D 模型片段 (ModelClip)", true);
+                if (!_showModelSection) return;
+            }
+            else
+            {
+                EditorGUILayout.LabelField("3D 模型片段 (ActorModel)", EditorStyles.boldLabel);
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.PropertyField(_modelClipProp, new GUIContent("模型片段名 (ModelClip)"));
+                if (_actorModel != null && _actorModel.clips != null && _actorModel.clips.Length > 0)
+                {
+                    if (GUILayout.Button("选择", EditorStyles.popup, GUILayout.Width(54)))
+                    {
+                        ShowModelClipMenu();
+                    }
+                }
+            }
+
+            EditorGUILayout.PropertyField(_modelClipStartFrameProp, new GUIContent("起始采样帧 (StartFrame)"));
+            if (_modelClipStartFrameProp.intValue < 0) _modelClipStartFrameProp.intValue = 0;
+
+            if (_actorModel != null)
+            {
+                string clipName = _modelClipProp.stringValue;
+                if (string.IsNullOrEmpty(clipName))
+                {
+                    EditorGUILayout.HelpBox("ModelClip 为空：播放该动画时隐藏 3D 模型，使用帧库精灵。", MessageType.None);
+                }
+                else
+                {
+                    int matchCount = 0;
+                    foreach (ActorModel.ClipEntry entry in _actorModel.clips)
+                    {
+                        if (!string.Equals(entry.name, clipName, StringComparison.OrdinalIgnoreCase)) continue;
+                        matchCount++;
+                        string frameInfo = entry.clip != null ? $"{Mathf.RoundToInt(entry.clip.length * GameConfig.RENDER_FPS)} 帧 ({entry.clip.length:F2}s)" : "未绑定";
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            using (new EditorGUI.DisabledScope(true))
+                            {
+                                EditorGUILayout.ObjectField("绑定 Clip", entry.clip, typeof(AnimationClip), false);
+                            }
+                            EditorGUILayout.LabelField(frameInfo, EditorStyles.miniLabel, GUILayout.Width(96));
+                        }
+                    }
+
+                    if (matchCount == 0)
+                    {
+                        EditorGUILayout.HelpBox($"模型 {_actorModel.name} 的 ActorModel.clips 中未找到名为 \"{clipName}\" 的片段。", MessageType.Warning);
+                    }
+                }
+            }
+        }
+    }
+
+    private void ShowModelClipMenu()
+    {
+        var menu = new GenericMenu();
+        string current = _modelClipProp.stringValue;
+
+        menu.AddItem(new GUIContent("(无 / 使用帧库精灵)"), string.IsNullOrEmpty(current), () =>
+        {
+            serializedObject.Update();
+            _modelClipProp.stringValue = string.Empty;
+            serializedObject.ApplyModifiedProperties();
+        });
+        menu.AddSeparator(string.Empty);
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActorModel.ClipEntry entry in _actorModel.clips)
+        {
+            if (string.IsNullOrEmpty(entry.name) || !seen.Add(entry.name)) continue;
+            string clipName = entry.name;
+            string label = entry.clip != null
+                ? $"{clipName} ({Mathf.RoundToInt(entry.clip.length * GameConfig.RENDER_FPS)} 帧)"
+                : $"{clipName} (缺失)";
+            menu.AddItem(new GUIContent(label), string.Equals(current, clipName, StringComparison.OrdinalIgnoreCase), () =>
+            {
+                serializedObject.Update();
+                _modelClipProp.stringValue = clipName;
+                serializedObject.ApplyModifiedProperties();
+            });
+        }
+        menu.ShowAsContext();
     }
 
     private void DrawSimplePreview()

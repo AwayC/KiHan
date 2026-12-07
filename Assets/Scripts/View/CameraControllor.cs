@@ -127,6 +127,11 @@ public class CameraControllor : UnitySingleton<CameraControllor>
 
     private int _nextEffectId;
 
+    /// <summary>
+    /// 特效叠加层 (最上层特效，不随本相机的镜头效果变化)
+    /// </summary>
+    public OverlayEffectLayer Overlay { get; private set; }
+
     protected override void Awake()
     {
         base.Awake();
@@ -142,10 +147,12 @@ public class CameraControllor : UnitySingleton<CameraControllor>
         _originalSize = _baseSize;
         _cam.clearFlags = CameraClearFlags.SolidColor;
         _cam.backgroundColor = Color.black;
-        _cam.cullingMask &= ~BattleViewSpace.Map3DAllMask;
+        _cam.cullingMask &= ~(BattleViewSpace.Map3DAllMask | (1 << BattleViewSpace.EffectOverlayLayer));
         _cam.nearClipPlane = 0.1f;
         _cam.farClipPlane = BattleViewSpace.CameraDistance + BattleViewSpace.FarDistance;
         _map3D = new Map3DCameraRig(_cam);
+        Overlay = gameObject.AddComponent<OverlayEffectLayer>();
+        Overlay.Setup(_cam, _baseSize);
 
         transform.rotation = Quaternion.identity;
         transform.position = BattleViewSpace.CameraPosition(0f, yOffset);

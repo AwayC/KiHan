@@ -71,6 +71,11 @@ namespace KiHan.View.Render
         public const int Map3DAllMask = (1 << Map3DLayer) | (1 << Map3DFarLayer);
 
         /// <summary>
+        /// 特效叠加层 (TagManager Layer 10: EffectOverlay)：最上层特效 (动作特效事件 overlay)，由 OverlayEffectLayer 的独立相机绘制，主相机剔除
+        /// </summary>
+        public const int EffectOverlayLayer = 10;
+
+        /// <summary>
         /// 打击火花、跳字等前景表现朝相机 (-Z) 前移的距离，保证位于参与命中的双方角色之前
         /// </summary>
         public const float ForegroundOffset = 1.5f;

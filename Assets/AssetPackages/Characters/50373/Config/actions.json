@@ -150,6 +150,7 @@
             "y": 0
           },
           "bind": true,
+          "persist": true,
           "instance": "90081405b"
         },
         {
@@ -169,9 +170,18 @@
           "instance": "transform"
         },
         {
+          "frame": 38,
+          "type": "Camera",
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.18",
+            "duration": "0.3"
+          }
+        },
+        {
           "frame": 41,
           "type": "StopEffect",
-          "instance": "*"
+          "instance": "transform"
         }
       ]
     },
@@ -190,6 +200,26 @@
           "rateX": "0",
           "rateY": "0",
           "turn": false
+        }
+      ],
+      "events": [
+        {
+          "frame": 0,
+          "type": "Camera",
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.25",
+            "duration": "1.2"
+          }
+        },
+        {
+          "frame": 36,
+          "type": "Camera",
+          "asset": "shake",
+          "camera": {
+            "amplitude": "0.12",
+            "duration": "1.8"
+          }
         }
       ],
       "armorPhase": [
@@ -361,7 +391,7 @@
         },
         {
           "frameRange": {
-            "x": 36,
+            "x": 55,
             "y": 60
           },
           "cancelTag": [
@@ -486,7 +516,7 @@
         },
         {
           "frameRange": {
-            "x": 42,
+            "x": 55,
             "y": 62
           },
           "cancelTag": [
@@ -614,7 +644,7 @@
         {
           "frameRanges": [
             {
-              "x": 35,
+              "x": 37,
               "y": 40
             }
           ],
@@ -1070,6 +1100,16 @@
       "events": [
         {
           "frame": 0,
+          "type": "Sound",
+          "asset": "Sound/effect/aa_ra"
+        },
+        {
+          "frame": 0,
+          "type": "Sound",
+          "asset": "Sound/skill/tobi3_skill3_c"
+        },
+        {
+          "frame": 0,
           "type": "Effect",
           "asset": "Effect/gedo_lightning",
           "offset": {
@@ -1086,6 +1126,51 @@
             "amplitude": "0.15",
             "duration": "4.2"
           }
+        },
+        {
+          "frame": 5,
+          "type": "Sound",
+          "asset": "Sound/speech/tobi3/skill3_b"
+        },
+        {
+          "frame": 10,
+          "type": "Sound",
+          "asset": "Sound/effect/electric18"
+        },
+        {
+          "frame": 12,
+          "type": "Sound",
+          "asset": "Sound/effect/electric9"
+        },
+        {
+          "frame": 45,
+          "type": "Sound",
+          "asset": "Sound/effect/electric15"
+        },
+        {
+          "frame": 85,
+          "type": "Sound",
+          "asset": "Sound/effect/electric7"
+        },
+        {
+          "frame": 127,
+          "type": "Sound",
+          "asset": "Sound/skill/tobi3_skill3_e"
+        },
+        {
+          "frame": 127,
+          "type": "Sound",
+          "asset": "Sound/impact/rock4"
+        },
+        {
+          "frame": 127,
+          "type": "Sound",
+          "asset": "Sound/impact/rock3"
+        },
+        {
+          "frame": 127,
+          "type": "Sound",
+          "asset": "Sound/impact/sand2"
         },
         {
           "frame": 127,

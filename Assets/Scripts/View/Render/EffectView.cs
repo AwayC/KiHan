@@ -57,6 +57,13 @@ namespace KiHan.View.Render
         private Vector3 _baseScale;
         private bool _hasBaseScale;
 
+        /// <summary>
+        /// 全部节点与其预制体图层 (首次扫描记录)：放进叠加层时整体改图层，复用为普通特效时按它复原
+        /// </summary>
+        private Transform[] _nodes;
+        private int[] _nodeLayers;
+        private int _appliedLayer;
+
         private void Awake()
         {
             ScanComponents();
@@ -68,6 +75,12 @@ namespace KiHan.View.Render
             if (_director == null) _director = GetComponentInChildren<PlayableDirector>(true);
             if (_particles == null) _particles = GetComponentsInChildren<ParticleSystem>(true);
             if (_spriteRenderers == null) _spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+            if (_nodes == null)
+            {
+                _nodes = GetComponentsInChildren<Transform>(true);
+                _nodeLayers = new int[_nodes.Length];
+                for (int i = 0; i < _nodes.Length; i++) _nodeLayers[i] = _nodes[i].gameObject.layer;
+            }
         }
 
         #region IPoolable 生命周期
@@ -146,17 +159,21 @@ namespace KiHan.View.Render
                 data.Offset.y * BattleViewSpace.PixelToWorld,
                 0f);
 
-            // 2. 空间定位：跟随角色 vs 独立世界坐标 (均不旋转)
+            // 叠加层特效整体换图层；复用为普通特效时复原
+            ApplyLayer(data.Layer);
+
+            // 2. 空间定位：跟随角色 vs 独立世界坐标 (只绕视线轴转 Roll，默认不旋转)
+            Quaternion rotation = data.Roll != 0f ? Quaternion.Euler(0f, 0f, data.Roll) : Quaternion.identity;
             if (data.BindView != null)
             {
                 transform.SetParent(data.BindView.Body, false);
                 transform.localPosition = offset;
-                transform.localRotation = Quaternion.identity;
+                transform.localRotation = rotation;
             }
             else
             {
                 transform.SetParent(null);
-                transform.SetPositionAndRotation(data.WorldPos + offset, Quaternion.identity);
+                transform.SetPositionAndRotation(data.WorldPos + offset, rotation);
             }
 
             // 3. 触发全类型动画播放
@@ -169,6 +186,19 @@ namespace KiHan.View.Render
         public void Detach()
         {
             transform.SetParent(null, true);
+        }
+
+        /// <summary>
+        /// layer 大于 0 时全部节点改到该图层，否则复原为预制体图层 (没有变化时不遍历)
+        /// </summary>
+        private void ApplyLayer(int layer)
+        {
+            if (layer == _appliedLayer) return;
+            _appliedLayer = layer;
+            for (int i = 0; i < _nodes.Length; i++)
+            {
+                if (_nodes[i] != null) _nodes[i].gameObject.layer = layer > 0 ? layer : _nodeLayers[i];
+            }
         }
 
         private void PlayAllAnimationDrivers()

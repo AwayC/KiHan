@@ -75,6 +75,22 @@ namespace KiHan.Logic
         public bool screen;
 
         /// <summary>
+        /// Effect：生成时按当前镜头旋转反向转动特效，使其在画面上保持特效制作时的正立方向 (镜头 roll 中的大招演出用；之后不再随镜头旋转变化)，纯表现
+        /// </summary>
+        public bool upright;
+
+        /// <summary>
+        /// Effect：放在最上层 (特效叠加层，独立相机，画在场景与其他特效之上、界面之下)，不随战斗镜头的移动 / 缩放 / 旋转 / 晃动变化；
+        /// 位置为画面中心 + offset (像素，x 随朝向镜像)，bind 时为触发者在画面上的位置 + offset (逐帧跟随)；对应原版 1088 屏幕叠加特效，纯表现
+        /// </summary>
+        public bool overlay;
+
+        /// <summary>
+        /// Effect overlay：叠加层相当于哪个镜头倍率下的画面 (正交尺寸倍率，1 为正常战斗取景，5 为拉远 5 倍)；特效按该倍率下的大小显示，默认 1
+        /// </summary>
+        public FP overlayZoom;
+
+        /// <summary>
         /// Effect：挂到角色身上跟随移动 (指定锚点时逐帧跟随锚点)；为 false 时留在触发位置，不随角色移动
         /// Camera shot：镜头目标点跟随施法者移动
         /// </summary>
@@ -89,6 +105,11 @@ namespace KiHan.Logic
         /// Effect：循环播放，不自动回收 (必须配合 stopOnActionEnd)
         /// </summary>
         public bool loop;
+
+        /// <summary>
+        /// Effect：播完不自动回收，也不随动作结束停止，一直保留直到角色离场或显式 StopEffect
+        /// </summary>
+        public bool persist;
 
         /// <summary>
         /// Effect：实例名 (同一角色内唯一，供 StopEffect 按名停止)；StopEffect：要停止的实例名，"*" 为全部动作特效
@@ -143,9 +164,21 @@ namespace KiHan.Logic
 
         [Tooltip("Effect：放在触发时的画面中心 + offset (x 随朝向镜像)，不按角色位置")]
         public bool screen;
+
+        [Tooltip("Effect：生成时抵消当前镜头旋转，使特效在画面上保持制作时的方向 (镜头 roll 期间播放的演出特效)")]
+        public bool upright;
+
+        [Tooltip("Effect：放在最上层 (特效叠加层)，不随镜头移动 / 缩放 / 旋转 / 晃动；位置为画面中心 + offset，bind 时为触发者在画面上的位置 + offset")]
+        public bool overlay;
+
+        [Tooltip("Effect overlay：叠加层相当于哪个镜头倍率下的画面 (字符串，1 为正常取景，5 为拉远 5 倍)，留空为 1")]
+        public string overlayZoom;
         public bool bind;
         public bool stopOnActionEnd;
         public bool loop;
+
+        [Tooltip("Effect：播完不自动回收、不随动作结束停止，一直保留直到角色离场或显式 StopEffect")]
+        public bool persist;
 
         [Tooltip("Effect：实例名 (供 StopEffect 停止)；StopEffect：要停止的实例名，\"*\" 为本角色全部动作特效")]
         public string instance;
@@ -180,9 +213,13 @@ namespace KiHan.Logic
                 offset = offset,
                 depth = ActionData.ParseFP(depth),
                 screen = screen,
+                overlay = overlay,
+                overlayZoom = ActionData.ParseFP(string.IsNullOrEmpty(overlayZoom) ? "1" : overlayZoom),
                 bind = bind && !world,
                 stopOnActionEnd = stopOnActionEnd || loop,
                 loop = loop,
+                persist = persist,
+                upright = upright,
                 instance = instance ?? string.Empty,
                 audience = ActionData.ParseEnum(audience, CinematicAudience.All),
                 useWorldPos = world,
@@ -311,9 +348,21 @@ namespace KiHan.Logic
         /// Effect：放在画面中心 + Offset (见 ActionEventInfo.screen)
         /// </summary>
         public bool Screen;
+
+        /// <summary>
+        /// Effect：生成时抵消镜头旋转 (见 ActionEventInfo.upright)
+        /// </summary>
+        public bool Upright;
+
+        /// <summary>
+        /// Effect：放在最上层的特效叠加层 (见 ActionEventInfo.overlay)，OverlayZoom 为叠加层的镜头倍率
+        /// </summary>
+        public bool Overlay;
+        public FP OverlayZoom;
         public bool Bind;
         public bool StopOnActionEnd;
         public bool Loop;
+        public bool Persist;
 
         /// <summary>
         /// Effect：实例名；StopEffect：要停止的实例名 ("*" 为全部)

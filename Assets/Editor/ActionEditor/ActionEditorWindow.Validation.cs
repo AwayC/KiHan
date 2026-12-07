@@ -139,6 +139,11 @@ namespace KiHan.Editor
                         if (e.persist && e.loop) Warn($"events[{ev}] persist 与 loop 同时开启，含义矛盾");
                         if (e.screen && e.bind) Warn($"events[{ev}] 开启了 screen (画面中心)，bind 不生效");
                         CheckNumber(e.depth, $"events[{ev}].depth", Err);
+                        CheckNumber(e.overlayZoom, $"events[{ev}].overlayZoom", Err);
+                        if (e.overlay && e.screen) Warn($"events[{ev}] 开启了 overlay (最上层)，screen 不生效");
+                        if (e.overlay && e.worldPos.IsSet) Warn($"events[{ev}] 开启了 overlay (最上层)，worldPos 不生效");
+                        if (e.overlay && e.upright) Warn($"events[{ev}] 开启了 overlay (最上层，本来就不随镜头旋转)，upright 不生效");
+                        if (!e.overlay && !string.IsNullOrEmpty(e.overlayZoom)) Warn($"events[{ev}] overlayZoom 只对 overlay 特效生效");
                         CheckEnum<CinematicAudience>(e.audience, $"events[{ev}].audience", Err);
                         if (type != ActionEventType.Cinematic && type != ActionEventType.Camera && !string.IsNullOrEmpty(e.audience)) Warn($"events[{ev}] audience 只对 Cinematic / Camera 生效");
                         CheckNumber(e.worldPos.x, $"events[{ev}].worldPos.x", Err);

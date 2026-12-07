@@ -231,41 +231,55 @@ public class SceneManager : UnitySingleton<SceneManager>
 
     /// <summary>
     /// 动作特效 / Buff 特效：跟随型挂到触发者 Body 下并逐帧对齐锚点；独立型放在触发时的锚点位置；画面型 (Screen) 放在触发时的画面中心 + 偏移；
+    /// 叠加层型 (Overlay) 交给 OverlayEffectLayer (最上层，不随镜头变化)；Upright 的特效生成时转到镜头当前的 roll，画面上保持制作时的方向；
     /// 前后层次 Depth 加在默认的身前偏移上，世界 Z 夹在 [EffectNearestZ, EffectFarthestZ] 内。
     /// 跟随型、具名 (可被 StopEffect 停止) 与要求动作结束时停止 (stopOnActionEnd) 的动作特效登记到触发者，Buff 特效在 Buff 到期时停止
     /// </summary>
     private void PlayActionEffect(in ViewEvent evt)
     {
         ActorView owner = ViewManager.Instance.GetView(evt.EntityId);
-        bool follow = evt.Bind && !evt.Screen && owner != null;
+        bool overlay = evt.Overlay && evt.Type == ActionEventType.Effect;
+        bool follow = evt.Bind && !evt.Screen && !overlay && owner != null;
         bool buff = evt.Type == ActionEventType.Buff;
         float depth = evt.Depth.AsFloat() - BattleViewSpace.ActionEffectOffset;
 
         var data = new EffectData { EffectName = ResolveEffect(evt.CharacterId, evt.Asset), IsFacingLeft = evt.FacingLeft };
-        if (follow)
+        int id;
+        if (overlay)
         {
-            data.BindView = owner;
-            float baseZ = owner.transform.position.z;
-            depth = Mathf.Clamp(baseZ + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ) - baseZ;
+            float facing = evt.FacingLeft ? -1f : 1f;
+            id = CameraControllor.Instance.Overlay.Play(data, evt.OverlayZoom.AsFloat(), new Vector2(evt.Offset.x * facing, evt.Offset.y), evt.Depth.AsFloat(),
+                evt.Bind ? owner : null, evt.Loop || evt.Persist);
         }
         else
         {
-            Vector3 pos = BattleViewSpace.ToWorld(evt.Position);
-            if (evt.Screen)
+            // 抵消镜头旋转：特效随镜头一起转回制作时的方向 (画面上正立)
+            if (evt.Upright) data.Roll = CameraControllor.Instance.transform.eulerAngles.z;
+            if (follow)
             {
-                // 画面中心 (镜头当前位置) + 偏移 (按画面坐标，随镜头旋转)；纵深仍按触发者
-                Transform cam = CameraControllor.Instance.transform;
-                float facing = evt.FacingLeft ? -1f : 1f;
-                Vector3 offset = cam.rotation * new Vector3(evt.Offset.x * facing, evt.Offset.y, 0f) * BattleViewSpace.PixelToWorld;
-                pos.x = cam.position.x + offset.x;
-                pos.y = cam.position.y + offset.y;
+                data.BindView = owner;
+                float baseZ = owner.transform.position.z;
+                depth = Mathf.Clamp(baseZ + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ) - baseZ;
             }
-            pos.z = Mathf.Clamp(pos.z + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ);
-            data.WorldPos = pos;
+            else
+            {
+                Vector3 pos = BattleViewSpace.ToWorld(evt.Position);
+                if (evt.Screen)
+                {
+                    // 画面中心 (镜头当前位置) + 偏移 (按画面坐标，随镜头旋转)；纵深仍按触发者
+                    Transform cam = CameraControllor.Instance.transform;
+                    float facing = evt.FacingLeft ? -1f : 1f;
+                    Vector3 offset = cam.rotation * new Vector3(evt.Offset.x * facing, evt.Offset.y, 0f) * BattleViewSpace.PixelToWorld;
+                    pos.x = cam.position.x + offset.x;
+                    pos.y = cam.position.y + offset.y;
+                }
+                pos.z = Mathf.Clamp(pos.z + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ);
+                data.WorldPos = pos;
+            }
+            id = EffectManager.Instance.PlayEffect(data, evt.Loop || evt.Persist);
         }
 
-        int id = EffectManager.Instance.PlayEffect(data, evt.Loop);
-        if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !buff && string.IsNullOrEmpty(evt.Instance))) return;
+        if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !evt.Persist && !buff && string.IsNullOrEmpty(evt.Instance))) return;
 
         owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, depth, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0,
             buff ? null : evt.Instance);

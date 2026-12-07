@@ -1690,6 +1690,9 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>offset</code></td><td><code>{x,y}</code> 整数像素</td><td>{0,0}</td><td>相对锚点的偏移：x 朝前（随朝向镜像），y 向上。Effect 可以低于地面（画面上更靠下）；Spawn / Camera 的点不低于地面。</td></tr>
 <tr><td><code>depth</code></td><td>字符串，世界单位</td><td>0</td><td>Effect：前后层次。正值更远（画在角色身后），负值更近；0 为紧贴角色身前。超出相机与地图背景板的范围时夹在其间。对应原版 1012 offsetDeep。</td></tr>
 <tr><td><code>screen</code></td><td>bool</td><td>false</td><td>Effect：放在触发那一刻的画面中心 + <code>offset</code>（按画面方向，随镜头旋转；x 随朝向镜像），不按角色位置、不跟随。用于跟着镜头构图的大招演出层。</td></tr>
+<tr><td><code>upright</code></td><td>bool</td><td>false</td><td>Effect：生成时转到镜头当前的旋转角，抵消镜头 roll，使特效在画面上保持制作时的方向（仍是场景特效，跟镜头移动 / 缩放）。用于镜头旋转期间出现、又没有在特效里预先反转角度的演出特效（如 90081 大招第二段的 410 / 411 / aoyi2；407 / 408 自带 -40° 反转，不需要）。只在生成那一刻对齐，之后镜头再转不跟随。</td></tr>
+<tr><td><code>overlay</code></td><td>bool</td><td>false</td><td>Effect：放在<b>最上层特效叠加层</b>（独立相机，画在场景与其他特效之上、界面之下；对应原版 1088 屏幕叠加特效），不随战斗镜头的移动 / 推镜缩放 / 旋转 / 晃动变化，特效本身的旋转原样显示。位置为画面中心 + <code>offset</code>（像素，x 随朝向镜像）；同时开 <code>bind</code> 时为触发者在画面上的位置 + <code>offset</code>，逐帧跟随。<code>depth</code> 只决定叠加层内的前后，<code>screen</code> / <code>worldPos</code> 不生效。</td></tr>
+<tr><td><code>overlayZoom</code></td><td>字符串</td><td>"1"</td><td>Effect overlay：叠加层相当于哪个镜头倍率下的画面（1 为正常战斗取景，5 为拉远 5 倍）。为拉远镜头制作的大号特效填对应倍率，<code>offset</code> 也按该倍率下的像素算。</td></tr>
 <tr><td><code>bind</code></td><td>bool</td><td>false</td><td>特效挂到角色身上跟随移动（配了 <code>anchor</code> 时逐帧跟随锚点，如手上的螺旋丸）；不写或 false 时特效留在触发那一刻的位置，不随角色移动（如风圈、烟雾）。Camera shot：镜头目标点跟随施法者。</td></tr>
 <tr><td><code>stopOnActionEnd</code></td><td>bool</td><td>false</td><td>离开本动作时停止特效 / 音效 / 演出 / 镜头效果（循环播放不算离开）。</td></tr>
 <tr><td><code>loop</code></td><td>bool</td><td>false</td><td>特效 / 音效循环播放，不会自行结束；会自动打开 <code>stopOnActionEnd</code>。</td></tr>

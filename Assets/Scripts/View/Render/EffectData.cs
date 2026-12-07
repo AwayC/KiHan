@@ -31,5 +31,15 @@ namespace KiHan.View.Render
         /// 不为空时挂到该角色的 Body 节点上，跟随角色位移与高度
         /// </summary>
         public ActorView BindView;
+
+        /// <summary>
+        /// 大于 0 时整个特效改到该图层 (特效叠加层 BattleViewSpace.EffectOverlayLayer)；为 0 时用预制体自身的图层
+        /// </summary>
+        public int Layer;
+
+        /// <summary>
+        /// 绕视线轴 (世界 Z) 的旋转角 (度)：抵消镜头旋转时为镜头当前的 roll，默认 0 (不旋转)
+        /// </summary>
+        public float Roll;
     }
 }

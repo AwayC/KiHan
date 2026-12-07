@@ -9,6 +9,7 @@ using KiHan.View.Cinematic;
 using KiHan.View.Effects;
 using KiHan.View.Render;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Playables;
 using Object = UnityEngine.Object;
@@ -54,7 +55,25 @@ namespace KiHan.Editor
             public PlayableDirector[] Directors;
             public float Lifetime;
             public bool Visible;
+
+            /// <summary>
+            /// 叠加层特效所在的区域 (普通特效为 null)
+            /// </summary>
+            public PreviewOverlayRegion Region;
         }
+
+        /// <summary>
+        /// 预览中的特效叠加层区域 (同 OverlayEffectLayer：每个镜头倍率一个区域与相机，远离战场)
+        /// </summary>
+        private sealed class PreviewOverlayRegion
+        {
+            public int Key;
+            public Vector3 Origin;
+            public Camera Camera;
+            public float Size;
+        }
+
+        private readonly List<PreviewOverlayRegion> _previewRegions = new List<PreviewOverlayRegion>();
 
         private struct PreviewCamera
         {
@@ -96,11 +115,9 @@ namespace KiHan.Editor
             SceneView.duringSceneGui += OnPreviewSceneGUI;
             EditorApplication.playModeStateChanged += OnPreviewPlayModeChanged;
             AssemblyReloadEvents.beforeAssemblyReload += DestroyPreview;
-            // 域重载前未清理掉的临时对象 (不保存，但仍留在已打开的场景里)
-            foreach (GameObject go in Resources.FindObjectsOfTypeAll<GameObject>())
-            {
-                if (go != null && go.name == PreviewRootName && go.transform.parent == null && !EditorUtility.IsPersistent(go)) DestroyImmediate(go);
-            }
+            EditorSceneManager.sceneClosing += OnPreviewSceneClosing;
+            // 域重载前未清理掉的临时对象 (不保存，但仍留在已打开的场景里)：延后到本次重载结束后再删，不在 OnEnable 里销毁场景对象
+            EditorApplication.delayCall += DestroyLeftoverPreviews;
         }
 
         partial void OnDisableScenePreview()
@@ -108,6 +125,8 @@ namespace KiHan.Editor
             SceneView.duringSceneGui -= OnPreviewSceneGUI;
             EditorApplication.playModeStateChanged -= OnPreviewPlayModeChanged;
             AssemblyReloadEvents.beforeAssemblyReload -= DestroyPreview;
+            EditorSceneManager.sceneClosing -= OnPreviewSceneClosing;
+            EditorApplication.delayCall -= DestroyLeftoverPreviews;
             DestroyPreview();
         }
 
@@ -117,10 +136,24 @@ namespace KiHan.Editor
             DestroyPreview();
         }
 
+        private void DestroyLeftoverPreviews()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            foreach (GameObject go in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (go != null && go != _previewRoot && go.name == PreviewRootName && go.transform.parent == null && !EditorUtility.IsPersistent(go)) DestroyImmediate(go);
+            }
+        }
+
+        /// <summary>
+        /// 进入 / 退出 Play 时都销毁预览：场景在这两个时刻被备份 / 重新加载，临时对象留在里面会和场景数据错位；退出后下一次绘制自动重建
+        /// </summary>
         private void OnPreviewPlayModeChanged(PlayModeStateChange change)
         {
-            if (change == PlayModeStateChange.ExitingEditMode) DestroyPreview();
+            if (change == PlayModeStateChange.ExitingEditMode || change == PlayModeStateChange.ExitingPlayMode) DestroyPreview();
         }
+
+        private void OnPreviewSceneClosing(UnityEngine.SceneManagement.Scene scene, bool removingScene) => DestroyPreview();
 
         private void DestroyPreview()
         {
@@ -131,6 +164,7 @@ namespace KiHan.Editor
             _previewLayers.Clear();
             _previewModel = null;
             _previewEffects.Clear();
+            _previewRegions.Clear();
             _previewAction = -1;
             _previewSignature = null;
             _paneCamera = null;
@@ -154,7 +188,8 @@ namespace KiHan.Editor
             _previewBody.localScale = Vector3.one * BattleViewSpace.CharacterScale;
 
             _previewSprite = NewPreviewObject("Sprite", _previewBody).AddComponent<SpriteRenderer>();
-            Material material = AssetManager.Instance.TryLoad<Material>(SpriteMaterialPath);
+            // 编辑器预览直接读资源库：AssetManager 是运行时单例，退出 Play 后可能已销毁
+            Material material = AssetDatabase.LoadAssetAtPath<Material>($"{AssetAddress.ResRoot}{SpriteMaterialPath}.mat");
             if (material != null) _previewSprite.sharedMaterial = material;
 
             if (_manifest != null && _manifest.model != null)
@@ -174,7 +209,7 @@ namespace KiHan.Editor
             _paneCamera.nearClipPlane = 0.01f;
             _paneCamera.farClipPlane = BattleViewSpace.FarDistance + BattleViewSpace.CameraDistance;
 
-            SceneVisibilityManager.instance.DisablePicking(_previewRoot, true);
+            // 不调用 SceneVisibilityManager.DisablePicking：对预览这类 DontSave 临时对象调用会在编辑器底层崩溃 (SceneDataContainer::ResetFlagInChildren)
         }
 
         private static GameObject NewPreviewObject(string name, Transform parent)
@@ -240,11 +275,11 @@ namespace KiHan.Editor
         /// </summary>
         private void SyncPreview(ActionData a)
         {
-            if (!_scenePreview || a == null || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            // Play 切换、编译、导入资源期间不动场景对象 (场景与资源处于中间状态)
+            if (!_scenePreview || a == null || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
 
             string signature = $"{_selected}|{_frame}|{_previewFacingLeft}|{JsonUtility.ToJson(a)}";
             if (signature == _previewSignature && _previewRoot != null) return;
-            _previewSignature = signature;
 
             EnsurePreviewRoot();
             if (_previewAction != _selected)
@@ -265,6 +300,8 @@ namespace KiHan.Editor
             if (_sceneFollowCamera || _frameSceneOnce) FrameSceneView(_previewCam);
             _frameSceneOnce = false;
             SceneView.RepaintAll();
+            // 全部摆放完才记下签名：中途出错时下次绘制重试，不会停在半成品状态
+            _previewSignature = signature;
         }
 
         private bool ModelAnim(AnimationFrameData anim) =>
@@ -425,7 +462,6 @@ namespace KiHan.Editor
             GameObject instance = Instantiate(prefab, _previewRoot.transform, false);
             instance.name = $"#{index} {asset}";
             SetPreviewFlags(instance);
-            SceneVisibilityManager.instance.DisablePicking(instance, true);
             effect = new PreviewEffect
             {
                 Asset = asset,
@@ -442,7 +478,7 @@ namespace KiHan.Editor
         {
             if (string.IsNullOrEmpty(key)) return null;
             GameObject prefab = _manifest != null ? _manifest.FindResource<GameObject>(key) : null;
-            return prefab != null ? prefab : AssetManager.Instance.TryLoad<GameObject>(key);
+            return prefab != null ? prefab : AssetDatabase.LoadAssetAtPath<GameObject>($"{AssetAddress.ResRoot}{key}.prefab");
         }
 
         /// <summary>
@@ -510,7 +546,42 @@ namespace KiHan.Editor
             return Vector2Int.zero;
         }
 
-        private static bool IsFollow(in ActionEventData ev) => ev.bind && !ev.screen && !ev.worldPos.IsSet;
+        private static bool IsFollow(in ActionEventData ev) => ev.bind && !ev.screen && !ev.overlay && !ev.worldPos.IsSet;
+
+        private static float OverlayZoomOf(in ActionEventData ev) =>
+            Mathf.Max(0.01f, ActionData.ParseFP(string.IsNullOrEmpty(ev.overlayZoom) ? "1" : ev.overlayZoom).AsFloat());
+
+        private PreviewOverlayRegion GetPreviewRegion(float zoom)
+        {
+            int key = Mathf.RoundToInt(zoom * 1000f);
+            foreach (PreviewOverlayRegion r in _previewRegions)
+            {
+                if (r.Key == key) return r;
+            }
+
+            var origin = new Vector3(0f, OverlayEffectLayer.RegionOriginY + _previewRegions.Count * OverlayEffectLayer.RegionSpacing, 0f);
+            Camera cam = NewPreviewObject($"OverlayCamera_x{zoom:0.##}", _previewRoot.transform).AddComponent<Camera>();
+            cam.enabled = false;
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.Depth;
+            cam.cullingMask = 1 << PreviewLayer;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = OverlayEffectLayer.CameraBack + BattleViewSpace.FarDistance;
+            var region = new PreviewOverlayRegion { Key = key, Origin = origin, Camera = cam, Size = BaseOrthoSize * zoom };
+            _previewRegions.Add(region);
+            return region;
+        }
+
+        /// <summary>
+        /// 叠加层特效的跟随点：bind 时为角色脚底在战斗画面上的位置换算到叠加层 (同 OverlayEffectLayer.FollowPoint)，否则为画面中心
+        /// </summary>
+        private Vector3 OverlayFollowPoint(PreviewOverlayRegion region, in ActionEventData ev)
+        {
+            if (!ev.bind || _previewCam.Size <= 0f) return Vector3.zero;
+            Vector3 feet = _previewBody != null ? _previewBody.position : BattleViewSpace.GroundToWorld(0f, 0f);
+            Vector3 d = Quaternion.Euler(0f, 0f, -_previewCam.Roll) * new Vector3(feet.x - _previewCam.Center.x, feet.y - _previewCam.Center.y, 0f);
+            return d * (region.Size / _previewCam.Size);
+        }
 
         /// <summary>
         /// 独立特效 (不跟随) 的世界坐标 (未加前后层次)：与 SceneManager.PlayActionEffect 一致
@@ -541,6 +612,19 @@ namespace KiHan.Editor
             Vector3 scale = effect.Prefab.transform.localScale;
             scale.x = Mathf.Abs(scale.x) * sign;
 
+            if (ev.overlay)
+            {
+                PreviewOverlayRegion region = GetPreviewRegion(OverlayZoomOf(ev));
+                effect.Region = region;
+                t.SetParent(_previewRoot.transform, false);
+                t.position = region.Origin + OverlayFollowPoint(region, ev) +
+                             new Vector3(sign * ev.offset.x * BattleViewSpace.PixelToWorld, ev.offset.y * BattleViewSpace.PixelToWorld, ActionData.ParseFP(ev.depth).AsFloat());
+                t.rotation = Quaternion.identity;
+                t.localScale = scale;
+                return;
+            }
+
+            effect.Region = null;
             if (IsFollow(ev))
             {
                 t.SetParent(_previewBody, false);
@@ -556,7 +640,8 @@ namespace KiHan.Editor
                 pos.z = Mathf.Clamp(pos.z + depth, BattleViewSpace.EffectNearestZ, BattleViewSpace.EffectFarthestZ);
                 t.position = pos;
             }
-            t.rotation = Quaternion.identity;
+            // upright：转到触发帧的镜头旋转 (同 SceneManager.PlayActionEffect)，画面上保持制作时的方向
+            t.rotation = ev.upright ? Quaternion.Euler(0f, 0f, EvaluateCamera(a, anim, ev.frame).Roll) : Quaternion.identity;
             t.localScale = scale;
         }
 
@@ -569,7 +654,13 @@ namespace KiHan.Editor
             AnimationFrameData anim = CurrentAnim(a);
             float sign = PreviewSign;
 
-            if (ev.worldPos.IsSet)
+            if (ev.overlay)
+            {
+                PreviewOverlayRegion region = GetPreviewRegion(OverlayZoomOf(ev));
+                Vector3 local = (world - region.Origin - OverlayFollowPoint(region, ev)) / BattleViewSpace.PixelToWorld;
+                ev.offset = new Vector2Int(Mathf.RoundToInt(local.x * sign), Mathf.RoundToInt(local.y));
+            }
+            else if (ev.worldPos.IsSet)
             {
                 float depthY = ActionData.ParseFP(ev.worldPos.y).AsFloat();
                 ev.worldPos.x = FormatNumber(world.x);
@@ -846,21 +937,31 @@ namespace KiHan.Editor
             t.position = new Vector3(_previewCam.Center.x + pan.x, _previewCam.Center.y + pan.y, -(BattleViewSpace.CameraDistance + 1f));
             _paneCamera.orthographicSize = size;
             _paneCamera.aspect = paneAspect;
+
+            // 叠加层相机按同样的取景换算到各自区域：战斗画面 (黄框) 对应叠加层的整幅画面，预览区的缩放 / 平移同比例带过去，不随镜头旋转
+            foreach (PreviewOverlayRegion region in _previewRegions)
+            {
+                float k = _previewCam.Size > 0f ? region.Size / _previewCam.Size : 1f;
+                region.Camera.transform.SetPositionAndRotation(region.Origin + new Vector3(_panePan.x * k, _panePan.y * k, -OverlayEffectLayer.CameraBack), Quaternion.identity);
+                region.Camera.orthographicSize = size * k;
+                region.Camera.aspect = paneAspect;
+            }
         }
 
-        private Vector2 WorldToPane(Rect rect, Vector3 world)
+        private Vector2 WorldToPane(Rect rect, Vector3 world, Camera cam = null)
         {
-            Vector3 vp = _paneCamera.WorldToViewportPoint(world);
+            Vector3 vp = (cam != null ? cam : _paneCamera).WorldToViewportPoint(world);
             return new Vector2(rect.x + vp.x * rect.width, rect.y + (1f - vp.y) * rect.height);
         }
 
         /// <summary>
-        /// 预览区坐标 -> 世界坐标 (z 取 worldZ 平面)
+        /// 预览区坐标 -> 世界坐标 (z 取 worldZ 平面)；cam 为叠加层区域相机时换算到该区域
         /// </summary>
-        private Vector3 PaneToWorld(Rect rect, Vector2 point, float worldZ)
+        private Vector3 PaneToWorld(Rect rect, Vector2 point, float worldZ, Camera cam = null)
         {
-            var vp = new Vector3((point.x - rect.x) / rect.width, 1f - (point.y - rect.y) / rect.height, worldZ - _paneCamera.transform.position.z);
-            Vector3 world = _paneCamera.ViewportToWorldPoint(vp);
+            Camera c = cam != null ? cam : _paneCamera;
+            var vp = new Vector3((point.x - rect.x) / rect.width, 1f - (point.y - rect.y) / rect.height, worldZ - c.transform.position.z);
+            Vector3 world = c.ViewportToWorldPoint(vp);
             world.z = worldZ;
             return world;
         }
@@ -894,6 +995,15 @@ namespace KiHan.Editor
             _paneCamera.targetTexture = _paneTexture;
             _paneCamera.Render();
             _paneCamera.targetTexture = null;
+            foreach (PreviewOverlayRegion region in _previewRegions)
+            {
+                bool used = false;
+                foreach (PreviewEffect effect in _previewEffects.Values) used |= effect.Visible && effect.Region == region;
+                if (!used) continue;
+                region.Camera.targetTexture = _paneTexture;
+                region.Camera.Render();
+                region.Camera.targetTexture = null;
+            }
             GUI.DrawTexture(rect, _paneTexture, ScaleMode.StretchToFill, false);
 
             GUI.BeginClip(rect);
@@ -930,7 +1040,7 @@ namespace KiHan.Editor
             foreach (KeyValuePair<int, PreviewEffect> pair in _previewEffects)
             {
                 if (!pair.Value.Visible || pair.Value.Instance == null || pair.Key >= events.Length) continue;
-                Vector2 p = WorldToPane(rect, pair.Value.Instance.transform.position);
+                Vector2 p = WorldToPane(rect, pair.Value.Instance.transform.position, pair.Value.Region?.Camera);
                 bool selected = selectedEvent && _selection.Index == pair.Key;
                 Handles.color = Color.black;
                 Handles.DrawSolidDisc(p, Vector3.forward, selected ? 7f : 5f);
@@ -974,7 +1084,7 @@ namespace KiHan.Editor
                         if (a.events != null && _paneDragIndex < a.events.Length &&
                             _previewEffects.TryGetValue(_paneDragIndex, out PreviewEffect effect) && effect.Instance != null)
                         {
-                            ApplyEffectPosition(a, _paneDragIndex, PaneToWorld(rect, e.mousePosition, effect.Instance.transform.position.z));
+                            ApplyEffectPosition(a, _paneDragIndex, PaneToWorld(rect, e.mousePosition, effect.Instance.transform.position.z, effect.Region?.Camera));
                         }
                     }
                     else
@@ -1028,7 +1138,7 @@ namespace KiHan.Editor
             foreach (KeyValuePair<int, PreviewEffect> pair in _previewEffects)
             {
                 if (!pair.Value.Visible || pair.Value.Instance == null || pair.Key >= count) continue;
-                float d = Vector2.Distance(WorldToPane(rect, pair.Value.Instance.transform.position), mouse);
+                float d = Vector2.Distance(WorldToPane(rect, pair.Value.Instance.transform.position, pair.Value.Region?.Camera), mouse);
                 if (d >= bestDist) continue;
                 bestDist = d;
                 best = pair.Key;
@@ -1238,7 +1348,8 @@ namespace KiHan.Editor
                 EditorGUILayout.HelpBox($"找不到特效 {ev.asset}", MessageType.Error);
             }
 
-            string mode = ev.worldPos.IsSet ? "世界坐标 (worldPos)：拖动改横向与高度"
+            string mode = ev.overlay ? $"最上层 (overlay，镜头倍率 {OverlayZoomOf(ev):0.##})：offset 相对画面中心{(ev.bind ? " (bind：相对角色在画面上的位置)" : string.Empty)}，不随镜头移动 / 缩放 / 旋转"
+                : ev.worldPos.IsSet ? "世界坐标 (worldPos)：拖动改横向与高度"
                 : ev.screen ? "画面 (screen)：offset 相对触发时的镜头中心"
                 : IsFollow(ev) ? "跟随角色 (bind)：offset 相对锚点，随角色移动"
                 : "触发位置：offset 相对触发帧的锚点 / 脚底，之后不随角色移动";
@@ -1258,6 +1369,35 @@ namespace KiHan.Editor
                 if (GUILayout.Button("Scene 中定位") && _previewEffects.TryGetValue(index, out PreviewEffect effect) && SceneView.lastActiveSceneView != null)
                 {
                     SceneView.lastActiveSceneView.LookAt(effect.Instance.transform.position);
+                }
+                GUI.enabled = true;
+            }
+
+            // 同一特效在本动作里多次触发 (如 408 每 10 帧一次) 时，拖动只改当前这一条：提供一键同步位置
+            int same = 0, differ = 0;
+            for (int i = 0; i < a.events.Length; i++)
+            {
+                if (i == index || a.events[i].asset != ev.asset || ParseEventType(a.events[i]) != ActionEventType.Effect) continue;
+                same++;
+                if (a.events[i].offset != ev.offset || a.events[i].depth != ev.depth) differ++;
+            }
+            if (same > 0)
+            {
+                if (differ > 0) EditorGUILayout.HelpBox($"本动作里还有 {same} 条 {Path.GetFileName(ev.asset)} 事件，其中 {differ} 条的位置 / 前后层次与这条不同；拖动只改当前这一条。", MessageType.Warning);
+                GUI.enabled = differ > 0;
+                if (GUILayout.Button($"把 offset 与 depth 同步到其余 {same} 条 {Path.GetFileName(ev.asset)}"))
+                {
+                    Undo.RecordObject(_state, "同步特效位置");
+                    for (int i = 0; i < a.events.Length; i++)
+                    {
+                        if (i == index || a.events[i].asset != ev.asset || ParseEventType(a.events[i]) != ActionEventType.Effect) continue;
+                        ActionEventData other = a.events[i];
+                        other.offset = ev.offset;
+                        other.depth = ev.depth;
+                        a.events[i] = other;
+                    }
+                    MarkDirty();
+                    GUIUtility.ExitGUI();
                 }
                 GUI.enabled = true;
             }
