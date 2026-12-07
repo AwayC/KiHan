@@ -795,8 +795,21 @@ namespace KiHan.Editor
                 }
             }
 
-            DrawChipRows("去向", outgoing);
-            DrawChipRows("来源", incoming);
+            _showOutgoing = DrawRefsFoldout(_showOutgoing, "去向", outgoing);
+            _showIncoming = DrawRefsFoldout(_showIncoming, "来源", incoming);
+        }
+
+        [SerializeField] private bool _showOutgoing;
+        [SerializeField] private bool _showIncoming;
+
+        /// <summary>
+        /// 可折叠的跳转按钮组：标题带数量，默认折叠
+        /// </summary>
+        private bool DrawRefsFoldout(bool expanded, string title, List<KeyValuePair<string, string>> refs)
+        {
+            expanded = EditorGUILayout.Foldout(expanded, $"{title} ({refs.Count})", true);
+            if (expanded) DrawChipRows(title, refs);
+            return expanded;
         }
 
         private float CenterWidth => Mathf.Max(320f, position.width - ListWidth - InspectorWidth - 12f);
