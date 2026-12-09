@@ -243,6 +243,56 @@ static class Program
             Check(Throws<InvalidOperationException>(() => replay.AppendFrame(new RoomFrame { FrameId = replay.FrameCount + 2, InputFrames = new Dictionary<byte, InputFrame>() })), "录制帧号不连续拒绝");
         }
 
+        Console.WriteLine("== 7. 回放录制 (P7)：按 BattleManager 的做法录制、落盘、离线重放 ==");
+        {
+            CharacterFactory.ClearTemplates();
+            PlayerLoadout[] a = DevRoster.Lineup(DevRoster.Ranged, DevRoster.Heavy, DevRoster.Melee);
+            PlayerLoadout[] b = DevRoster.Lineup(DevRoster.Melee, DevRoster.Melee, DevRoster.Heavy);
+            BattleReplayRecorder recorder = BattleReplayRecorder.Begin(ReplaySource.UnityClient, 31, BattleIdentity.DataHash, a, b, 0, 0, "unity 测试");
+            BattleSession session = BattleSession.CreateMatch(new MapLogic(), a, b, HpMode.Normal);
+            IBotBrain b1 = MeleeBotBrain.Create(), b2 = MeleeBotBrain.Create();
+            var frame = new RoomFrame { PlayerCount = 2, InputFrames = new Dictionary<byte, InputFrame> { [1] = new InputFrame(), [2] = new InputFrame() } };
+            uint end = 0;
+            int winner = -1, hp1 = 0, hp2 = 0;
+            uint f = 0;
+            while (recorder.Recording && f < 18000)
+            {
+                f++;
+                frame.FrameId = f;
+                foreach (InputFrame input in frame.InputFrames.Values) { input.FrameId = f; input.JoyStickDir = JoystickDir.None; input.Buttons = ButtonMask.None; }
+                b1.Think(session.P1, session.P2, f, frame.InputFrames[1]);
+                b2.Think(session.P2, session.P1, f, frame.InputFrames[2]);
+                BattleTickEvents events = session.Tick(frame);
+                recorder.Record(frame, session.ComputeStateHash());
+                if ((events & BattleTickEvents.MatchFinished) != 0)
+                {
+                    end = f;
+                    winner = session.WinnerSlot;
+                    hp1 = session.HpOf(BattleSession.P1Slot);
+                    hp2 = session.HpOf(BattleSession.P2Slot);
+                    recorder.Finish(winner, hp1, hp2, f);
+                }
+            }
+            Check(end > 0 && recorder.Replay.FrameCount == end + BattleReplayRecorder.TailFrames && !recorder.Recording && recorder.IsValid,
+                $"第 {end} 帧结束后再录 {BattleReplayRecorder.TailFrames} 帧停止：共 {recorder.Replay.FrameCount} 帧，每帧一个哈希 ({recorder.Replay.Hashes.Count})");
+            string dir = Path.Combine(Path.GetTempPath(), "kihan-replay-test-" + Environment.ProcessId);
+            string path = recorder.Save(dir, new DateTime(2026, 12, 9, 8, 30, 0));
+            BattleReplay loadedReplay = BattleReplay.Load(path);
+            ReplayVerifier.Result r = ReplayVerifier.Run(loadedReplay);
+            Check(Path.GetFileName(path) == "replay_UnityClient_31_20261209_083000.khrp" && r.Ok && r.HashesChecked == (int)loadedReplay.FrameCount && r.FinishedFrame == end && r.WinnerGameId == winner
+                && loadedReplay.WinnerGameId == winner && loadedReplay.P1Hp == hp1 && loadedReplay.P2Hp == hp2 && loadedReplay.EndFrame == end && loadedReplay.Source == ReplaySource.UnityClient
+                && loadedReplay.Players[0].Lineup[1].characterId == DevRoster.Heavy && loadedReplay.Players[0].Lineup[0].secret == "dev_scroll",
+                $"落盘 {Path.GetFileName(path)}，离线重放 {r.HashesChecked} 个哈希全部一致，结果 (胜者 {r.WinnerGameId}、第 {r.FinishedFrame} 帧、血量 {hp1}/{hp2}) 与录制一致");
+            Directory.Delete(dir, true);
+
+            BattleReplayRecorder gap = BattleReplayRecorder.Begin(ReplaySource.UnityClient, 1, "", a, b);
+            var g = new RoomFrame { PlayerCount = 2, InputFrames = new Dictionary<byte, InputFrame> { [1] = new InputFrame(), [2] = new InputFrame() } };
+            foreach (uint id in new uint[] { 1, 2, 4, 5 }) { g.FrameId = id; gap.Record(g, id); }
+            Check(!gap.IsValid && !gap.Recording && gap.Replay.FrameCount == 2 && gap.InvalidReason.Contains("第 4 帧") && gap.Save(dir, DateTime.Now) == null && !Directory.Exists(dir),
+                $"中途漏交一帧：录制失效并停止，不保存 ({gap.InvalidReason})");
+            Check(Throws<ArgumentException>(() => BattleReplayRecorder.Begin(ReplaySource.UnityClient, 1, "", Array.Empty<PlayerLoadout>(), b)), "空阵容拒绝");
+        }
+
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
         return _fail == 0 ? 0 : 1;
     }

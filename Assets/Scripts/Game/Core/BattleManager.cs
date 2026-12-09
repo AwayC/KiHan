@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using TrueSync;
 using KiHan.Asset;
@@ -143,6 +144,18 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
     private PlayerLoadout _p2Loadout = new PlayerLoadout { characterId = DefaultCharacterId };
     private HpMode _hpMode;
     private IBotBrain _bot;
+
+    /// <summary>
+    /// 回放录制 (3v3，调试配置 recordReplay 或命令行 -recordReplay 开启)；退出战斗时保存
+    /// </summary>
+    private BattleReplayRecorder _recorder;
+
+    /// <summary>
+    /// 回放保存目录：编辑器为工程根目录下的 Replays，打包后为 persistentDataPath/Replays
+    /// </summary>
+    public static string ReplayDirectory => Application.isEditor
+        ? Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Replays")
+        : Path.Combine(Application.persistentDataPath, "Replays");
 
     /// <summary>
     /// 开局地图 (训练场换人重开时沿用当前地图)；为 null 时用地图注册表的默认地图
@@ -311,8 +324,59 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
         // 生成物实例与视图、动作事件特效全部在加载阶段预建 (局内不再 Load / 新建实例)
         SceneManager.Instance.PrewarmSpawnViews(Session.SpawnPool.Instances);
 
+        BeginReplayRecording();
+
         PlayerLoadout localLoadout = LocalSlot == P2Slot ? _p2Loadout : _p1Loadout;
         GameFlow.Instance.OnBattleLoaded(new KiHan.UI.BattleHudArgs { Mode = Mode, P1 = P1, P2 = P2, Local = LocalCharacter, LocalLoadout = localLoadout, Training = Training });
+    }
+
+    /// <summary>
+    /// 3v3 开始录制回放 (阵容 + 全部确认帧 + 每帧状态哈希)：调试配置 recordReplay 或命令行 -recordReplay 开启
+    /// </summary>
+    private void BeginReplayRecording()
+    {
+        _recorder = null;
+        if (Mode == BattleMode.Training || !ReplayRecordingEnabled()) return;
+        uint p1Uid = 0, p2Uid = 0;
+        if (IsOnline)
+        {
+            PlayerInfo me = LobbyManager.Instance != null ? LobbyManager.Instance.MyPlayerInfo : null;
+            uint uid = me != null ? me.uid : 0;
+            if (LocalSlot == P2Slot) p2Uid = uid;
+            else p1Uid = uid;
+        }
+        string dataHash = IsOnline ? BattleIdentity.DataHash : LogicDataHash.Resolve();
+        _recorder = BattleReplayRecorder.Begin(ReplaySource.UnityClient, (int)roomId, dataHash, P1Lineup, P2Lineup, p1Uid, p2Uid,
+            $"unity {Application.version} {Mode} local_slot {LocalSlot}");
+        Debug.Log($"[BattleManager] 开始录制回放 ({Mode}，data_hash {dataHash})");
+    }
+
+    private static bool ReplayRecordingEnabled()
+    {
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-recordReplay") >= 0) return true;
+        DebugConfig dbg = AssetManager.Instance.Load<DebugConfig>(DebugConfig.DefaultPath);
+        return dbg != null && dbg.recordReplay;
+    }
+
+    private void SaveReplay()
+    {
+        BattleReplayRecorder recorder = _recorder;
+        _recorder = null;
+        if (recorder == null) return;
+        if (!recorder.IsValid)
+        {
+            Debug.LogWarning($"[BattleManager] 回放录制无效，未保存: {recorder.InvalidReason}");
+            return;
+        }
+        try
+        {
+            string path = recorder.Save(ReplayDirectory, DateTime.Now);
+            if (path != null) Debug.Log($"[BattleManager] 回放已保存: {path} ({recorder.Replay.FrameCount} 帧，胜者 {recorder.Replay.WinnerGameId})");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[BattleManager] 保存回放失败: {e.Message}");
+        }
     }
 
     /// <summary>
@@ -391,6 +455,11 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
         if (!GameFlow.Instance.IsGameRunning || Session == null) return;
 
         BattleTickEvents events = Session.Tick(frame);
+        if (_recorder != null && _recorder.Recording)
+        {
+            _recorder.Record(frame, Session.ComputeStateHash());
+            if ((events & BattleTickEvents.MatchFinished) != 0) _recorder.Finish(Session.WinnerSlot, Session.HpOf(P1Slot), Session.HpOf(P2Slot), frame.FrameId);
+        }
         if ((events & BattleTickEvents.FightersSwapped) != 0) OnFightersSwapped();
         if ((events & BattleTickEvents.MatchFinished) != 0 && IsOnline)
         {
@@ -436,6 +505,7 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
             KcpNetworkManager.Instance.Disconnect();
         }
 
+        SaveReplay();
         BattleSession session = Session;
         Session = null;
         LocalCharacter = null;
