@@ -45,6 +45,7 @@ Tests/LogicTests/
   Jump/                # 跳跃/滞空逐帧轨迹 + 确定性哈希
   HitGC/               # 连续命中 1000 帧的托管分配
   Match/               # 3v3 车轮战对局 (BattleMatch)：阶段时长、KO / 时间耗尽 / 平局、换人请求、整场结果与完胜
+  Headless/            # Unity 替身语义：组件生命周期 (AddComponent / SetActive 触发 Awake)、JsonUtility 的 Unity 序列化规则
   Hurt/ Stride/        # 历史逐帧打印用例 (人工核对，无断言)
   run_all.sh
 ```
@@ -81,6 +82,10 @@ Tests/LogicTests/
    - 教训：曾有 `Mathf.Max` 替身直接返回第一个参数，掩盖了帧时长计算的问题。
 3. 逻辑层新用到 Unity API 导致编译失败时，在替身中按真实语义补充。
 4. `Stubs/ButtonMask.cs` 是 `Assets/Scripts/Managers/InputManager.cs` 中 `ButtonMask` 的副本，修改原枚举时必须同步。
+5. 替身同时服务于服务端的无头客户端与校验器 (它们用同一份逻辑代码重放确认帧)，因此以下行为按 Unity 语义实现，并由 `Headless/` 用例覆盖：
+   - 组件生命周期：新建 `GameObject` 默认激活；`AddComponent` 在已激活时立即 `Awake`，失活时添加的组件在首次 `SetActive(true)` 时按添加顺序 `Awake` (各一次)；`Destroy` 为空操作。
+   - `JsonUtility` (`Stubs/JsonUtilityStub.cs`)：字段选择、类型支持与 Unity 序列化规则一致；缺失或类型不符的字段保持构造后的值，读取后 null 的 `string` / 数组 / `List` / `[Serializable]` class 规范化为 `""` / 空 / 默认对象 (testing.md 四.3 的"未配置的 class 实例化为默认对象")；JSON 不合法 (含注释、尾逗号) 抛出 `ArgumentException`。与 Unity 的一致性由数据包中的解析校验转储复核 (`LogicDataPack`)。
+   - `KiHan.Asset.AssetManager` (`Stubs/AssetStubs.cs`)：无头环境没有资源系统，`Load` 恒为 null；注册表由数据包加载器注入。
 
 ### 6. 扩展
 
