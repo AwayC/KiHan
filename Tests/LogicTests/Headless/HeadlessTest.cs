@@ -161,6 +161,34 @@ static class Program
             Check(Debug.ErrorCount == errors, $"SetAllActions 无报错 ({Debug.LastError})");
         }
 
+        Console.WriteLine("== 5. CharacterFactory：角色包清单 (代码构造) → BuildTemplate → 装配实例，Awake 后组件引用完整 ==");
+        {
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "action_template.json"));
+            var manifest = ScriptableObject.CreateInstance<KiHan.Config.CharacterManifest>();
+            manifest.id = 99901;
+            manifest.actions = new TextAsset(text);
+            var keys = new HashSet<string>();
+            foreach (ActionData d in JsonUtility.FromJson<ActionDataContainer>(text).data) keys.Add(d.animKey);
+            foreach (string key in keys)
+            {
+                AnimationFrameData clip = Anim(6);
+                clip.name = key;
+                manifest.animations.Add(clip);
+            }
+            manifest.animations.Add(null); // 清单中的空引用被忽略 (FindAll(clip != null))
+            CharacterTemplate template = CharacterFactory.BuildTemplate(manifest);
+            Check(template.Actions.Count == 8 && template.Anims.Length == keys.Count && template.Skills.Length == 0,
+                $"模板: 动作 {template.Actions.Count} (预期 8)，动画 {template.Anims.Length} (预期 {keys.Count})，技能 {template.Skills.Length}");
+            Check(template.CritRate == FP.Parse("0.15") && template.CritMultiplier == FP.Parse("1.5"),
+                $"暴击参数取清单字段初始值 (rate={template.CritRate.AsFloat()} mult={template.CritMultiplier.AsFloat()})");
+            var info = new SpawnInfo { id = "clone", type = SpawnType.Actor, initialActionId = "idle" };
+            CharacterObj entity = CharacterFactory.CreateSpawn(template, info);
+            Check(entity.input != null && entity.action.command == entity.input && entity.action.Owner == entity && entity.Brain != null,
+                "Actor 生成物带输入组件与大脑，动作控制器拿到输入组件与主人");
+            Check(entity.action.CurrentAction.id == "idle" && entity.CharacterId == 99901 && entity.gameObject.activeSelf,
+                $"装配后处于默认动作 {entity.action.CurrentAction.id}，CharacterId={entity.CharacterId}");
+        }
+
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
         return _fail == 0 ? 0 : 1;
     }

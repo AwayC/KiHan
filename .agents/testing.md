@@ -90,7 +90,7 @@ Tests/LogicTests/
 ### 6. 扩展
 
 - 新增测试工程：`Tests/LogicTests/<Name>/<Name>.csproj` 导入 `../LogicSources.props`，并把 `<Name>` 加入 `run_all.sh` 的列表。
-- 逻辑层新增源码目录：同步更新 `LogicSources.props` 的 `Compile Include`。逻辑层不得引用表现层 / Managers 代码，否则无法在 L1 编译 (这也是第五节建 asmdef 的前提)。
+- 逻辑层新增源码目录：同步更新 `LogicSources.props` 的 `Compile Include`。仓库根的 `KiHan.Logic.csproj` (netstandard2.1 类库，供服务端无头客户端与校验器引用) 导入同一份 `LogicSources.props`，不需要另外维护。逻辑层不得引用表现层 / Managers 代码，否则无法在 L1 编译 (这也是第五节建 asmdef 的前提)。
 
 ---
 
