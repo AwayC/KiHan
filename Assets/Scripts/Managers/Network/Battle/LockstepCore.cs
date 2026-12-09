@@ -43,7 +43,10 @@ namespace KiHan.Network.Battle
         private double _clock;
         private double _lastTickClock;
 
-        private readonly SortedList<uint, RoomFrame> _serverFrames = new SortedList<uint, RoomFrame>();
+        /// <summary>
+        /// 已到达未执行的确认帧 (按帧号查找，不依赖顺序)。用 Dictionary：增删查不分配 (.NET 的 SortedList.ContainsKey 每次分配)
+        /// </summary>
+        private readonly Dictionary<uint, RoomFrame> _serverFrames = new Dictionary<uint, RoomFrame>(64);
 
         /// <summary>采样并登记该帧号的本机输入 (按帧号从 1 起连续调用)</summary>
         public Action<uint> CaptureInput;

@@ -160,6 +160,32 @@ namespace KiHan.Network.Battle
             }
             return frame;
         }
+
+        /// <summary>
+        /// 第 frameIndex 帧写入已有的确认帧 (复用实例，局内不分配)：InputFrames 按 game_id 1..playerCount 补齐，多余的槽位移除
+        /// </summary>
+        public void CopyTo(int frameIndex, RoomFrame frame)
+        {
+            uint frameId = FirstFrame + (uint)frameIndex;
+            frame.FrameId = frameId;
+            frame.PlayerCount = PlayerCount;
+            if (frame.InputFrames == null) frame.InputFrames = new Dictionary<byte, InputFrame>(PlayerCount);
+            for (int p = 0; p < PlayerCount; p++)
+            {
+                if (!frame.InputFrames.TryGetValue((byte)(p + 1), out InputFrame input) || input == null)
+                {
+                    input = new InputFrame();
+                    frame.InputFrames[(byte)(p + 1)] = input;
+                }
+                input.FrameId = frameId;
+                input.JoyStickDir = JoystickOf(frameIndex, p);
+                input.Buttons = ButtonsOf(frameIndex, p);
+            }
+            if (frame.InputFrames.Count > PlayerCount)
+            {
+                for (int id = PlayerCount + 1; id <= MaxPlayers; id++) frame.InputFrames.Remove((byte)id);
+            }
+        }
     }
 
     /// <summary>

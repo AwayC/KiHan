@@ -534,6 +534,8 @@ static class Program
             Check(LobbyCmd.Login == 1001 && LobbyCmd.MatchGameNtf == 1007 && LobbyCmd.GetOnlineCount == 1009, "命令号与 lobby-api.md 一致");
         }
 
+        ClientScenes.Run(Check);
+
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
         return _fail == 0 ? 0 : 1;
     }

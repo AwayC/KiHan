@@ -102,6 +102,14 @@ namespace KiHan.Network.Battle
         /// </summary>
         public int Accept(FramePacket packet, Action<RoomFrame> deliver)
         {
+            return Accept(packet, (p, i) => deliver(p.ToRoomFrame(i)));
+        }
+
+        /// <summary>
+        /// 同上，新帧以 (包, 包内下标) 交给 deliver (调用方自行复用 RoomFrame，局内不分配)
+        /// </summary>
+        public int Accept(FramePacket packet, Action<FramePacket, int> deliver)
+        {
             if (packet.InputAck > InputAck) InputAck = packet.InputAck;
             int fresh = 0;
             for (int i = 0; i < packet.Count; i++)
@@ -121,7 +129,7 @@ namespace KiHan.Network.Battle
                 }
                 _received[slot] = true;
                 fresh++;
-                deliver(packet.ToRoomFrame(i));
+                deliver(packet, i);
             }
             while (true)
             {

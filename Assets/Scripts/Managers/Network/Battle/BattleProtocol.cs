@@ -206,4 +206,56 @@ namespace KiHan.Network.Battle
             return true;
         }
     }
+
+    /// <summary>
+    /// 战斗服地址：1007 MatchGameNtf.game_udp_addr ("ip:port"、"host:port" 或 "[ipv6]:port")；为空时回退为网关 IP + 鉴权返回的 udp_port
+    /// </summary>
+    public static class BattleEndpoint
+    {
+        /// <summary>
+        /// 解析 "host:port"；格式错误或端口不在 1..65535 返回 false
+        /// </summary>
+        public static bool TryParse(string address, out string host, out ushort port)
+        {
+            host = null;
+            port = 0;
+            if (string.IsNullOrWhiteSpace(address)) return false;
+            string text = address.Trim();
+            string portText;
+            if (text.StartsWith("["))
+            {
+                int close = text.IndexOf(']');
+                if (close < 2 || close + 1 >= text.Length || text[close + 1] != ':') return false;
+                host = text.Substring(1, close - 1);
+                portText = text.Substring(close + 2);
+            }
+            else
+            {
+                int colon = text.LastIndexOf(':');
+                if (colon <= 0 || colon != text.IndexOf(':')) return false;
+                host = text.Substring(0, colon);
+                portText = text.Substring(colon + 1);
+            }
+            if (!int.TryParse(portText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int value) || value < 1 || value > ushort.MaxValue)
+            {
+                host = null;
+                return false;
+            }
+            port = (ushort)value;
+            return true;
+        }
+
+        /// <summary>
+        /// 选定战斗服地址：game_udp_addr 有效时用它 (返回 true)，否则用回退地址 (返回 false；game_udp_addr 非空但格式错误时 error 给出原因)
+        /// </summary>
+        public static bool Resolve(string gameUdpAddr, string fallbackHost, int fallbackPort, out string host, out ushort port, out string error)
+        {
+            error = null;
+            if (TryParse(gameUdpAddr, out host, out port)) return true;
+            if (!string.IsNullOrWhiteSpace(gameUdpAddr)) error = $"game_udp_addr 格式错误: {gameUdpAddr}，回退为网关地址";
+            host = fallbackHost;
+            port = fallbackPort > 0 && fallbackPort <= ushort.MaxValue ? (ushort)fallbackPort : (ushort)0;
+            return false;
+        }
+    }
 }

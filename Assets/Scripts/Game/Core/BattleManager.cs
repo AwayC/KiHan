@@ -9,7 +9,9 @@ using KiHan.DebugTools;
 using KiHan.Logic;
 using KiHan.Logic.AI;
 using KiHan.Math;
+using KiHan.Logic.Data;
 using KiHan.Network;
+using KiHan.Network.Battle;
 using KiHan.View.Render;
 using Managers;
 
@@ -37,10 +39,21 @@ public class OnlineBattleFactory : IBattleFactory
         var gateway = GatewayManager.Instance;
         if (gateway != null && gateway.IsAuthed)
         {
-            KcpNetworkManager.Instance.Connect(gateway.ServerIp, (ushort)gateway.UdpPort, gateway.ConnId, gateway.ConnKey);
-            LockstepManager.Instance.Init(KcpNetworkManager.Instance, LockstepManager.OnlineInputDelayFrames);
-            var req = new EnterRoomReq { room_id = (int)roomId };
-            KcpNetworkManager.Instance.SendMsg(2001, req.Serialize());
+            // 战斗服地址：匹配成功 (1007) 给出的 game_udp_addr，为空时回退为网关 IP + udp_port
+            MatchGameNtf match = LobbyManager.Instance != null ? LobbyManager.Instance.LastMatch : null;
+            BattleEndpoint.Resolve(match != null ? match.game_udp_addr : null, gateway.ServerIp, gateway.UdpPort, out string host, out ushort port, out string error);
+            if (error != null) Debug.LogWarning($"[OnlineBattleFactory] {error}");
+
+            // 进房上报的逻辑身份 (服务器加载的逻辑与数据不同则拒绝进房 -3005)
+            BattleIdentity.DataHash = LogicDataHash.Resolve();
+
+            KcpNetworkManager kcp = KcpNetworkManager.Instance;
+            kcp.OnDisconnected -= LockstepManager.Instance.NotifyDisconnected;
+            kcp.OnDisconnected += LockstepManager.Instance.NotifyDisconnected;
+            kcp.Connect(host, port);
+            LockstepManager.Instance.Init(kcp, LockstepManager.OnlineInputDelayFrames);
+            // 握手完成前的可靠消息由通道排队，连上后发出
+            LockstepManager.Instance.EnterRoom((int)roomId, gateway.ConnId, gateway.ConnKey);
         }
         else
         {
@@ -254,6 +267,7 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
     {
         // 绑定帧同步回调 (须在连接网络前，单机虚拟网络会同步派发开局消息)
         LockstepManager.Instance.OnExecuteFrame = OnBattleTick;
+        LockstepManager.Instance.StateHashSource = TryGetStateHash;
         LockstepManager.Instance.OnGameStart -= OnGameStart;
         LockstepManager.Instance.OnGameStart += OnGameStart;
 
@@ -358,6 +372,20 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
         _bot.Think(p2, p1, frameId, frame);
     }
 
+    /// <summary>
+    /// 第 frameId 帧执行后的状态哈希 (联机每 30 帧上报，服务器校验用)；本帧没有推进会话 (未就绪 / 跳过) 时不上报
+    /// </summary>
+    private bool TryGetStateHash(uint frameId, out ulong hash)
+    {
+        if (Session == null || Session.World.FrameId != frameId)
+        {
+            hash = 0;
+            return false;
+        }
+        hash = Session.ComputeStateHash();
+        return true;
+    }
+
     public void OnBattleTick(RoomFrame frame)
     {
         if (!GameFlow.Instance.IsGameRunning || Session == null) return;
@@ -399,6 +427,7 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
         Debug.Log("[BattleManager] 正在清理战斗资源...");
         GameFlow.Instance.SetGameRunning(false);
         LockstepManager.Instance.OnExecuteFrame = null;
+        LockstepManager.Instance.StateHashSource = null;
         LockstepManager.Instance.StopGame();
 
         if (VirtualNetworkManager.Instance != null) VirtualNetworkManager.Instance.Stop();
