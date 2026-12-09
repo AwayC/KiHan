@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using KiHan.Logic;
+using KiHan.Math;
 using TrueSync;
 using UnityEngine;
 
@@ -187,6 +188,53 @@ static class Program
                 "Actor 生成物带输入组件与大脑，动作控制器拿到输入组件与主人");
             Check(entity.action.CurrentAction.id == "idle" && entity.CharacterId == 99901 && entity.gameObject.activeSelf,
                 $"装配后处于默认动作 {entity.action.CurrentAction.id}，CharacterId={entity.CharacterId}");
+        }
+
+        Console.WriteLine("== 6. 注入注册表 (DevRoster)：按角色 ID 装配、秘卷替换秘卷技能 CD、基础包继承，人机对打能命中 ==");
+        {
+            int errors = Debug.ErrorCount;
+            DevRoster.Install();
+            bool known = Array.TrueForAll(DevRoster.Ids, CharacterFactory.IsKnown);
+            Check(known && !CharacterFactory.IsKnown(12345), "开发角色全部可用，未注册的 ID 不可用");
+            CharacterTemplate melee = CharacterFactory.GetTemplate(DevRoster.Melee);
+            CharacterTemplate heavy = CharacterFactory.GetTemplate(DevRoster.Heavy);
+            Check(melee.Actions.Count == 17 && melee.Skills.Length == 5 && melee.Spawns.Count == 1 && melee.Buffs.Count == 1 && melee.ChakraStart == 1,
+                $"近战模板: 动作 {melee.Actions.Count}/17 技能 {melee.Skills.Length}/5 生成物 {melee.Spawns.Count}/1 Buff {melee.Buffs.Count}/1 初始查克拉 {melee.ChakraStart}/1");
+            ActionInfo heavyAtk = heavy.Actions.Find(a => a.id == "attack1");
+            bool sameSkills = heavy.Skills.Length == melee.Skills.Length && Array.TrueForAll(heavy.Skills, s => Array.Exists(melee.Skills, m => m.id == s.id && m.cooldownTicks == s.cooldownTicks));
+            Check(heavy.Actions.Count == 17 && sameSkills && heavy.ChakraStart == melee.ChakraStart && heavy.Spawns.Count == 1 && heavyAtk.attacks[0].attack == FP.Parse("80"),
+                $"重型继承基础包 (动作 {heavy.Actions.Count}，技能沿用基础包={sameSkills})，普攻 1 覆盖为 {heavyAtk.attacks[0].attack.AsFloat()} (预期 80)");
+            Check(Debug.ErrorCount == errors, $"加载无报错 ({Debug.LastError})");
+
+            CharacterObj p1 = CharacterFactory.Create(DevRoster.Melee, 1, 1, 1, new FPVector3(FP.Parse("-2"), FP.Zero, FP.Zero), false, DevRoster.Scroll);
+            CharacterObj p2 = CharacterFactory.Create(DevRoster.Heavy, 2, 2, 2, new FPVector3(FP.Parse("2"), FP.Zero, FP.Zero), true);
+            int secret = p1.Skills.IndexOfButton(CommandKey.Secret);
+            Check(secret >= 0 && p1.Skills.GetSkill(secret).cooldownTicks == GameConfig.LOGIC_FPS * 15 && p1.Skills.GetSkill(secret).buff == "dev_rage",
+                $"佩戴秘卷后秘卷技能 CD {p1.Skills.GetSkill(secret).cooldownTicks} 帧 (预期 LOGIC_FPS×15={GameConfig.LOGIC_FPS * 15})，Buff {p1.Skills.GetSkill(secret).buff}");
+            Check(melee.Skills[secret].cooldownTicks == GameConfig.LOGIC_FPS * 20, "模板的秘卷技能不被修改 (仍为 20 秒)");
+
+            var world = new BattleWorld(new MapLogic());
+            var pool = new SpawnPool();
+            world.Spawner = pool;
+            pool.Prewarm(DevRoster.Melee);
+            pool.Prewarm(DevRoster.Heavy);
+            world.AddCharacter(p1);
+            world.AddCharacter(p2);
+            KiHan.Logic.AI.IBotBrain b1 = KiHan.Logic.AI.MeleeBotBrain.Create(), b2 = KiHan.Logic.AI.MeleeBotBrain.Create();
+            var frame = new RoomFrame { InputFrames = new Dictionary<byte, InputFrame> { [1] = new InputFrame(), [2] = new InputFrame() } };
+            int spawned = 0;
+            for (uint f = 1; f <= 900; f++)
+            {
+                frame.FrameId = f;
+                foreach (InputFrame input in frame.InputFrames.Values) { input.FrameId = f; input.JoyStickDir = JoystickDir.None; input.Buttons = ButtonMask.None; }
+                b1.Think(p1, p2, f, frame.InputFrames[1]);
+                b2.Think(p2, p1, f, frame.InputFrames[2]);
+                world.Tick(frame);
+                spawned += world.Spawned.Count;
+            }
+            Check(p1.Hp < p1.maxHp && p2.Hp < p2.maxHp, $"900 帧人机对打双方都掉血 (P1 {p1.Hp.AsFloat()} / P2 {p2.Hp.AsFloat()})");
+            Check(spawned > 0, $"技能 2 产生过生成物 ({spawned} 个)");
+            Check(Debug.ErrorCount == errors, $"对打过程无报错 ({Debug.LastError})");
         }
 
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
