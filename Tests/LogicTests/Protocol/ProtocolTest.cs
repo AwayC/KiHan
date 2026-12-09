@@ -512,6 +512,28 @@ static class Program
             RunLossy(seed: 13, loss: 0.5, delayMs: 150, jitterMs: 80, reorder: 0.2, dup: 0.1, frames: 600);
         }
 
+        Console.WriteLine("== 10. 大厅消息 1001~1009：双向编解码、1007 新增 game_udp_addr ==");
+        {
+            var ntf = new MatchGameNtf { err_code = 0, room_id = "42", position = 2, room_snapshot_json = "{\"1p\":1}", game_udp_addr = "10.0.0.5:7777" };
+            MatchGameNtf n2 = MatchGameNtf.Deserialize(ntf.Serialize());
+            Check(n2.room_id == "42" && n2.position == 2 && n2.room_snapshot_json == "{\"1p\":1}" && n2.game_udp_addr == "10.0.0.5:7777", "MatchGameNtf 往返 (含 game_udp_addr)");
+            var old = new MatchGameNtf { room_id = "42", position = 1 };
+            Check(MatchGameNtf.Deserialize(old.Serialize()).game_udp_addr == null, "game_udp_addr 为空时不写出 (客户端回退为网关 IP + udp_port)");
+            var info = new PlayerInfo { uid = 3000000001u, nickname = "测试", data_json = "{\"win\":3}" };
+            LoginRsp l2 = LoginRsp.Deserialize(new LoginRsp { err_code = 0, player = info }.Serialize());
+            Check(l2.player.uid == 3000000001u && l2.player.nickname == "测试" && l2.player.data_json == "{\"win\":3}", "LoginRsp 往返 (uid > 2^31、UTF-8 昵称)");
+            Check(LoginRsp.Deserialize(new LoginRsp { err_code = -2202 }.Serialize()).err_code == -2202, "LoginRsp -2202 (玩家不存在)");
+            Check(CreateRoleReq.Deserialize(new CreateRoleReq { nickname = "bot_001" }.Serialize()).nickname == "bot_001" && CreateRoleRsp.Deserialize(new CreateRoleRsp { err_code = -2201 }.Serialize()).err_code == -2201,
+                "CreateRole 往返");
+            Check(MatchGameReq.Deserialize(new MatchGameReq { character_id = 99001 }.Serialize()).character_id == 99001 && MatchGameRsp.Deserialize(new MatchGameRsp().Serialize()).err_code == 0,
+                "MatchGame 往返");
+            MatchStopRsp st = MatchStopRsp.Deserialize(new MatchStopRsp { success = true }.Serialize());
+            Check(st.success && GetOnlineCountRsp.Deserialize(new GetOnlineCountRsp { online_count = 200 }.Serialize()).online_count == 200
+                && GetPlayerDataRsp.Deserialize(new GetPlayerDataRsp { player = info }.Serialize()).player.uid == info.uid && LogoutRsp.Deserialize(new LogoutRsp { err_code = -2000 }.Serialize()).err_code == -2000,
+                "MatchStop / GetOnlineCount / GetPlayerData / Logout 往返");
+            Check(LobbyCmd.Login == 1001 && LobbyCmd.MatchGameNtf == 1007 && LobbyCmd.GetOnlineCount == 1009, "命令号与 lobby-api.md 一致");
+        }
+
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
         return _fail == 0 ? 0 : 1;
     }
