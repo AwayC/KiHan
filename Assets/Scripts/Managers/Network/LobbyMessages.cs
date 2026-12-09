@@ -26,6 +26,7 @@ namespace KiHan.Network
                 if (fieldNumber == 1) obj.uid = (uint)reader.ReadInt32();
                 else if (fieldNumber == 2) obj.nickname = reader.ReadString();
                 else if (fieldNumber == 3) obj.data_json = reader.ReadString();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -52,6 +53,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.player = PlayerInfo.Deserialize(reader.ReadMessage());
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -80,6 +82,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -114,6 +117,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.online_count = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -140,6 +144,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.player = PlayerInfo.Deserialize(reader.ReadMessage());
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -168,6 +173,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -194,6 +200,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.success = reader.ReadInt32() == 1;
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -216,6 +223,7 @@ namespace KiHan.Network
                 else if (fieldNumber == 2) obj.room_id = reader.ReadString();
                 else if (fieldNumber == 3) obj.position = reader.ReadInt32();
                 else if (fieldNumber == 4) obj.room_snapshot_json = reader.ReadString();
+                else reader.SkipField(wireType);
             }
             return obj;
         }

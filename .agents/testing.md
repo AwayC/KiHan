@@ -47,6 +47,7 @@ Tests/LogicTests/
   Match/               # 3v3 车轮战对局 (BattleMatch)：阶段时长、KO / 时间耗尽 / 平局、换人请求、整场结果与完胜
   Headless/            # Unity 替身语义：组件生命周期 (AddComponent / SetActive 触发 Awake)、JsonUtility 的 Unity 序列化规则
   Session/             # 逻辑状态哈希 (BattleStateHash) 与对局会话 (BattleSession)：逐帧确定性、哈希敏感性、零分配
+  Protocol/            # 网络协议编解码 (Protobuf 工具、战斗帧包、冗余窗口与 ack、帧同步时钟)
   Shared/              # 测试共用：DevRoster (代码构造的开发角色包，注入注册表)
   Hurt/ Stride/        # 历史逐帧打印用例 (人工核对，无断言)
   run_all.sh

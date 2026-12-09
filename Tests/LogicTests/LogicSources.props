@@ -18,5 +18,7 @@
     <Compile Include="$(Scripts)Game/LogicCommon.cs;$(Scripts)Game/GameConfig.cs;$(Scripts)Game/MapLogic.cs" />
     <Compile Include="$(Scripts)Anim/*.cs;$(Scripts)Managers/Network/Protocol.cs" />
     <Compile Include="$(Scripts)Game/AI/*.cs;$(Scripts)Game/Training/*.cs" />
+    <!-- 共享网络协议 (纯 C#)：Unity 客户端、无头客户端、服务器共用 -->
+    <Compile Include="$(Scripts)Managers/Network/ProtoUtil.cs;$(Scripts)Managers/Network/GameMessages.cs;$(Scripts)Managers/Network/LobbyMessages.cs" />
   </ItemGroup>
 </Project>

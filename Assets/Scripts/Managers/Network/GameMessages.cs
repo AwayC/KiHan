@@ -17,6 +17,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.room_id = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.player_list_json = reader.ReadString();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -49,6 +50,7 @@ namespace KiHan.Network
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.snapshot = RoomSnapshot.Deserialize(reader.ReadMessage());
                 else if (fieldNumber == 3) obj.my_game_id = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -77,6 +79,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -93,6 +96,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.room_id = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -129,6 +133,7 @@ namespace KiHan.Network
                 {
                     obj.frame = DeserializeRoomFrame(reader.ReadMessage());
                 }
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -153,6 +158,7 @@ namespace KiHan.Network
                     {
                         if (mapField == 1) key = mapReader.ReadInt32();
                         else if (mapField == 2) val = mapReader.ReadMessage();
+                        else mapReader.SkipField(mapWire);
                     }
 
                     if (val != null && val.Length >= 2)
@@ -165,6 +171,7 @@ namespace KiHan.Network
                         frame.InputFrames[(byte)key] = input;
                     }
                 }
+                else reader.SkipField(wireType);
             }
             return frame;
         }
@@ -203,6 +210,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.err_code = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -221,6 +229,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.room_id = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.winner_uid = (uint)reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -255,6 +264,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.game_id = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.emoji_id = reader.ReadInt32();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -284,6 +294,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.character_id = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.secret = reader.ReadString();
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -320,6 +331,7 @@ namespace KiHan.Network
             {
                 if (fieldNumber == 1) obj.game_id = reader.ReadInt32();
                 else if (fieldNumber == 2) obj.members.Add(LineupMember.Deserialize(reader.ReadMessage()));
+                else reader.SkipField(wireType);
             }
             return obj;
         }
@@ -337,6 +349,7 @@ namespace KiHan.Network
             while (reader.ReadTag(out int fieldNumber, out int wireType))
             {
                 if (fieldNumber == 1) obj.lineups.Add(PlayerLineup.Deserialize(reader.ReadMessage()));
+                else reader.SkipField(wireType);
             }
             return obj;
         }
