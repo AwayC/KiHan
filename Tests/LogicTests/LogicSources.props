@@ -4,7 +4,7 @@
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <NoWarn>CS0618;CS0649;CS0414;CS0169;CS0067</NoWarn>
+    <NoWarn>CS0618;CS0649;CS0414;CS0169;CS0067;SYSLIB0023</NoWarn>
     <Scripts>$(MSBuildThisFileDirectory)../../Assets/Scripts/</Scripts>
   </PropertyGroup>
   <ItemGroup>
@@ -17,7 +17,7 @@
     <Compile Include="$(Scripts)Game/Physics/*.cs;$(Scripts)Game/Method/*.cs" />
     <Compile Include="$(Scripts)Game/LogicCommon.cs;$(Scripts)Game/GameConfig.cs;$(Scripts)Game/MapLogic.cs" />
     <Compile Include="$(Scripts)Anim/*.cs;$(Scripts)Managers/Network/Protocol.cs" />
-    <Compile Include="$(Scripts)Game/AI/*.cs;$(Scripts)Game/Training/*.cs" />
+    <Compile Include="$(Scripts)Game/AI/*.cs;$(Scripts)Game/Training/*.cs;$(Scripts)Game/Data/*.cs" />
     <!-- 共享网络协议 (纯 C#)：Unity 客户端、无头客户端、服务器共用 -->
     <Compile Include="$(Scripts)Managers/Network/ProtoUtil.cs;$(Scripts)Managers/Network/GameMessages.cs;$(Scripts)Managers/Network/LobbyMessages.cs" />
     <Compile Include="$(Scripts)Managers/Network/Battle/*.cs;$(Scripts)3rd/kcp2k/**/*.cs" />
