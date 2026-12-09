@@ -48,7 +48,7 @@ Tests/LogicTests/
   Headless/            # Unity 替身语义：组件生命周期 (AddComponent / SetActive 触发 Awake)、JsonUtility 的 Unity 序列化规则
   Session/             # 逻辑状态哈希 (BattleStateHash) 与对局会话 (BattleSession)：逐帧确定性、哈希敏感性、零分配
   Protocol/            # 网络协议编解码 (Protobuf 工具、战斗帧包、冗余窗口与 ack、帧同步时钟)
-  Data/                # 逻辑数据包 (P2)：导出 → 加载还原，模板与对局逐帧一致、data_hash、JSON 解析一致性检查
+  Data/                # 逻辑数据包 (P2)：导出 → 加载还原，模板与对局逐帧一致、data_hash、JSON 解析一致性检查；回放格式与离线重放校验
   Shared/              # 测试共用：DevRoster (代码构造的开发角色包，注入注册表)
   Hurt/ Stride/        # 历史逐帧打印用例 (人工核对，无断言)
   run_all.sh

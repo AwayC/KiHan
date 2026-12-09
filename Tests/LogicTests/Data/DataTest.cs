@@ -80,6 +80,52 @@ static class Program
         return hashes;
     }
 
+    /// <summary>录一局 3v3 人机对打 (每帧哈希)，同时返回现场逐帧哈希与结果</summary>
+    static BattleReplay RecordMatch(out List<ulong> live, out int winner, out uint endFrame, out int hp1, out int hp2)
+    {
+        CharacterFactory.ClearTemplates();
+        var replay = new BattleReplay { LogicVersion = GameConfig.LOGIC_VERSION, DataHash = BattleIdentity.DataHash, RoomId = 4242, Source = ReplaySource.HeadlessClient, Note = "单元测试" };
+        var p1 = new ReplayPlayer { Uid = 10001, Nickname = "甲" };
+        p1.Lineup.AddRange(DevRoster.Lineup(DevRoster.Melee, DevRoster.Ranged, DevRoster.Heavy));
+        var p2 = new ReplayPlayer { Uid = 20002, Nickname = "乙" };
+        p2.Lineup.AddRange(DevRoster.Lineup(DevRoster.Heavy, DevRoster.Melee, DevRoster.Ranged));
+        replay.Players.Add(p1);
+        replay.Players.Add(p2);
+
+        BattleSession session = BattleSession.CreateMatch(new MapLogic(), replay.LineupOf(1), replay.LineupOf(2), HpMode.Normal);
+        IBotBrain b1 = MeleeBotBrain.Create(), b2 = MeleeBotBrain.Create();
+        var frame = new RoomFrame { PlayerCount = 2, InputFrames = new Dictionary<byte, InputFrame> { [1] = new InputFrame(), [2] = new InputFrame() } };
+        live = new List<ulong>();
+        winner = -1;
+        endFrame = 0;
+        hp1 = hp2 = 0;
+        for (uint f = 1; f <= 18000; f++)
+        {
+            frame.FrameId = f;
+            foreach (InputFrame input in frame.InputFrames.Values) { input.FrameId = f; input.JoyStickDir = JoystickDir.None; input.Buttons = ButtonMask.None; }
+            b1.Think(session.P1, session.P2, f, frame.InputFrames[1]);
+            b2.Think(session.P2, session.P1, f, frame.InputFrames[2]);
+            replay.AppendFrame(frame);
+            if ((session.Tick(frame) & BattleTickEvents.MatchFinished) != 0)
+            {
+                winner = session.WinnerSlot;
+                endFrame = f;
+                hp1 = session.HpOf(BattleSession.P1Slot);
+                hp2 = session.HpOf(BattleSession.P2Slot);
+            }
+            ulong hash = session.ComputeStateHash();
+            live.Add(hash);
+            replay.Hashes.Add(new ReplayHash(f, hash));
+            // 结束后再跑 30 帧 (联机时结束到双方停帧之间还会有帧)
+            if (endFrame != 0 && f >= endFrame + 30) break;
+        }
+        replay.WinnerGameId = winner;
+        replay.EndFrame = endFrame;
+        replay.P1Hp = hp1;
+        replay.P2Hp = hp2;
+        return replay;
+    }
+
     static int Main()
     {
         Console.WriteLine("== 1. 开发角色包导出：字节稳定、结构正确 ==");
@@ -141,6 +187,60 @@ static class Program
             wrong.format = LogicDataPack.CurrentFormat;
             wrong.characters[0].animations[0] = 999;
             Check(Throws<InvalidDataException>(() => LogicDataSet.Load(LogicDataPackBuilder.ToBytes(wrong))), "动画下标越界拒绝");
+        }
+
+        Console.WriteLine("== 5. 回放：录制 → 序列化 → 离线重放，逐帧哈希与结果一致 ==");
+        {
+            set.Install();
+            BattleReplay replay = RecordMatch(out List<ulong> live, out int liveWinner, out uint liveEnd, out int hp1, out int hp2);
+            byte[] data = replay.ToBytes();
+            BattleReplay loaded2 = BattleReplay.FromBytes(data);
+            Check(loaded2.ToBytes().SequenceEqual(data), $"序列化往返字节相同 ({data.Length} 字节，{replay.FrameCount} 帧，{replay.Hashes.Count} 个哈希)");
+            Check(loaded2.LogicVersion == GameConfig.LOGIC_VERSION && loaded2.DataHash == set.DataHash && loaded2.RoomId == 4242 && loaded2.Players[1].Uid == 20002
+                && loaded2.Players[0].Lineup.Count == 3 && loaded2.Players[0].Lineup[0].secret == "dev_scroll" && loaded2.Players[1].Lineup[2].characterId == DevRoster.Ranged && loaded2.Note == "单元测试",
+                "头部 (逻辑版本、data_hash、房间、uid、阵容、秘卷、备注) 往返一致");
+            var perFrame = new List<ulong>();
+            ReplayVerifier.Result r = ReplayVerifier.Run(loaded2, (f, h) => perFrame.Add(h));
+            Check(r.Ok && r.HashesChecked == live.Count && perFrame.SequenceEqual(live), $"重放 {r.FramesRun} 帧，逐帧哈希 {r.HashesChecked} 个全部一致");
+            Check(r.Finished && r.WinnerGameId == liveWinner && r.FinishedFrame == liveEnd && r.P1Hp == hp1 && r.P2Hp == hp2 && r.FinalHash == live[live.Count - 1],
+                $"重放结果一致: 第 {r.FinishedFrame} 帧结束，胜者 {r.WinnerGameId}，血量 {r.P1Hp}/{r.P2Hp}");
+
+            var sparse = BattleReplay.FromBytes(data);
+            sparse.Hashes.RemoveAll(h => h.Frame % BattleNetConfig.HashReportInterval != 0);
+            ReplayVerifier.Result rs = ReplayVerifier.Run(sparse);
+            Check(rs.Ok && rs.HashesChecked == sparse.Hashes.Count && rs.FinalHash == r.FinalHash, $"每 {BattleNetConfig.HashReportInterval} 帧一个哈希 (服务器回放) 也能校验: {rs.HashesChecked} 个");
+
+            var log = new ConfirmedFrameLog(2);
+            for (uint f = 1; f <= replay.FrameCount; f++) log.Append(replay.Frames, (int)(f - 1) * 4);
+            var fromLog = BattleReplay.FromBytes(data);
+            fromLog.SetFrames(log);
+            Check(fromLog.ToBytes().SequenceEqual(data), "服务器确认帧日志 (ConfirmedFrameLog) 写入回放与录制的完全相同");
+
+            var tampered = BattleReplay.FromBytes(data);
+            for (int f = 500; f < 560; f++) tampered.Frames[(f - 1) * 4] = (byte)(tampered.Frames[(f - 1) * 4] == 4 ? 0 : 4);
+            ReplayVerifier.Result rt = ReplayVerifier.Run(tampered);
+            Check(!rt.Ok && rt.FirstMismatchFrame >= 500 && rt.FirstMismatchFrame < 560, $"篡改第 500~559 帧 1P 摇杆：重放在第 {rt.FirstMismatchFrame} 帧发现不一致");
+            var fakeHash = BattleReplay.FromBytes(data);
+            fakeHash.Hashes[99] = new ReplayHash(fakeHash.Hashes[99].Frame, fakeHash.Hashes[99].Hash ^ 1);
+            ReplayVerifier.Result rf = ReplayVerifier.Run(fakeHash);
+            Check(!rf.Ok && rf.FirstMismatchFrame == 100 && rf.ActualHash == live[99], "回放里的哈希被改：在该帧报告 (期望 / 实际)");
+        }
+
+        Console.WriteLine("== 6. 回放格式校验 ==");
+        {
+            BattleReplay replay = RecordMatch(out _, out _, out _, out _, out _);
+            byte[] data = replay.ToBytes();
+            byte[] flipped = (byte[])data.Clone();
+            flipped[data.Length / 2] ^= 0x40;
+            Check(Throws<InvalidDataException>(() => BattleReplay.FromBytes(flipped)), "中间改 1 位：校验和不符拒绝");
+            Check(Throws<InvalidDataException>(() => BattleReplay.FromBytes(data.Take(data.Length - 20).ToArray())), "截断拒绝");
+            byte[] magic = (byte[])data.Clone();
+            magic[0] = (byte)'X';
+            Check(Throws<InvalidDataException>(() => BattleReplay.FromBytes(magic)), "文件头不符拒绝");
+            byte[] version = (byte[])data.Clone();
+            version[5] = 9;
+            Check(Throws<InvalidDataException>(() => BattleReplay.FromBytes(version)), "未知格式版本拒绝");
+            Check(Throws<InvalidOperationException>(() => replay.AppendFrame(new RoomFrame { FrameId = replay.FrameCount + 2, InputFrames = new Dictionary<byte, InputFrame>() })), "录制帧号不连续拒绝");
         }
 
         Console.WriteLine(_fail == 0 ? "全部通过" : $"失败 {_fail} 项");
