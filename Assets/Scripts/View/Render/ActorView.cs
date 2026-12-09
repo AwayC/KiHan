@@ -69,6 +69,8 @@ namespace KiHan.View.Render
         private ActorAfterimages _afterimages;
         private CharacterFootShadow _footShadow;
 
+        private ActorTwisterSwirl _swirl;
+
         // 逻辑帧快照 (x 横向, y 纵深, z 高度)
         private Vector3 _prevLogicPos;
         private Vector3 _currLogicPos;
@@ -88,6 +90,12 @@ namespace KiHan.View.Render
             /// </summary>
             public float Depth;
             public Vector2Int LastAnchor;
+
+            /// <summary>
+            /// 只在当前帧有锚点时显示 (Buff anchorOnly)：没有锚点的帧隐藏，重新出现时在锚点处重启拖尾
+            /// </summary>
+            public bool AnchorOnly;
+            public bool Hidden;
             public int ActionSerial;
             public bool StopOnActionEnd;
 
@@ -192,6 +200,7 @@ namespace KiHan.View.Render
         {
             StopBoundEffects();
             _afterimages?.Clear();
+            _swirl?.Stop();
             Character = null;
             gameObject.SetActive(false);
         }
@@ -204,12 +213,24 @@ namespace KiHan.View.Render
             // 残影复制精灵，用 3D 模型绘制时不支持
             if (ModelActive) return;
             if (_afterimages == null) _afterimages = new ActorAfterimages(_mainRenderer, transform);
+            // 表现事件先于本帧 LateUpdate 处理，主精灵还是上一次绘制的图：先按逻辑当前帧刷新再复制，否则留下的是上一帧
+            RenderFrame();
             _afterimages.Start(info);
+        }
+
+        /// <summary>
+        /// 动作事件 Distort：开始 (或以新参数重新开始) 虚化；duration 为 0 时立即结束
+        /// </summary>
+        public void StartDistort(in ViewEvent evt)
+        {
+            if (_swirl == null) _swirl = new ActorTwisterSwirl(Body);
+            _swirl.Start(evt);
         }
 
         private void OnDestroy()
         {
             _afterimages?.Destroy();
+            _swirl?.Destroy();
         }
 
         /// <summary>
@@ -218,7 +239,7 @@ namespace KiHan.View.Render
         /// <param name="follow">跟随型 (特效已由 EffectManager 挂到 Body 下)：逐帧对齐锚点并随朝向镜像；否则只跟踪停止条件</param>
         /// <param name="depth">跟随型相对角色的世界 Z 偏移 (负值在身前)</param>
         public void AttachEffect(int effectId, bool follow, string anchor, Vector2Int offset, float depth, int actionSerial, bool stopOnActionEnd,
-            int buffSerial = 0, string instance = null)
+            int buffSerial = 0, string instance = null, bool anchorOnly = false)
         {
             _boundEffects.Add(new BoundEffect
             {
@@ -227,12 +248,15 @@ namespace KiHan.View.Render
                 Anchor = anchor,
                 Offset = offset,
                 Depth = depth,
+                AnchorOnly = anchorOnly && !string.IsNullOrEmpty(anchor),
                 ActionSerial = actionSerial,
                 StopOnActionEnd = stopOnActionEnd,
                 BuffSerial = buffSerial,
                 Instance = instance
             });
             UpdateBoundEffects();
+            // 跟随特效到这里才对齐锚点与纵深：在最终位置重启拖尾 (EffectView.Init 时先关着)
+            if (follow && EffectManager.Instance.TryGetEffect(effectId, out EffectView view)) view.RestartTrails();
         }
 
         /// <summary>
@@ -301,13 +325,24 @@ namespace KiHan.View.Render
         }
 
         /// <summary>
-        /// 每个逻辑帧结算后调用：推进插值快照
+        /// 每个逻辑帧结算后调用：推进插值快照；从隐藏 (放逐 / 动作 hidden 区间) 重新出现的这一帧不插值，
+        /// 避免在隐藏前的位置闪一下再滑到出现的位置
         /// </summary>
         public void OnLogicTick()
         {
-            _prevLogicPos = _currLogicPos;
-            _currLogicPos = ReadLogicPos();
+            bool hidden = BodyHidden;
+            Vector3 next = ReadLogicPos();
+            _prevLogicPos = _wasHidden && !hidden ? next : _currLogicPos;
+            _currLogicPos = next;
+            _wasHidden = hidden;
         }
+
+        private bool _wasHidden;
+
+        /// <summary>
+        /// 本体不画：被放逐，或处于动作的 hidden 区间
+        /// </summary>
+        private bool BodyHidden => Character.Hurt == HurtState.Banished || (Character.action != null && Character.action.BodyHidden);
 
         /// <summary>
         /// 逻辑位置被瞬间改变 (如训练场瞬移) 后调用：插值起点与终点都对齐到当前逻辑位置并立即摆放，不从旧位置滑过去
@@ -344,11 +379,12 @@ namespace KiHan.View.Render
             ApplyTransform(Vector3.Lerp(_prevLogicPos, _currLogicPos, alpha));
             RenderFrame();
             _afterimages?.Tick(Time.deltaTime);
+            _swirl?.Tick(Time.deltaTime, Character.action != null ? Character.action.ActionSerial : 0, BodyHidden);
             UpdateBoundEffects();
         }
 
         /// <summary>
-        /// 跟随特效逐帧定位到当前动画帧的锚点 (锚点本帧缺失时沿用上次位置) 并随朝向镜像；
+        /// 跟随特效逐帧定位到当前动画帧的锚点 (锚点本帧缺失时沿用上次位置；anchorOnly 的特效改为隐藏) 并随朝向镜像；
         /// 特效已自然结束则注销，所属动作已结束且要求停止时提前回收
         /// </summary>
         private void UpdateBoundEffects()
@@ -379,10 +415,19 @@ namespace KiHan.View.Render
 
                 if (!bound.Follow) continue;
 
-                if (!string.IsNullOrEmpty(bound.Anchor) && TryGetAnchor(frame, bound.Anchor, out Vector2Int anchor))
+                bool appeared = false;
+                if (!string.IsNullOrEmpty(bound.Anchor))
                 {
-                    bound.LastAnchor = anchor;
+                    bool found = TryGetAnchor(frame, bound.Anchor, out Vector2Int anchor);
+                    if (found) bound.LastAnchor = anchor;
+                    if (bound.AnchorOnly && bound.Hidden == found)
+                    {
+                        bound.Hidden = !found;
+                        appeared = found;
+                        view.gameObject.SetActive(found);
+                    }
                     _boundEffects[i] = bound;
+                    if (bound.Hidden) continue;
                 }
 
                 Vector2Int px = bound.LastAnchor + bound.Offset;
@@ -395,6 +440,7 @@ namespace KiHan.View.Render
                 Vector3 scale = t.localScale;
                 scale.x = flip ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);
                 t.localScale = scale;
+                if (appeared) view.RestartTrails();
             }
         }
 
@@ -439,8 +485,8 @@ namespace KiHan.View.Render
                 ? anim.CurrentAnimData.GetCurrentFrameData(anim.CurrentStepIndex)
                 : null;
 
-            // 动作 hidden 区间：本体、额外图层与脚下阴影都隐藏 (原版消失 → 瞬移 → 出现)
-            bool hidden = Character.action != null && Character.action.BodyHidden;
+            // 动作 hidden 区间 (原版消失 → 瞬移 → 出现) 与被放逐期间：本体、额外图层与脚下阴影都隐藏
+            bool hidden = BodyHidden;
             bool shadow = Character.Hittable && !hidden;
             if (_footShadow.EnableShadow != shadow) _footShadow.EnableShadow = shadow;
 

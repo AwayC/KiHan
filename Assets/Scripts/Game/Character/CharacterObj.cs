@@ -290,6 +290,31 @@ namespace KiHan.Logic
         /// </summary>
         public CharacterObj GrabTarget { get; private set; }
 
+        /// <summary>
+        /// 放逐自己的角色 (攻击者的根主人，仅 Hurt == Banished 时有效)：其 recall 指令可提前召回
+        /// </summary>
+        public CharacterObj BanishedBy { get; private set; }
+
+        /// <summary>
+        /// 剩余放逐逻辑帧数 (仅 Hurt == Banished 时有效)
+        /// </summary>
+        public int BanishTicks { get; private set; }
+
+        /// <summary>
+        /// 到时回来后的僵直逻辑帧数 (放逐攻击的 hitStun)
+        /// </summary>
+        private int _banishReturnStun;
+
+        /// <summary>
+        /// 被召回 (或放逐者离场) 时的击飞 (放逐攻击的 launch，x 沿放逐者朝向)：配置了就浮空后落地，否则地面按僵直回来
+        /// </summary>
+        private LaunchInfo _banishReturnLaunch;
+
+        /// <summary>
+        /// 到时回来的位置与击飞 (放逐攻击的 banishReturn)
+        /// </summary>
+        private BanishReturnInfo _banishTimeout;
+
         private string _grabAnchorName;
 
         /// <summary>
@@ -341,7 +366,7 @@ namespace KiHan.Logic
         /// <summary>
         /// 是否无敌 (起身期间与起身后的追加时间)：不产生任何命中，不受伤害与任何效果
         /// </summary>
-        public bool IsInvincible => Hurt == HurtState.Standup || InvincibleTicks > 0 || Despawning;
+        public bool IsInvincible => Hurt == HurtState.Standup || Hurt == HurtState.Banished || InvincibleTicks > 0 || Despawning;
 
         /// <summary>
         /// 替身后的虚化 (表现层半透明)：从替身开始到替身带来的无敌 (替身动作 + 起身后无敌) 结束
@@ -474,6 +499,20 @@ namespace KiHan.Logic
                 if (LieTicks <= 0) EnterStandup();
             }
 
+            // 放逐倒计时：到时在放逐者 (根主人) 脚底 + banishReturn.offset 处回来，面向放逐者 (放逐者不在了则在原处)
+            if (Hurt == HurtState.Banished && --BanishTicks <= 0)
+            {
+                CharacterObj banisher = BanishedBy;
+                if (banisher != null && banisher.World == World)
+                {
+                    FPVector3 pos = banisher.EventPoint(null, _banishTimeout.offset);
+                    World?.Map?.ClampPlanar(ref pos);
+                    motion.Reset(pos);
+                    FacingLeft = !banisher.FacingLeft;
+                }
+                ReturnFromBanish(_banishReturnStun, _banishTimeout.launch.enabled ? _banishTimeout.launch : _banishReturnLaunch);
+            }
+
             // 站在地上死亡 (如没有受击动作的伤害)：直接倒地，不再起身
             if (IsDead && Spawn == null && Hurt == HurtState.None && motion.IsGrounded) EnterLying();
 
@@ -503,8 +542,8 @@ namespace KiHan.Logic
         {
             LastPhysicsEvent = PhysicsEvent.None;
 
-            // 被抓取时位置由抓取者在 UpdateGrab 中设置
-            if (action == null || Hurt == HurtState.Grabbed) return LastPhysicsEvent;
+            // 被抓取时位置由抓取者在 UpdateGrab 中设置；放逐期间位置冻结
+            if (action == null || Hurt == HurtState.Grabbed || Hurt == HurtState.Banished) return LastPhysicsEvent;
 
             FPVector3 delta;
             if (UnderForceMove)
@@ -675,6 +714,66 @@ namespace KiHan.Logic
         }
 
         /// <summary>
+        /// 被放逐：隐藏 (表现层)、不可被命中、位置冻结、不能行动；松开自己的抓取，清除速度、外力、吸附与僵直 / 倒地计时
+        /// </summary>
+        public void EnterBanished(CharacterObj banisher, int ticks, int returnStunTicks, LaunchInfo returnLaunch, BanishReturnInfo timeout)
+        {
+            ReleaseGrab();
+            Hurt = HurtState.Banished;
+            BanishedBy = banisher;
+            BanishTicks = ticks;
+            _banishReturnStun = returnStunTicks;
+            _banishReturnLaunch = returnLaunch;
+            _banishTimeout = timeout;
+            StunTicks = 0;
+            LieTicks = 0;
+            GrabbedBy = null;
+            motion.Launch(FP.Zero);
+            motion.ClearPlanarVelocity();
+            ClearForceMove();
+            StopSuction();
+            action?.Lock(true);
+        }
+
+        /// <summary>
+        /// 结束放逐 (被召回或放逐者离场，召回方先设置位置与朝向)：按放逐攻击的 launch 回来
+        /// </summary>
+        public void ReturnFromBanish(int stunTicks) => ReturnFromBanish(stunTicks, _banishReturnLaunch);
+
+        /// <summary>
+        /// 结束放逐：配置了 launch 时按它击飞 (浮空后落地，x 沿放逐者朝向)；否则在空中转为击飞下落，地面按 stunTicks 僵直 (0 直接回到默认动作)
+        /// </summary>
+        private void ReturnFromBanish(int stunTicks, LaunchInfo launch)
+        {
+            if (Hurt != HurtState.Banished) return;
+            CharacterObj banisher = BanishedBy;
+            Hurt = HurtState.None;
+            BanishedBy = null;
+            BanishTicks = 0;
+            if (launch.enabled)
+            {
+                bool left = banisher != null ? banisher.FacingLeft : !FacingLeft;
+                motion.Launch(launch.z);
+                motion.SetPlanarVelocity(left ? -launch.x : launch.x, launch.y);
+                EnterLaunch();
+                PreorderHurtFlow(HurtActionIds.Float);
+            }
+            else if (motion.Position.z > FP.Zero)
+            {
+                EnterLaunch();
+                PreorderHurtFlow(HurtActionIds.Fall);
+            }
+            else if (stunTicks > 0)
+            {
+                EnterStun(stunTicks);
+            }
+            else
+            {
+                ExitHurt();
+            }
+        }
+
+        /// <summary>
         /// 起身：播放 standup，期间无敌；不再受吸附等持续效果影响
         /// </summary>
         private void EnterStandup()
@@ -839,6 +938,8 @@ namespace KiHan.Logic
             IsPhantom = false;
             GrabbedBy = null;
             GrabTarget = null;
+            BanishedBy = null;
+            BanishTicks = 0;
             ClearForceMove();
             StopSuction();
             HitRecords.Clear();
@@ -863,6 +964,8 @@ namespace KiHan.Logic
             IsPhantom = false;
             GrabbedBy = null;
             GrabTarget = null;
+            BanishedBy = null;
+            BanishTicks = 0;
             ClearForceMove();
             StopSuction();
             HitRecords.Clear();

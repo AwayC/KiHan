@@ -1,5 +1,6 @@
 using System;
 using KiHan.Asset;
+using KiHan.View.Effects;
 using UnityEngine;
 using UnityEngine.Playables;
 
@@ -45,11 +46,22 @@ namespace KiHan.View.Render
         private PlayableDirector _director;
         private ParticleSystem[] _particles;
         private SpriteRenderer[] _spriteRenderers;
+        private TrailRenderer[] _trails;
+
+        /// <summary>
+        /// 拖尾在预制体里的开关 (首次扫描记录，重启拖尾时按它恢复)
+        /// </summary>
+        private bool[] _trailEnabled;
 
         private bool _isRecycled = true;
         private bool _loop;
         private float _elapsed;
         private float _nextCheck;
+
+        /// <summary>
+        /// 中段重复 (根节点组件，首次扫描时添加；每次播放按 EffectData 设置)
+        /// </summary>
+        private FxTimeWarp _warp;
 
         /// <summary>
         /// 预制体自身的缩放 (x 取正，首次播放时记录)：脱离角色 (Detach) 后缩放会并入角色缩放，复用时按它复原
@@ -75,11 +87,22 @@ namespace KiHan.View.Render
             if (_director == null) _director = GetComponentInChildren<PlayableDirector>(true);
             if (_particles == null) _particles = GetComponentsInChildren<ParticleSystem>(true);
             if (_spriteRenderers == null) _spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+            if (_trails == null)
+            {
+                _trails = GetComponentsInChildren<TrailRenderer>(true);
+                _trailEnabled = new bool[_trails.Length];
+                for (int i = 0; i < _trails.Length; i++) _trailEnabled[i] = _trails[i].enabled;
+            }
             if (_nodes == null)
             {
                 _nodes = GetComponentsInChildren<Transform>(true);
                 _nodeLayers = new int[_nodes.Length];
                 for (int i = 0; i < _nodes.Length; i++) _nodeLayers[i] = _nodes[i].gameObject.layer;
+            }
+            if (_warp == null)
+            {
+                _warp = GetComponent<FxTimeWarp>();
+                if (_warp == null) _warp = gameObject.AddComponent<FxTimeWarp>();
             }
         }
 
@@ -142,6 +165,7 @@ namespace KiHan.View.Render
             _loop = loop;
             _elapsed = 0f;
             _nextCheck = CheckInterval;
+            _warp.Set(data.RepeatFrom, data.RepeatTo, data.Repeat);
 
             // 1. 面向翻转
             if (!_hasBaseScale)
@@ -176,6 +200,11 @@ namespace KiHan.View.Render
                 transform.SetPositionAndRotation(data.WorldPos + offset, rotation);
             }
 
+            // 拖尾按世界坐标记录轨迹，且从启用时的位置开始记录：对象池先在生成点启用、再挂到角色身上，不重启会从生成点拉出一条直线。
+            // 独立特效此处已是最终位置，直接重启；跟随特效由 ActorView 对齐锚点 / 纵深后调用 RestartTrails
+            if (data.BindView == null) RestartTrails();
+            else SetTrailsEnabled(false);
+
             // 3. 触发全类型动画播放
             PlayAllAnimationDrivers();
         }
@@ -186,6 +215,24 @@ namespace KiHan.View.Render
         public void Detach()
         {
             transform.SetParent(null, true);
+        }
+
+        /// <summary>
+        /// 在当前位置重新开始拖尾：先关闭再清空轨迹，再按预制体的开关打开 (重新启用时以当前位置为起点)
+        /// </summary>
+        public void RestartTrails()
+        {
+            SetTrailsEnabled(false);
+            for (int i = 0; i < _trails.Length; i++)
+            {
+                _trails[i].Clear();
+                _trails[i].enabled = _trailEnabled[i];
+            }
+        }
+
+        private void SetTrailsEnabled(bool enabled)
+        {
+            for (int i = 0; i < _trails.Length; i++) _trails[i].enabled = enabled && _trailEnabled[i];
         }
 
         /// <summary>
@@ -237,17 +284,17 @@ namespace KiHan.View.Render
 
             _elapsed += Time.deltaTime;
 
-            // 优先根据配置的保底时间
+            // 优先根据配置的保底时间 (原版 KHEffectComponent 的 m_fLifeTime；中段重复多出的时间顺延)
             if (fallbackDuration > 0f)
             {
-                if (_elapsed >= fallbackDuration) RecycleSelf();
+                if (_elapsed >= fallbackDuration + _warp.Extra) RecycleSelf();
                 return;
             }
 
             if (_elapsed < _nextCheck) return;
             _nextCheck += CheckInterval;
 
-            if (_elapsed >= MaxLifetime || (_elapsed > MinLifetime && !IsStillPlaying()))
+            if (_elapsed >= MaxLifetime + _warp.Extra || (_elapsed > MinLifetime + _warp.Extra && !IsStillPlaying()))
             {
                 RecycleSelf();
             }

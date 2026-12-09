@@ -74,6 +74,12 @@ namespace KiHan.Logic
         private List<PreorderActionInfo> _preorderActions = new List<PreorderActionInfo>(16);
 
         /// <summary>
+        /// 进入帧指令跳转的连续当场裁决次数上限 (互相跳转的配置超过上限后退回到下次裁决，每逻辑帧推进一步)
+        /// </summary>
+        private const int MaxEntryGotoChain = 8;
+        private int _entryGotoDepth;
+
+        /// <summary>
         /// 当前动作的 RootMotion 分段
         /// </summary>
         private RootMotionSegment[] _rootMotion = Array.Empty<RootMotionSegment>();
@@ -422,6 +428,9 @@ namespace KiHan.Logic
                 case ScriptOp.RemoveBuff:
                     RunBuffScript(in script, hitTarget);
                     break;
+                case ScriptOp.Recall:
+                    Owner?.World?.RecallBanished(Owner.RootOwner, Owner.EventPoint(null, script.offset), script.windowTicks);
+                    break;
             }
         }
 
@@ -548,10 +557,8 @@ namespace KiHan.Logic
 
             for (int i = 0; i < events.Length; i++)
             {
-                if (events[i].frame >= wasFrame && events[i].frame < curFrame)
-                {
-                    Owner.OnActionEvent(in events[i]);
-                }
+                if (events[i].frame < wasFrame || events[i].frame >= curFrame) continue;
+                Owner.OnActionEvent(in events[i]);
             }
         }
 
@@ -904,10 +911,18 @@ namespace KiHan.Logic
 
                 Owner?.OnActionChanged(previous, aInfo, keepFrame);
 
-                // 进入帧的指令在切入的同一逻辑帧执行 (技能换段等状态当帧生效)，之后的帧随动画推进执行
+                // 进入帧的指令在切入的同一逻辑帧执行 (技能换段等状态当帧生效)，之后的帧随动画推进执行；
+                // 进入帧指令的跳转当场裁决，不先播一帧本动作 (本动作进入帧的事件、位移都不会发生)
                 _scriptFired = 0;
+                int pending = _preorderActions.Count;
                 RunFrameScripts(fromFrame, fromFrame + 1);
                 _scriptFrom = fromFrame + 1;
+                if (_preorderActions.Count > pending && _entryGotoDepth < MaxEntryGotoChain)
+                {
+                    _entryGotoDepth++;
+                    ResolvePreorders();
+                    _entryGotoDepth--;
+                }
             }
         }
 

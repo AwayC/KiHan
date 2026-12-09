@@ -36,6 +36,8 @@ namespace KiHan.Logic
         Grab,
         /// <summary>被抓中受击，只结算伤害，保持原抓取状态</summary>
         GrabbedHit,
+        /// <summary>被放逐 (目标隐藏，到时或被召回时回到场上)</summary>
+        Banish,
     }
 
     /// <summary>

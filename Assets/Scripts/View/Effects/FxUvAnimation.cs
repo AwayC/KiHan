@@ -26,6 +26,11 @@ namespace KiHan.View.Effects
         private Vector2 _endOffset;
         private bool _stopped;
 
+        /// <summary>
+        /// 滚动按真实时间连续积分：中段重复回跳时贴图不跳回起点
+        /// </summary>
+        protected override bool FollowTimeWarp => false;
+
         protected override void Restart()
         {
             _lastTime = 0f;

@@ -144,6 +144,12 @@ namespace KiHan.Editor
                         if (e.overlay && e.worldPos.IsSet) Warn($"events[{ev}] 开启了 overlay (最上层)，worldPos 不生效");
                         if (e.overlay && e.upright) Warn($"events[{ev}] 开启了 overlay (最上层，本来就不随镜头旋转)，upright 不生效");
                         if (!e.overlay && !string.IsNullOrEmpty(e.overlayZoom)) Warn($"events[{ev}] overlayZoom 只对 overlay 特效生效");
+                        CheckNumber(e.repeatFrom, $"events[{ev}].repeatFrom", Err);
+                        CheckNumber(e.repeatTo, $"events[{ev}].repeatTo", Err);
+                        if (e.repeat > 1 && !(ActionData.ParseFP(e.repeatTo) > ActionData.ParseFP(e.repeatFrom)))
+                            Err($"events[{ev}] repeat 需要 repeatTo 大于 repeatFrom (只重复特效时间轴的这段)");
+                        if (e.repeat <= 1 && (!string.IsNullOrEmpty(e.repeatFrom) || !string.IsNullOrEmpty(e.repeatTo)))
+                            Warn($"events[{ev}] 配了 repeatFrom / repeatTo 但 repeat 小于 2，不会重复");
                         CheckEnum<CinematicAudience>(e.audience, $"events[{ev}].audience", Err);
                         if (type != ActionEventType.Cinematic && type != ActionEventType.Camera && !string.IsNullOrEmpty(e.audience)) Warn($"events[{ev}] audience 只对 Cinematic / Camera 生效");
                         CheckNumber(e.worldPos.x, $"events[{ev}].worldPos.x", Err);
@@ -197,7 +203,7 @@ namespace KiHan.Editor
             string field = $"scripts[{index}]";
             if (!ActionScriptData.TryParseTrigger(s.on, out ScriptTrigger trigger)) err($"{field}.on = \"{s.on}\" 无法识别，可选值: frame / hit / input / exit");
             bool opOk = ActionScriptData.TryParseOp(s.op, out ScriptOp op);
-            if (!opOk) err($"{field}.op = \"{s.op}\" 无法识别，可选值: goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff");
+            if (!opOk) err($"{field}.op = \"{s.op}\" 无法识别，可选值: goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff / recall");
 
             if (s.cond != null)
             {
@@ -222,9 +228,9 @@ namespace KiHan.Editor
             }
             if (trigger == ScriptTrigger.Input)
             {
-                if (CheckKeys(s.keys, false, $"{field}.keys", err) == 0) err($"{field} input 触发没有配置任何按键");
+                if (CheckKeys(s.keys, false, $"{field}.keys", err) + CheckKeys(s.hold, true, $"{field}.hold", err) == 0) err($"{field} input 触发没有配置任何按键");
             }
-            else if (s.keys != null && s.keys.Length > 0) warn($"{field}.keys 只对 input 触发生效");
+            else if ((s.keys != null && s.keys.Length > 0) || (s.hold != null && s.hold.Length > 0)) warn($"{field}.keys / hold 只对 input 触发生效");
 
             if (!opOk) return;
             switch (op)
@@ -254,6 +260,9 @@ namespace KiHan.Editor
                     if (string.IsNullOrEmpty(s.buff)) err($"{field} {op} 缺少 buff");
                     if (s.toTarget && trigger != ScriptTrigger.Hit) err($"{field} toTarget 只能用于 hit 触发 (作用于被打中的目标)");
                     if (op == ScriptOp.AddBuff) CheckNumber(s.window, $"{field}.window", err);
+                    break;
+                case ScriptOp.Recall:
+                    CheckNumber(s.window, $"{field}.window", err);
                     break;
             }
         }

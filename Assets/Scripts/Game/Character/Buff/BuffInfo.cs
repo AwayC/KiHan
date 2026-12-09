@@ -48,6 +48,11 @@ namespace KiHan.Logic
         /// 相对锚点的整数像素偏移 (x 前方，y 高度)
         /// </summary>
         public Vector2Int offset;
+
+        /// <summary>
+        /// 只在当前动画帧有该锚点时显示特效 (没有锚点的动作里隐藏，而不是停在上一次的位置)
+        /// </summary>
+        public bool anchorOnly;
     }
 
     /// <summary>
@@ -83,6 +88,9 @@ namespace KiHan.Logic
         public string anchor;
         public Vector2Int offset;
 
+        [Tooltip("只在当前动画帧有 anchor 锚点时显示特效 (如只在标了眼睛位置的帧显示红眼)，默认在锚点缺失时停在上一次的位置")]
+        public bool anchorOnly;
+
         /// <summary>
         /// 按键名 -> 可显示倒计时的按键 (Attack ~ Summon，忽略大小写)
         /// </summary>
@@ -109,7 +117,8 @@ namespace KiHan.Logic
                 button = key,
                 effect = effect ?? string.Empty,
                 anchor = anchor ?? string.Empty,
-                offset = offset
+                offset = offset,
+                anchorOnly = anchorOnly
             };
         }
     }

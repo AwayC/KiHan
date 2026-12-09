@@ -62,6 +62,16 @@ namespace KiHan.Logic
         public SuctionInfo suction;
 
         /// <summary>
+        /// 放逐时长 (逻辑帧，> 0 时生效)：命中即把目标送走 (优先于抓取与空中判断)，到时按 banishReturn 在放逐者 (根主人) 身边回来
+        /// </summary>
+        public int banishTicks;
+
+        /// <summary>
+        /// 放逐到时 (没被 recall 召回) 回来的位置与击飞
+        /// </summary>
+        public BanishReturnInfo banishReturn;
+
+        /// <summary>
         /// 可命中同一目标的最大次数
         /// </summary>
         public int canHitSameTarget;
@@ -97,5 +107,15 @@ namespace KiHan.Logic
         public FP z;
         public FP x;
         public FP y;
+    }
+
+    /// <summary>
+    /// 放逐到时回来：放逐者脚底 + offset (像素，x 放逐者面朝前方，y 高度) 处出现，按 launch 击飞 (x 沿放逐者朝向；未配置时用攻击的 launch)
+    /// </summary>
+    [Serializable]
+    public struct BanishReturnInfo
+    {
+        public Vector2Int offset;
+        public LaunchInfo launch;
     }
 }

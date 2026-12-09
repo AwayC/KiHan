@@ -467,7 +467,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px
       <a class="sub" href="#t-BeHitBoxTurnOn" data-k="attackerActionChange selfActionChange defensePhase">BeHitBoxTurnOn</a>
       <a class="sub" href="#t-ArmorPhase" data-k="range level None Skill Super KingKong Invincible">ArmorPhase / ArmorLevel</a>
       <a class="sub" href="#t-RootMotion" data-k="moveX moveY velocityZ accelerationZ fallGravityScale positionZ blinkX blinkTurn blinkTarget velocityX velocityY tweenMethod hidden">RootMotionSegment</a>
-      <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset depth screen bind stopOnActionEnd loop instance audience worldPos camera afterimage Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic Afterimage">ActionEvent</a>
+      <a class="sub" href="#t-Event" data-k="frame type asset spawnId anchor offset depth screen bind stopOnActionEnd loop repeat repeatFrom repeatTo instance audience worldPos camera afterimage Effect StopEffect DetachEffect Camera Spawn Buff Sound Cinematic Afterimage">ActionEvent</a>
       <a class="sub2" href="#t-CameraCmd" data-k="impact impact_heavy shot shake pulse roll blackout reset zoom roll inSec holdSec outSec ease amplitude frequency duration count interval free Linear EaseIn EaseOut EaseInOut BackOut">镜头指令</a>
       <a class="sub" href="#t-HurtIds" data-k="hurt hurt_1 hurt_2 hurt_3 grabbed float fall lie standup airHitStep lieSec">固定受击动作</a>
     </div>
@@ -1272,7 +1272,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 </section>
 
 <div class="crumb">actions.json › ActionData</div>
-<section class="field" id="action-scripts" data-k="scripts on frame range keys cond op goto setVar addVar skillStage skillEnd resetHits addBuff removeBuff buff toTarget 标记 hit input exit">
+<section class="field" id="action-scripts" data-k="scripts on frame range keys hold cond op goto setVar addVar skillStage skillEnd resetHits addBuff removeBuff recall buff toTarget 标记 hit input exit 放逐 召回">
 <h3><code>scripts</code><span class="badge logic">逻辑</span></h3>
 <p class="summary">动作指令列表：在某帧 / 命中时 / 按键时 / 离开时执行一条指令（跳转、写变量、技能换段……），对应原版 LogicData 的脚本。</p>
 <table class="props"><tr><th>类型</th><td>ActionScript[]</td></tr><tr><th>默认</th><td><code>[]</code></td></tr><tr><th>上限</th><td>每个动作最多 64 条（超出部分的 hit / input 不执行，加载时报错）</td></tr></table>
@@ -1282,9 +1282,10 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>on</code></td><td>string</td><td><code>frame</code></td><td>触发方式：<code>frame</code> / <code>hit</code> / <code>input</code> / <code>exit</code>，不区分大小写。</td></tr>
 <tr><td><code>frame</code></td><td>int</td><td>0</td><td>frame 触发的动画帧。</td></tr>
 <tr><td><code>range</code></td><td><a href="#t-FrameRange">FrameRange</a></td><td>{0,0}</td><td>hit / input 触发的动画帧闭区间。</td></tr>
-<tr><td><code>keys</code></td><td>string[]</td><td><code>[]</code></td><td>input 触发：这些<a href="#t-CommandKey">按键</a><strong>全部</strong>按下。不能用摇杆键。</td></tr>
+<tr><td><code>keys</code></td><td>string[]</td><td><code>[]</code></td><td>input 触发：这些<a href="#t-CommandKey">按键</a>在预输入时长内<strong>全部</strong>按下过。不能用摇杆键。</td></tr>
+<tr><td><code>hold</code></td><td>string[]</td><td><code>[]</code></td><td>input 触发：这些键<strong>当前全部按住</strong>，可用摇杆状态（<code>Move</code> 推动 / <code>Neutral</code> 松开 / <code>Up</code> / <code>Down</code> / <code>Forward</code> / <code>Backward</code>）。与 <code>keys</code> 同时写时都要满足。</td></tr>
 <tr><td><code>cond</code></td><td>{ name 或 buff, cmp, value }[]</td><td><code>[]</code></td><td>全部成立才执行。<code>name</code> 比较变量；<code>buff</code> 比较自己身上该 Buff 剩余时间最长一层的<strong>剩余帧数</strong>（没有为 0），两者二选一。<code>cmp</code> 为 <code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code>，留空为 <code>==</code>；value 为 int。</td></tr>
-<tr><td><code>op</code></td><td>string</td><td>—</td><td><code>goto</code> / <code>setVar</code> / <code>addVar</code> / <code>skillStage</code> / <code>skillEnd</code> / <code>resetHits</code> / <code>addBuff</code> / <code>removeBuff</code>。</td></tr>
+<tr><td><code>op</code></td><td>string</td><td>—</td><td><code>goto</code> / <code>setVar</code> / <code>addVar</code> / <code>skillStage</code> / <code>skillEnd</code> / <code>resetHits</code> / <code>addBuff</code> / <code>removeBuff</code> / <code>recall</code>。</td></tr>
 <tr><td><code>action</code></td><td>string</td><td><code>""</code></td><td>goto 的目标动作；skillStage 换上的下一段动作。</td></tr>
 <tr><td><code>priority</code></td><td>int</td><td>0</td><td>goto 的优先级（再加<strong>当前</strong>动作 priority）。</td></tr>
 <tr><td><code>name</code> / <code>value</code></td><td>string / int</td><td>—</td><td>setVar / addVar 的变量名与值。</td></tr>
@@ -1296,9 +1297,9 @@ tick 20：处理 attack2 的第 0 帧</div>
 </table>
 <h4>触发时机</h4>
 <ul>
-<li><b>frame</b>：动画推进经过 <code>frame</code> 时执行一次（与 <a href="#action-events">events</a> 同一口径 [上一帧, 当前帧)）。<strong>frame 等于进入帧（通常 0）的指令在切入动作的同一逻辑帧立即执行</strong>，所以 frame 0 的 skillStage 按键当帧就换段，不会闪 CD。循环重播会再执行。</li>
+<li><b>frame</b>：动画推进经过 <code>frame</code> 时执行一次（与 <a href="#action-events">events</a> 同一口径 [上一帧, 当前帧)）。<strong>frame 等于进入帧（通常 0）的指令在切入动作的同一逻辑帧立即执行</strong>，所以 frame 0 的 skillStage 按键当帧就换段，不会闪 CD。其中的 goto 当场裁决：条件成立就直接切到目标动作，本动作一帧也不播（进入帧的事件、位移都不发生），可用来按条件选变体（如有 Buff 时进入强化版）；进入帧连续跳转最多 8 次，超出的留到下一逻辑帧。循环重播会再执行。</li>
 <li><b>hit</b>：本动作的攻击在 <code>range</code> 内的动画帧命中时执行；每个动作实例每条只执行一次。被霸体抵挡、目标被抓中同样计入；生成物的命中只触发生成物自己动作的指令。在打击结算阶段执行，其中的 goto 当帧生效。</li>
-<li><b>input</b>：动画处于 <code>range</code> 内且 <code>keys</code> 全部按下时执行；每个动作实例每条只执行一次。受击锁定期间不检测。</li>
+<li><b>input</b>：动画处于 <code>range</code> 内且 <code>keys</code> 全部按下过、<code>hold</code> 全部按住时执行；每个动作实例每条只执行一次。受击锁定期间不检测。例：自由移动段推摇杆（<code>hold: ["Move"]</code>）切到走路动作、松开（<code>hold: ["Neutral"]</code>）切回站立动作。</li>
 <li><b>exit</b>：离开本动作时执行（播完、取消、受击都算）。不能用 goto（运行时忽略）。</li>
 </ul>
 <h4>指令</h4>
@@ -1311,6 +1312,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>resetHits</code></td><td>清空本角色对各目标的命中记录，已命中的目标可以再次被命中。</td></tr>
 <tr><td><code>addBuff</code></td><td>加一层 Buff <code>buff</code>，时长为 <code>window</code>（留空用 Buff 的 duration）。默认加给自己（生成物加给根主人）；<code>on: hit</code> + <code>toTarget: true</code> 时加给被命中的目标。层数上限与刷新规则见 <a href="#buff-root">buffs.json</a>。</td></tr>
 <tr><td><code>removeBuff</code></td><td>移除 <code>buff</code> 的全部层（<code>toTarget</code> 同上）。</td></tr>
+<tr><td><code>recall</code></td><td>把自己（根主人，生成物的放逐也算）<a href="#attack-banish">放逐</a>的全部目标召回到 <code>offset</code>（像素，x 面朝前方、y 高度，夹在地图内）处，面向自己，回来后僵直 <code>window</code> 秒（留空不僵直；召回点在空中则下落）。没有被放逐的目标时什么也不做。</td></tr>
 </table>
 <h4>变量</h4>
 <ul>
@@ -1472,6 +1474,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>Move</code></td><td>摇杆</td><td><b>只能 hold</b></td><td>摇杆推向任意方向</td></tr>
 <tr><td><code>Up</code> <code>Down</code></td><td>摇杆</td><td>只能 hold</td><td>纵深方向有分量（斜向也算）</td></tr>
 <tr><td><code>Forward</code> <code>Backward</code></td><td>摇杆</td><td>只能 hold</td><td>横向与<strong>当前朝向</strong>同向 / 反向。朝向在同一帧先按摇杆转身，再判断指令。</td></tr>
+<tr><td><code>Neutral</code></td><td>摇杆</td><td>只能 hold</td><td>摇杆没有推动（松开）</td></tr>
 </table>
 
 <h2 id="t-MoveInputAcceptance">MoveInputAcceptance · 移动接受率</h2>
@@ -1567,6 +1570,23 @@ tick 20：处理 attack2 的第 0 帧</div>
 
 <h3 id="attack-canHitLying"><code>canHitLying</code></h3>
 <p>bool，默认 false。能否打到倒地的目标（扫地）。打到时：配了 <code>launch</code> 会把对手重新挑起，否则只扣血。</p>
+
+<h3 id="attack-banish"><code>banish</code> · 放逐</h3>
+<p>字符串秒数，默认不放逐。命中即把目标送走（对应原版带土神威），优先于抓取与空中判断（被霸体抵挡、目标正被抓时不生效）：</p>
+<ul>
+<li>放逐期间目标<strong>隐藏</strong>（本体与阴影）、<strong>不可被命中</strong>、位置冻结、不能行动（也不能替身），自己正在抓的目标被松开。</li>
+<li>到时没被主动放出：按本段的 <code>banishReturn</code> 回来，在放逐者（攻击者的根主人）脚底 + <code>offset</code>（像素，x 面朝前方、y 高度）处出现，面向放逐者，按 <code>banishReturn.launch</code> 击飞（留空用本段 <code>launch</code>）；不配 <code>banishReturn</code> 就在放逐者脚底出现。</li>
+<li>被召回（或放逐者离场）时：本段配置了 <code>launch</code> 就按它击飞，<strong>浮空后落地</strong>（x 沿放逐者朝向，<code>launch</code> 不在命中时生效）；没配置时地面按本段 <code>hitStun</code> 僵直（0 直接回到 idle），空中转为下落。</li>
+<li>放逐者（攻击者的根主人）的 <a href="#action-scripts"><code>recall</code></a> 指令可提前召回到自己身前；放逐者离场时目标在原处回来。</li>
+<li>"我放逐了人"的状态用 Buff 表达：同一段攻击的 <code>on: hit</code> 指令给自己加一个与放逐同时长的 Buff（可配 <code>button</code> 显示倒计时），其他动作用 <code>cond</code> 的 <code>buff</code> 判断，<code>recall</code> 时一并 <code>removeBuff</code>。</li>
+<li>"角色做到某一步，生成物才变化"用再生成一个生成物表达：例：带土 B 放出时 <code>skill2_3</code> 生成风龙卷 <code>90081_kamui_tornado</code>（316，2 秒内带吸附的多段伤害），角色 <code>skill2_4</code> 吐火那帧在同一位置再生成火龙卷 <code>90081_kamui_fire</code>（318 叠在 316 上，最后 319 爆炸）；角色被打断就不会生成火龙卷。</li>
+</ul>
+<pre><code class="json">"attacks": [{ "phase": 0, "attack": "30", "hitStun": "0.5", "banish": "1.6", "launch": { "z": "9", "x": "1" },
+               "banishReturn": { "offset": { "x": 0, "y": 60 }, "launch": { "z": "6", "x": "1" } }, "armorBreak": "Skill" }],
+"scripts": [{ "on": "hit", "range": { "x": 8, "y": 14 }, "op": "addBuff", "buff": "kamui" }]
+// 放出动作 (平 A 按下时 goto 到这里)
+"scripts": [{ "frame": 0, "op": "removeBuff", "buff": "kamui" },
+            { "frame": 1, "op": "recall", "offset": { "x": 150, "y": 0 }, "window": "0.8" }]</code></pre>
 
 <h3 id="attack-grab"><code>grab</code> · 抓取</h3>
 <table>
@@ -1683,7 +1703,7 @@ tick 20：处理 attack2 的第 0 帧</div>
 <table>
 <tr><th>字段</th><th>类型</th><th>默认</th><th>说明</th></tr>
 <tr><td><code>frame</code></td><td>int</td><td>0</td><td>处理到这一帧时触发一次。从中间帧进入（<code>startFormFrame</code>/<code>keepFrame</code>）不会补发之前的事件；循环动作每圈都触发。</td></tr>
-<tr><td><code>type</code></td><td>string</td><td><code>Effect</code></td><td><code>Effect</code> 特效 / <code>StopEffect</code> 停止特效 / <code>DetachEffect</code> 特效脱离角色 / <code>Camera</code> 镜头 / <code>Spawn</code> 生成物 / <code>Sound</code> 音效 / <code>Cinematic</code> 大招演出 / <code>Afterimage</code> 残影。不区分大小写，写错按 Effect。<code>Buff</code> 不再是动作事件（报错），改用 scripts 的 <code>addBuff</code>。</td></tr>
+<tr><td><code>type</code></td><td>string</td><td><code>Effect</code></td><td><code>Effect</code> 特效 / <code>StopEffect</code> 停止特效 / <code>DetachEffect</code> 特效脱离角色 / <code>Camera</code> 镜头 / <code>Spawn</code> 生成物 / <code>Sound</code> 音效 / <code>Cinematic</code> 大招演出 / <code>Afterimage</code> 残影 / <code>Distort</code> 虚化扭曲。不区分大小写，写错按 Effect。<code>Buff</code> 不再是动作事件（报错），改用 scripts 的 <code>addBuff</code>。</td></tr>
 <tr><td><code>asset</code></td><td>string</td><td><code>""</code></td><td>Effect：特效的角色包内 key（如 <code>Effect/lxw/ball</code>）；本包找不到时按全局资源地址 (Assets/AssetPackages/Res 下，不含扩展名) 加载（不含 <code>/</code> 时自动加 <code>Effects/</code> 前缀）。Camera：镜头指令 <code>impact</code> / <code>impact_heavy</code> / <code>shot</code> / <code>shake</code> / <code>pulse</code> / <code>reset</code>（见下方镜头指令）。Sound：音效 key（包内 SoundCue 或音频文件，找不到按全局资源地址 (Assets/AssetPackages/Res 下，不含扩展名)）。Cinematic：演出预制体 key（根节点带 PlayableDirector + Timeline，包内优先）。</td></tr>
 <tr><td><code>spawnId</code></td><td>string</td><td><code>""</code></td><td>Spawn：spawns.json 中的生成物 id。</td></tr>
 <tr><td><code>anchor</code></td><td>string</td><td><code>""</code></td><td>帧库锚点名，作为位置基准；留空或该帧没有此锚点时用脚底。Cinematic 以此处作为演出原点。</td></tr>
@@ -1696,11 +1716,13 @@ tick 20：处理 attack2 的第 0 帧</div>
 <tr><td><code>bind</code></td><td>bool</td><td>false</td><td>特效挂到角色身上跟随移动（配了 <code>anchor</code> 时逐帧跟随锚点，如手上的螺旋丸）；不写或 false 时特效留在触发那一刻的位置，不随角色移动（如风圈、烟雾）。Camera shot：镜头目标点跟随施法者。</td></tr>
 <tr><td><code>stopOnActionEnd</code></td><td>bool</td><td>false</td><td>离开本动作时停止特效 / 音效 / 演出 / 镜头效果（循环播放不算离开）。</td></tr>
 <tr><td><code>loop</code></td><td>bool</td><td>false</td><td>特效 / 音效循环播放，不会自行结束；会自动打开 <code>stopOnActionEnd</code>。</td></tr>
+<tr><td><code>repeat</code> / <code>repeatFrom</code> / <code>repeatTo</code></td><td>int / 秒字符串</td><td>不重复</td><td>Effect：中段重复。原版特效多是 生成 → 最大状态 → 消散，延长时只把特效自身时间轴上 [<code>repeatFrom</code>, <code>repeatTo</code>) 这段共播 <code>repeat</code> 遍，生成和消散各播一次，总时长多出 (repeat − 1) × 段长。曲线 / 序列帧 / 变色等原版动画按重复后的时间轴采样，UV 滚动按真实时间连续；粒子、Animator 不受影响。区间应选在各部件都处于稳定状态的一段，避免回跳时跳变。被 StopEffect、动作结束停止或触发者离场时提前结束。例：<code>"repeat": 6, "repeatFrom": "0.6", "repeatTo": "1.4"</code>：0.6～1.4 秒这段共播 6 遍，总时长比原来多 4 秒。</td></tr>
 <tr><td><code>instance</code></td><td>string</td><td><code>""</code></td><td>Effect：特效实例名（同一角色内自取，供 StopEffect / DetachEffect 引用）。StopEffect：要停止的实例名，必填；<code>"*"</code> 停止本角色已登记的全部动作特效（跟随、具名、stopOnActionEnd 的特效；Buff 特效除外）。DetachEffect：要脱离的实例名，必填；该跟随特效留在当前位置与朝向播完，不再跟随角色，也不再受 stopOnActionEnd / StopEffect 约束。同帧先停后放：StopEffect / DetachEffect 写在同帧 Effect 之前，只作用于之前放的。</td></tr>
 <tr><td><code>audience</code></td><td>string</td><td><code>All</code></td><td>Cinematic / Camera：谁能看到。<code>Self</code> 只有释放方本机、<code>Others</code> 只有其他玩家、<code>All</code> 所有人（生成物按其主人判断）。其他类型写了会有警告。</td></tr>
 <tr><td><code>worldPos</code></td><td><code>{x,y,z}</code> 字符串</td><td>不指定</td><td>Effect / Spawn / Cinematic / Camera shot：在指定的逻辑世界坐标生成（x 横向，地图中心为 0；y 纵深；z 高度；与角色位置同一单位）。填任一坐标即生效，未填的项为 0；不随朝向镜像，忽略 <code>anchor</code>/<code>offset</code>，<code>bind</code> 不生效。</td></tr>
 <tr><td><code>camera</code></td><td>object</td><td>按指令默认</td><td>Camera：镜头指令参数，见下方镜头指令。</td></tr>
 <tr><td><code>afterimage</code></td><td>object</td><td>见右</td><td>Afterimage：复制触发者当前帧精灵留在原地淡出（半透明，画在角色身后）。<code>color</code> 起始颜色 <code>{r,g,b,a}</code>（a 为起始透明度，默认白色不透明）；<code>scale</code> 起始缩放（"1"）；<code>scaleSpeed</code> / <code>alphaSpeed</code> 每秒变化量（"0" / "-3"）；<code>duration</code> 每个残影存在秒数（"0.2"）；<code>interval</code> + <code>repeatSec</code> + <code>maxCount</code>：在 repeatSec 秒内每 interval 秒再留一个，最多 maxCount 个。原版 1024 / 1023 / 1021 按此导出。</td></tr>
+<tr><td><code>distort</code></td><td>object</td><td>见右</td><td>Distort：虚化（原版脚本 1162 TwisterSwirl，多个 KHTwisterSwirlUnit）。在触发者身上随机摆若干块椭圆折射块（原版 TwisterSwirlMesh，随角色移动），块内把后面已画好的画面按噪声法线图偏移后不透明画出（着色器 <code>KiHan/Effect/TwisterSwirl</code> 按原版移植），每次跳变重新随机全部块的位置、大小、是否出现与噪声；偏移可达屏幕的十几分之一，块内会出现远处搬来的画面。<code>duration</code> 持续秒数（"2"，<code>"0"</code> 立即结束）；<code>width</code> 块中心横向随机范围 ±width/2（"0.4"，原版 width）；<code>height</code> 块中心在脚底以上 0~height 内随机（"2.43"，原版 2.3）；<code>count</code> 块数（"8"）；<code>chance</code> 每次跳变每块出现的概率（"0.92"）；<code>blobWidthMin</code> / <code>blobWidthMax</code> 块宽范围（"0.445" / "1.568"）；<code>blobHeightMin</code> / <code>blobHeightMax</code> 块高范围（"0.115" / "0.464"）；<code>strength</code> 折射强度，屏幕 UV 偏移倍率（"0.08" = 原版材质 0.02 × amplify 4）；<code>frequency</code> 每秒跳变次数（"30"，按原版录像约每帧一换）；<code>densityX</code> / <code>densityY</code> 块内横向 / 纵向每单位的噪声周期数（"0.055" / "0.13"，越小块内越平直）。长度均为逻辑单位。调参用编辑器菜单 <b>KiHan/角色/虚化调试</b>：拖动参数实时预览 (底图默认带土 idle)，可复制 distort JSON 或写入 actions.json 全部 Distort 事件 (保留各事件的 duration / height)。</td></tr>
 </table>
 <pre><code class="json">{ "frame": 0,  "type": "Effect", "asset": "Effect/lxw/ball", "anchor": "lxw", "bind": true, "stopOnActionEnd": true }
 { "frame": 0,  "type": "Effect", "asset": "Effect/fengshen/fengshen", "offset": { "x": -110, "y": 80 } }
@@ -2097,6 +2119,7 @@ tick N+30: CD 先归零，再判断输入 → 这一帧就能再次释放</div>
 <tr><td><code>effect</code></td><td>string</td><td><code>""</code></td><td>循环特效的资源路径，该层存在期间播放。</td></tr>
 <tr><td><code>anchor</code></td><td>string</td><td><code>""</code>（脚底）</td><td>特效跟随的锚点。</td></tr>
 <tr><td><code>offset</code></td><td><code>{x,y}</code> 像素</td><td>{0,0}</td><td>特效偏移。</td></tr>
+<tr><td><code>anchorOnly</code></td><td>bool</td><td>false</td><td>只在当前动画帧有 <code>anchor</code> 锚点时显示特效，没有锚点的动作里隐藏 (重新出现时拖尾从锚点处重新开始)；默认锚点缺失时停在上一次的位置。例：带土强化红眼只在标了 <code>eye</code> 锚点的待机 / 跑动帧显示。</td></tr>
 </table>
 <h4>层与计时</h4>
 <ul>

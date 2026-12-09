@@ -291,7 +291,7 @@ public class AnimationFrameDataEditor : Editor
             {
                 _previewIndex = Mathf.Clamp(_previewIndex, 0, _data.Steps.Count - 1);
                 var frameData = _data.GetCurrentFrameData(_previewIndex);
-                if (frameData != null && frameData.Sprite != null)
+                if (frameData != null)
                 {
                     DrawPreviewSpriteAndBoxes(origin, frameData, _previewZoom);
                 }
@@ -381,6 +381,35 @@ public class AnimationFrameDataEditor : Editor
 
     private void DrawPreviewSpriteAndBoxes(Vector2 origin, SpriteFrameData frameData, float zoom)
     {
+        DrawPreviewSprites(origin, frameData, zoom);
+
+        // 3. 绘制受击盒与攻击盒 (与 SpriteLibraryEditor 的 DrawLogicBox 算法完全一致；无图的纯判定帧也绘制)
+        if (_showHitboxesInPreview)
+        {
+            // 受击盒 (蓝框)
+            var hurtBoxes = _data.GetHurtBoxes(_previewIndex);
+            if (hurtBoxes != null)
+            {
+                foreach (var b in hurtBoxes)
+                {
+                    DrawLogicBox(origin, b, new Color(0f, 0.5f, 1f, 0.35f), Color.cyan, zoom);
+                }
+            }
+
+            // 攻击盒 (红框)
+            var hitBoxes = _data.GetHitBoxes(_previewIndex);
+            if (hitBoxes != null)
+            {
+                foreach (var b in hitBoxes)
+                {
+                    DrawLogicBox(origin, b, new Color(1f, 0f, 0f, 0.4f), Color.red, zoom);
+                }
+            }
+        }
+    }
+
+    private void DrawPreviewSprites(Vector2 origin, SpriteFrameData frameData, float zoom)
+    {
         Sprite sprite = frameData.Sprite;
         if (sprite == null || sprite.texture == null) return;
 
@@ -423,30 +452,6 @@ public class AnimationFrameDataEditor : Editor
                 GUI.color = layer.TintColor;
                 GUI.DrawTextureWithTexCoords(lDrawRect, layer.Sprite.texture, lUv, true);
                 GUI.color = oldC;
-            }
-        }
-
-        // 3. 绘制受击盒与攻击盒 (与 SpriteLibraryEditor 的 DrawLogicBox 算法完全一致)
-        if (_showHitboxesInPreview)
-        {
-            // 受击盒 (蓝框)
-            var hurtBoxes = _data.GetHurtBoxes(_previewIndex);
-            if (hurtBoxes != null)
-            {
-                foreach (var b in hurtBoxes)
-                {
-                    DrawLogicBox(origin, b, new Color(0f, 0.5f, 1f, 0.35f), Color.cyan, zoom);
-                }
-            }
-
-            // 攻击盒 (红框)
-            var hitBoxes = _data.GetHitBoxes(_previewIndex);
-            if (hitBoxes != null)
-            {
-                foreach (var b in hitBoxes)
-                {
-                    DrawLogicBox(origin, b, new Color(1f, 0f, 0f, 0.4f), Color.red, zoom);
-                }
             }
         }
     }

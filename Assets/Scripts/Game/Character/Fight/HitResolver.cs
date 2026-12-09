@@ -12,6 +12,7 @@ namespace KiHan.Logic
     ///    投掷做法：抓取锚点在第 N 帧消失 (先于命中检测释放)，同一帧开启的攻击即按正常受击结算
     /// 3. 霸体裁决：攻击破霸等级 &lt; 受击者霸体等级 -> 只结算伤害，不产生任何受击反应
     /// 4. 受击反应 (按优先级)，未配置 hurtAction 时使用 HurtActionIds 中的固定动作：
+    ///    - 放逐：目标送走 (隐藏、不可被命中、冻结)，记下放逐者 (攻击者的根主人) 与回来后的僵直
     ///    - 抓取：目标锁定到攻击者锚点，按 grab.pose 进入被抓姿势 (未配置用 hurtAction，再没有则 grabbed)
     ///    - 空中受击：目标已浮空时所有攻击都按 air (未配置用 GameConfig.DefaultAirLaunch) 重设速度，播 float (从 airHitStep 切片步起)
     ///    - 地面击飞：配置了 launch (默认 float 从头播放)；倒地目标被 canHitLying 的击飞攻击挑起
@@ -103,7 +104,15 @@ namespace KiHan.Logic
             bool hasHurtAction = !string.IsNullOrEmpty(atk.hurtAction);
             ActionChangeInfo targetChange = default;
 
-            if (atk.grab.enabled)
+            if (atk.banishTicks > 0)
+            {
+                target.EnterBanished(attacker.RootOwner, atk.banishTicks, GameConfig.SecondsToTicks(atk.hitStun), atk.launch, atk.banishReturn);
+                targetChange = HurtActionIds.ChangeTo(hasHurtAction
+                    ? atk.hurtAction
+                    : HurtActionIds.PickStand(target.action.StandHurtVariants, frameId, target.EntityId, attacker.EntityId));
+                reaction = HitReaction.Banish;
+            }
+            else if (atk.grab.enabled)
             {
                 attacker.StartGrab(target, atk.grab);
                 targetChange = atk.grab.pose.Enabled

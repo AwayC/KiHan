@@ -603,7 +603,6 @@ GameObject:
   - component: {fileID: 6928972295577163022}
   - component: {fileID: 5125565183841235022}
   - component: {fileID: 8270404661816235083}
-  - component: {fileID: 8859242957537747096}
   m_Layer: 0
   m_Name: lz_Plane1x1
   m_TagString: Untagged
@@ -750,29 +749,6 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
---- !u!114 &8859242957537747096
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7245216141002354445}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 380d4efb2bd2d124abfc9dd635d3ad57, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  tiles: {x: 2, y: 2}
-  startFrame: 2
-  frameCount: 1
-  fps: 20
-  loop: 1
-  loopStartFrame: 0
-  loopFrameCount: 1
-  loopingCount: 0
-  playMode: 1
-  autoDestruct: 0
 --- !u!1 &7746651511080523085
 GameObject:
   m_ObjectHideFlags: 0
@@ -782,7 +758,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8374817155636962433}
-  - component: {fileID: 3631450753582068420}
   m_Layer: 0
   m_Name: 1
   m_TagString: Untagged
@@ -806,85 +781,3 @@ Transform:
   - {fileID: 1994270962914115644}
   m_Father: {fileID: 257094703684441636}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3631450753582068420
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7746651511080523085}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96d6f9b6598c14d4982aa5341d186a31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  duration: 0.15
-  loop: 0
-  loopCount: 1
-  autoDestruct: 0
-  curves:
-  - type: 0
-    x: 1
-    y: 0
-    z: 0
-    w: 0
-    valueScale: -3.2
-    from: {r: 1, g: 1, b: 1, a: 1}
-    to: {r: 1, g: 1, b: 1, a: 0}
-    curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 1
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 1
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-  - type: 0
-    x: 0
-    y: 1
-    z: 0
-    w: 0
-    valueScale: -2.8
-    from: {r: 1, g: 1, b: 1, a: 1}
-    to: {r: 1, g: 1, b: 1, a: 0}
-    curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 1
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 1
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4

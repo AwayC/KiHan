@@ -41,5 +41,12 @@ namespace KiHan.View.Render
         /// 绕视线轴 (世界 Z) 的旋转角 (度)：抵消镜头旋转时为镜头当前的 roll，默认 0 (不旋转)
         /// </summary>
         public float Roll;
+
+        /// <summary>
+        /// 中段重复：特效时间轴 [RepeatFrom, RepeatTo) 秒这段共播 Repeat 遍 (延长最大状态，生成与消散各一次)；Repeat 小于 2 不重复
+        /// </summary>
+        public int Repeat;
+        public float RepeatFrom;
+        public float RepeatTo;
     }
 }

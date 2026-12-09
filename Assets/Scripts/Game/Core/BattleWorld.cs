@@ -115,10 +115,29 @@ namespace KiHan.Logic
             _characters.Remove(cha);
             cha.World = null;
 
-            // 以其为吸附来源的角色不再被拉扯
+            // 以其为吸附来源的角色不再被拉扯；被其放逐的角色在原处回来
             for (int i = 0; i < _characters.Count; i++)
             {
-                if (_characters[i].SuctionSource == cha) _characters[i].StopSuction();
+                CharacterObj other = _characters[i];
+                if (other.SuctionSource == cha) other.StopSuction();
+                if (other.Hurt == HurtState.Banished && other.BanishedBy == cha) other.ReturnFromBanish(0);
+            }
+        }
+
+        /// <summary>
+        /// recall 指令：把 banisher 放逐的全部角色召回到 point (已含朝向镜像的逻辑坐标，夹在地图内)，面向 banisher，回来后僵直 stunTicks 帧
+        /// </summary>
+        public void RecallBanished(CharacterObj banisher, FPVector3 point, int stunTicks)
+        {
+            for (int i = 0; i < _characters.Count; i++)
+            {
+                CharacterObj target = _characters[i];
+                if (target.Hurt != HurtState.Banished || target.BanishedBy != banisher) continue;
+                FPVector3 pos = point;
+                Map?.ClampPlanar(ref pos);
+                target.motion.Reset(pos);
+                target.FacingLeft = !banisher.FacingLeft;
+                target.ReturnFromBanish(stunTicks);
             }
         }
 
@@ -163,13 +182,17 @@ namespace KiHan.Logic
                 StopOnActionEnd = evt.stopOnActionEnd,
                 Loop = evt.loop,
                 Persist = evt.persist,
+                Repeat = evt.repeat,
+                RepeatFrom = evt.repeatFrom,
+                RepeatTo = evt.repeatTo,
                 Instance = evt.instance,
                 FacingLeft = source.FacingLeft,
                 Position = point,
                 Audience = evt.audience,
                 OwnerSlot = source.RootOwner.InputSlot,
                 Camera = evt.camera,
-                Afterimage = evt.afterimage
+                Afterimage = evt.afterimage,
+                Distort = evt.distort
             });
         }
 
@@ -210,6 +233,7 @@ namespace KiHan.Logic
                 Loop = true,
                 FacingLeft = target.FacingLeft,
                 BuffSerial = serial,
+                AnchorOnly = buff.anchorOnly,
                 Position = target.motion.Position
             });
         }
@@ -369,7 +393,10 @@ namespace KiHan.Logic
                 entity.CharacterId = req.Source.CharacterId;
                 entity.SetupSpawned(req.Source.RootOwner, req.SourceSkill, info.lifeTicks);
                 entity.FacingLeft = req.FacingLeft;
-                entity.motion.Reset(req.Position);
+                // 生成点在墙外时先收进地图：否则第 0 帧特效在墙外播放，下一帧物理才把生成物推回墙内，前后特效错位
+                FPVector3 position = req.Position;
+                Map?.ClampPlanar(ref position);
+                entity.motion.Reset(position);
                 entity.input?.Reset();
                 entity.Brain?.Setup(info.brain, info.script);
                 entity.action.ResetTo(info.initialActionId);

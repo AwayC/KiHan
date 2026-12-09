@@ -28,6 +28,15 @@ namespace KiHan.Editor
 
         public static string OutputDir(BuildTarget target) => $"{ProjectRoot}/Build/Bundles/{target}";
 
+        private static string StagingDir(BuildTarget target) => $"{ProjectRoot}/Library/BundleStaging/{target}";
+
+        /// <summary>
+        /// Unity 构建 AB 时写出的总清单 (与输出目录同名)，各包的 .manifest 列出了包内用到的引擎类型 (ClassTypes)；
+        /// 打包播放器时传给 BuildPlayerOptions.assetBundleManifestPath，引擎代码裁剪 (Strip Engine Code) 才会保留只在 AB 里用到的类型
+        /// (如 SkinnedMeshRenderer：场景里没有，裁掉后真机上 AB 里的蒙皮网格整个不显示)
+        /// </summary>
+        public static string StagingManifestPath(BuildTarget target) => $"{StagingDir(target)}/{target}.manifest";
+
         [MenuItem(MenuRoot + "构建 AB 包/Android")]
         private static void BuildAndroid() => Debug.Log("[BundleBuilder] " + Build(BuildTarget.Android));
 
@@ -81,7 +90,7 @@ namespace KiHan.Editor
             AssetBundleBuild[] builds = bundleAssets.Select(kv => new AssetBundleBuild { assetBundleName = kv.Key, assetNames = kv.Value.ToArray() }).ToArray();
 
             // 4. 构建
-            string staging = $"{ProjectRoot}/Library/BundleStaging/{target}";
+            string staging = StagingDir(target);
             Directory.CreateDirectory(staging);
             AssetBundleManifest unityManifest = BuildPipeline.BuildAssetBundles(staging, builds,
                 BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode, target);

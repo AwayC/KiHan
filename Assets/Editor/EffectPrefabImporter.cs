@@ -16,7 +16,7 @@ namespace KiHan.Editor
     /// - 贴图 → {角色}/Effect/Textures/ (平铺模式按 textures/settings.json)，网格 → Effect/Meshes/ (解析不到的外部网格用 1×1 面片 FxPlane)，
     ///   材质 → Effect/Materials/：Shader、关键字、贴图、浮点与颜色参数、渲染队列均由导出数据决定 (见 export_effects.py 文件头)
     /// - 每个特效生成 {角色}/Effect/{特效名}.prefab，包内资源 key 为 Effect/{特效名}：节点层级与变换照搬，
-    ///   FXMaker 组件换成工程的 Fx* 组件，粒子系统按序列化路径逐项写入，根节点挂 EffectView (回收时间 = 原版特效时长)
+    ///   FXMaker 组件换成工程的 Fx* 组件，粒子系统与拖尾 (TrailRenderer) 按序列化路径逐项写入，根节点挂 EffectView (回收时间 = 原版特效时长)
     /// - 蒙皮渲染器按节点下标绑定骨骼；Animator 的默认状态片段 (&lt;特效&gt;/*.clip.json) 存为 Effect/Animations/ 下的 .anim + 单状态 .controller，
     ///   材质属性由动画驱动的渲染器不挂 FxRendererState；NcAttachPrefab 嵌套被引用特效的 prefab 实例 (被引用的特效先导入)，由 FxAttachPrefab 按延迟激活
     /// - 3D 角色模型 (effect.json 的 model，原版 VPlayerActor.A3D) 不生成特效：骨骼根与方向光挂到新根节点 (ActorModel)，
@@ -53,6 +53,7 @@ namespace KiHan.Editor
             public EntryJson[] particleSystem;
             public EntryJson[] particleRenderer;
             public string[] particleMeshes;
+            public EntryJson[] trailRenderer;
             public int[] bones;
             public int rootBone;
             public float[] bounds;
@@ -496,6 +497,15 @@ namespace KiHan.Editor
                 psr.sortingOrder = node.sortingOrder;
                 if (psr.enabled && fxState) go.AddComponent<FxRendererState>();
             }
+            else if (node.renderer == "trail")
+            {
+                var trail = go.AddComponent<TrailRenderer>();
+                if (node.trailRenderer != null) unknown += ApplyEntries(new SerializedObject(trail), node.trailRenderer);
+                trail.sharedMaterials = mats;
+                trail.sortingOrder = node.sortingOrder;
+                trail.enabled = mats.Length > 0 && node.rendererEnabled;
+                if (trail.enabled && fxState) go.AddComponent<FxRendererState>();
+            }
 
             foreach (ComponentJson c in node.components ?? Array.Empty<ComponentJson>())
             {
@@ -917,7 +927,7 @@ namespace KiHan.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            mat.shaderKeywords = m.keywords ?? Array.Empty<string>();
+            ApplyKeywords(mat, m.keywords);
             foreach (TextureJson t in m.textures ?? Array.Empty<TextureJson>())
             {
                 if (!mat.HasProperty(t.name)) continue;
@@ -936,6 +946,26 @@ namespace KiHan.Editor
             mat.renderQueue = m.renderQueue >= 2500 ? m.renderQueue + TransparentQueueShift : m.renderQueue;
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        /// <summary>
+        /// 设置材质关键字，并把 [Toggle(关键字)] 属性的数值同步成开关状态：
+        /// 只设关键字时开关属性仍为 0，Unity 校验材质时会按属性把关键字关掉 (如 TwoTextures 的 FX_BLEND_ALPHA 失效后整块发黑)
+        /// </summary>
+        internal static void ApplyKeywords(Material mat, string[] keywords)
+        {
+            keywords = keywords ?? Array.Empty<string>();
+            mat.shaderKeywords = keywords;
+            Shader shader = mat.shader;
+            for (int i = 0; i < shader.GetPropertyCount(); i++)
+            {
+                foreach (string attribute in shader.GetPropertyAttributes(i))
+                {
+                    if (!attribute.StartsWith("Toggle(", StringComparison.Ordinal) || !attribute.EndsWith(")", StringComparison.Ordinal)) continue;
+                    string keyword = attribute.Substring(7, attribute.Length - 8);
+                    mat.SetFloat(shader.GetPropertyName(i), Array.IndexOf(keywords, keyword) >= 0 ? 1f : 0f);
+                }
+            }
         }
 
         private static Mesh LoadMesh(string key, string exportDir, string meshDir, Dictionary<string, Mesh> meshes)

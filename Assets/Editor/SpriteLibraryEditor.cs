@@ -203,12 +203,11 @@ public class SpriteLibraryEditor : Editor
                 DrawOneSprite(groupCenter, prevFrame.Sprite, prevFrame.Offset, _viewZoom, 0.25f, Color.white);
             }
 
+            // 2. 渲染本体 Sprite 与额外特效图层 (无图的纯判定帧跳过，判定盒与锚点照常绘制)
             if (frame.Sprite != null)
             {
-                // 2. 渲染本体 Sprite
                 DrawOneSprite(groupCenter, frame.Sprite, frame.Offset, _viewZoom, _previewAlpha, Color.white);
 
-                // 3. 渲染额外特效图层
                 if (frame.ExtraLayers != null)
                 {
                     foreach (var layer in frame.ExtraLayers)
@@ -219,29 +218,29 @@ public class SpriteLibraryEditor : Editor
                         DrawOneSprite(groupCenter, layer.Sprite, frame.Offset + layer.Offset, _viewZoom, _previewAlpha * drawColor.a, drawColor);
                     }
                 }
+            }
 
-                // 4. 绘制受击盒 (蓝色) 与 攻击盒 (红色)
-                if (frame.HurtBoxes != null)
-                {
-                    foreach (var b in frame.HurtBoxes) DrawLogicBox(groupCenter, b, new Color(0f, 0.5f, 1f, 0.35f), Color.cyan, _viewZoom);
-                }
-                if (frame.HitBoxes != null)
-                {
-                    foreach (var b in frame.HitBoxes) DrawLogicBox(groupCenter, b, new Color(1f, 0f, 0f, 0.4f), Color.red, _viewZoom);
-                }
+            // 3. 绘制受击盒 (蓝色) 与 攻击盒 (红色)
+            if (frame.HurtBoxes != null)
+            {
+                foreach (var b in frame.HurtBoxes) DrawLogicBox(groupCenter, b, new Color(0f, 0.5f, 1f, 0.35f), Color.cyan, _viewZoom);
+            }
+            if (frame.HitBoxes != null)
+            {
+                foreach (var b in frame.HitBoxes) DrawLogicBox(groupCenter, b, new Color(1f, 0f, 0f, 0.4f), Color.red, _viewZoom);
+            }
 
-                // 5. 绘制特效锚点
-                if (frame.EffectAnchors != null)
+            // 4. 绘制特效锚点
+            if (frame.EffectAnchors != null)
+            {
+                for (int i = 0; i < frame.EffectAnchors.Count; i++)
                 {
-                    for (int i = 0; i < frame.EffectAnchors.Count; i++)
-                    {
-                        Vector2 aPos = groupCenter + new Vector2(frame.EffectAnchors[i].Position.x, -frame.EffectAnchors[i].Position.y) * _viewZoom;
-                        Handles.color = (i == _activeAnchorIndex) ? Color.green : Color.yellow;
-                        Handles.DrawSolidDisc(aPos, Vector3.forward, 5f);
-                        GUI.color = Handles.color;
-                        GUI.Label(new Rect(aPos.x + 8, aPos.y - 8, 120, 20), frame.EffectAnchors[i].Name, EditorStyles.miniBoldLabel);
-                        GUI.color = Color.white;
-                    }
+                    Vector2 aPos = groupCenter + new Vector2(frame.EffectAnchors[i].Position.x, -frame.EffectAnchors[i].Position.y) * _viewZoom;
+                    Handles.color = (i == _activeAnchorIndex) ? Color.green : Color.yellow;
+                    Handles.DrawSolidDisc(aPos, Vector3.forward, 5f);
+                    GUI.color = Handles.color;
+                    GUI.Label(new Rect(aPos.x + 8, aPos.y - 8, 120, 20), frame.EffectAnchors[i].Name, EditorStyles.miniBoldLabel);
+                    GUI.color = Color.white;
                 }
             }
 

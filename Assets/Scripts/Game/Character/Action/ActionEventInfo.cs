@@ -13,6 +13,7 @@ namespace KiHan.Logic
     /// - DetachEffect 只通知表现层：具名 (instance) 的动作特效停止跟随本角色，留在当前位置播完
     /// - Sound / Cinematic 只通知表现层
     /// - Afterimage 只通知表现层：在触发者身上留下残影 (当前帧精灵的淡出副本，可按间隔连续留)
+    /// - Distort 只通知表现层：触发者身上罩一块折射网格 (虚化，原版 TwisterSwirl)，持续 duration 秒；duration 为 0 时立即结束
     /// - Buff / BuffRemoved 只出现在表现事件中 (Buff 添加 / 移除时播放 / 停止循环特效)；给角色加 Buff 用动作指令 addBuff
     /// </summary>
     public enum ActionEventType
@@ -27,6 +28,7 @@ namespace KiHan.Logic
         StopEffect = 7,
         DetachEffect = 8,
         Afterimage = 9,
+        Distort = 10,
     }
 
     /// <summary>Cinematic 事件的观看者 (按本机槽位过滤，表现层判断)</summary>
@@ -112,6 +114,14 @@ namespace KiHan.Logic
         public bool persist;
 
         /// <summary>
+        /// Effect：中段重复，特效时间轴 [repeatFrom, repeatTo) 秒这段共播 repeat 遍 (原版特效多是 生成 → 最大状态 → 消散，只延长中间)；
+        /// 小于 2 或区间为空时不重复。特效的 Fx* 动画按重复后的时间轴采样，总时长顺延 (repeat - 1) × 段长
+        /// </summary>
+        public int repeat;
+        public FP repeatFrom;
+        public FP repeatTo;
+
+        /// <summary>
         /// Effect：实例名 (同一角色内唯一，供 StopEffect 按名停止)；StopEffect：要停止的实例名，"*" 为全部动作特效
         /// </summary>
         public string instance;
@@ -141,6 +151,11 @@ namespace KiHan.Logic
         /// Afterimage：残影参数
         /// </summary>
         public AfterimageEventInfo afterimage;
+
+        /// <summary>
+        /// Distort：虚化扭曲参数
+        /// </summary>
+        public DistortEventInfo distort;
     }
 
     /// <summary>
@@ -180,6 +195,15 @@ namespace KiHan.Logic
         [Tooltip("Effect：播完不自动回收、不随动作结束停止，一直保留直到角色离场或显式 StopEffect")]
         public bool persist;
 
+        [Tooltip("Effect：中段重复的遍数 (配合 repeatFrom / repeatTo，只重复特效时间轴的中间一段以延长最大状态)，留空不重复")]
+        public int repeat;
+
+        [Tooltip("Effect：中段重复的起点 (字符串秒数，特效自身时间轴)")]
+        public string repeatFrom;
+
+        [Tooltip("Effect：中段重复的终点 (字符串秒数，特效自身时间轴)")]
+        public string repeatTo;
+
         [Tooltip("Effect：实例名 (供 StopEffect 停止)；StopEffect：要停止的实例名，\"*\" 为本角色全部动作特效")]
         public string instance;
 
@@ -194,6 +218,9 @@ namespace KiHan.Logic
 
         [Tooltip("Afterimage：残影参数")]
         public AfterimageEventData afterimage;
+
+        [Tooltip("Distort：虚化扭曲参数")]
+        public DistortEventData distort;
 
         public ActionEventInfo ToRuntime()
         {
@@ -219,13 +246,17 @@ namespace KiHan.Logic
                 stopOnActionEnd = stopOnActionEnd || loop,
                 loop = loop,
                 persist = persist,
+                repeat = repeat,
+                repeatFrom = ActionData.ParseFP(repeatFrom),
+                repeatTo = ActionData.ParseFP(repeatTo),
                 upright = upright,
                 instance = instance ?? string.Empty,
                 audience = ActionData.ParseEnum(audience, CinematicAudience.All),
                 useWorldPos = world,
                 worldPos = world ? worldPos.ToRuntime() : FPVector3.zero,
                 camera = camera.ToRuntime(asset),
-                afterimage = afterimage.ToRuntime()
+                afterimage = afterimage.ToRuntime(),
+                distort = distort.ToRuntime()
             };
         }
     }
@@ -291,6 +322,108 @@ namespace KiHan.Logic
                 interval = Fp(interval, "0"),
                 repeatSec = Fp(repeatSec, "0"),
                 maxCount = maxCount > 0 ? maxCount : int.MaxValue
+            };
+        }
+
+        private static FP Fp(string value, string fallback) => ActionData.ParseFP(string.IsNullOrEmpty(value) ? fallback : value);
+    }
+
+    /// <summary>
+    /// 虚化参数 (运行时，纯表现，对应原版脚本 1162 TwisterSwirl / KHTwisterSwirlUnit)：每次跳变在身上随机摆 count 个椭圆折射块
+    /// (中心横向在 ±width/2、纵向在脚底以上 0~height 内随机，块宽高在各自范围内随机，每块以 chance 概率出现)，
+    /// 块内把后面的画面按噪声法线图偏移 strength (屏幕 UV) 画出，每秒跳变 frequency 次
+    /// </summary>
+    [Serializable]
+    public struct DistortEventInfo
+    {
+        /// <summary>持续秒数；0 表示立即结束当前虚化</summary>
+        public FP duration;
+        /// <summary>块中心的横向随机范围 (逻辑单位，±width/2，原版 width)</summary>
+        public FP width;
+        /// <summary>块中心的纵向随机范围 (逻辑单位，脚底以上 0~height，原版 height)</summary>
+        public FP height;
+        /// <summary>折射块个数</summary>
+        public int count;
+        /// <summary>每次跳变每块出现的概率 (0~1)</summary>
+        public FP chance;
+        /// <summary>块宽的随机范围 (逻辑单位)</summary>
+        public FP blobWidthMin;
+        public FP blobWidthMax;
+        /// <summary>块高的随机范围 (逻辑单位)</summary>
+        public FP blobHeightMin;
+        public FP blobHeightMax;
+        /// <summary>折射强度 (屏幕 UV 偏移倍率，原版材质 0.02 × amplify 4)</summary>
+        public FP strength;
+        /// <summary>每秒随机跳变 (重摆全部块) 的次数</summary>
+        public FP frequency;
+        /// <summary>横向每逻辑单位的噪声周期数 (越小块内横向越平直)</summary>
+        public FP densityX;
+        /// <summary>纵向每逻辑单位的噪声周期数 (越小块内纵向越平直)</summary>
+        public FP densityY;
+    }
+
+    /// <summary>
+    /// 虚化参数 DTO (定点数字符串，未填取默认：位置范围取原版 1162 的 width / height，强度取原版 0.02 × amplify 4，其余按原版录像估计)
+    /// </summary>
+    [Serializable]
+    public struct DistortEventData
+    {
+        [Tooltip("持续秒数 (默认 2)；\"0\" 立即结束当前虚化")]
+        public string duration;
+
+        [Tooltip("块中心的横向随机范围 (逻辑单位，±width/2，默认 0.4)")]
+        public string width;
+
+        [Tooltip("块中心的纵向随机范围 (逻辑单位，脚底以上 0~height，默认 2.43)")]
+        public string height;
+
+        [Tooltip("折射块个数 (默认 8)")]
+        public string count;
+
+        [Tooltip("每次跳变每块出现的概率 (0~1，默认 0.92)")]
+        public string chance;
+
+        [Tooltip("块宽随机范围下限 (逻辑单位，默认 0.445)")]
+        public string blobWidthMin;
+
+        [Tooltip("块宽随机范围上限 (逻辑单位，默认 1.568)")]
+        public string blobWidthMax;
+
+        [Tooltip("块高随机范围下限 (逻辑单位，默认 0.115)")]
+        public string blobHeightMin;
+
+        [Tooltip("块高随机范围上限 (逻辑单位，默认 0.464)")]
+        public string blobHeightMax;
+
+        [Tooltip("折射强度 (屏幕 UV 偏移倍率，默认 0.08)")]
+        public string strength;
+
+        [Tooltip("每秒随机跳变的次数 (默认 30)")]
+        public string frequency;
+
+        [Tooltip("横向每逻辑单位的噪声周期数 (默认 0.055，越小块内横向越平直)")]
+        public string densityX;
+
+        [Tooltip("纵向每逻辑单位的噪声周期数 (默认 0.13，越小块内纵向越平直)")]
+        public string densityY;
+
+        public DistortEventInfo ToRuntime()
+        {
+            return new DistortEventInfo
+            {
+                duration = Fp(duration, "2"),
+                width = Fp(width, "0.4"),
+                height = Fp(height, "2.43"),
+                count = Fp(count, "8").AsInt(),
+                chance = Fp(chance, "0.92"),
+                blobWidthMin = Fp(blobWidthMin, "0.445"),
+                blobWidthMax = Fp(blobWidthMax, "1.568"),
+                blobHeightMin = Fp(blobHeightMin, "0.115"),
+                blobHeightMax = Fp(blobHeightMax, "0.464"),
+                strength = Fp(strength, "0.08"),
+                frequency = Fp(frequency, "30"),
+                densityX = Fp(densityX, "0.055"),
+                densityY = Fp(densityY, "0.13")
             };
         }
 
@@ -365,6 +498,13 @@ namespace KiHan.Logic
         public bool Persist;
 
         /// <summary>
+        /// Effect：中段重复 (见 ActionEventInfo.repeat / repeatFrom / repeatTo)
+        /// </summary>
+        public int Repeat;
+        public FP RepeatFrom;
+        public FP RepeatTo;
+
+        /// <summary>
         /// Effect：实例名；StopEffect：要停止的实例名 ("*" 为全部)
         /// </summary>
         public string Instance;
@@ -374,6 +514,11 @@ namespace KiHan.Logic
         /// Buff / BuffRemoved：角色内的 Buff 层编号
         /// </summary>
         public int BuffSerial;
+
+        /// <summary>
+        /// Buff：只在当前动画帧有 Anchor 锚点时显示 (BuffInfo.anchorOnly)
+        /// </summary>
+        public bool AnchorOnly;
 
         /// <summary>
         /// 触发时锚点 (含偏移) 的逻辑坐标 (x 横向, y 纵深, z 高度)，非跟随特效使用
@@ -399,5 +544,10 @@ namespace KiHan.Logic
         /// Afterimage：残影参数
         /// </summary>
         public AfterimageEventInfo Afterimage;
+
+        /// <summary>
+        /// Distort：虚化扭曲参数
+        /// </summary>
+        public DistortEventInfo Distort;
     }
 }

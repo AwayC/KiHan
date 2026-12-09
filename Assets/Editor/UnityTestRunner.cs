@@ -18,10 +18,10 @@ namespace KiHan.Editor
 
         static UnityTestRunner()
         {
-            // 在 Unity 编译完成并进行域重新加载后延时 1 秒自动触发
+            // 在 Unity 编译完成并进行域重新加载后延时自动触发；进入 Play 模式的域重载不跑 (AB 模式下资源系统尚未初始化，校验会误报)
             EditorApplication.delayCall += () =>
             {
-                if (!_hasRun)
+                if (!_hasRun && !EditorApplication.isPlayingOrWillChangePlaymode)
                 {
                     _hasRun = true;
                     RunAllUnityEnvironmentTests();

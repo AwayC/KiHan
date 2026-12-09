@@ -226,6 +226,10 @@ public class SceneManager : UnitySingleton<SceneManager>
                 ActorView source = ViewManager.Instance.GetView(evt.EntityId);
                 if (source != null) source.StartAfterimage(evt.Afterimage);
                 break;
+            case ActionEventType.Distort:
+                ActorView phased = ViewManager.Instance.GetView(evt.EntityId);
+                if (phased != null) phased.StartDistort(evt);
+                break;
         }
     }
 
@@ -243,7 +247,14 @@ public class SceneManager : UnitySingleton<SceneManager>
         bool buff = evt.Type == ActionEventType.Buff;
         float depth = evt.Depth.AsFloat() - BattleViewSpace.ActionEffectOffset;
 
-        var data = new EffectData { EffectName = ResolveEffect(evt.CharacterId, evt.Asset), IsFacingLeft = evt.FacingLeft };
+        var data = new EffectData
+        {
+            EffectName = ResolveEffect(evt.CharacterId, evt.Asset),
+            IsFacingLeft = evt.FacingLeft,
+            Repeat = evt.Repeat,
+            RepeatFrom = evt.RepeatFrom.AsFloat(),
+            RepeatTo = evt.RepeatTo.AsFloat()
+        };
         int id;
         if (overlay)
         {
@@ -282,7 +293,7 @@ public class SceneManager : UnitySingleton<SceneManager>
         if (id < 0 || owner == null || (!follow && !evt.StopOnActionEnd && !evt.Persist && !buff && string.IsNullOrEmpty(evt.Instance))) return;
 
         owner.AttachEffect(id, follow, evt.Anchor, evt.Offset, depth, evt.ActionSerial, evt.StopOnActionEnd, buff ? evt.BuffSerial : 0,
-            buff ? null : evt.Instance);
+            buff ? null : evt.Instance, buff && evt.AnchorOnly);
     }
 
     private void PresentHit(HitEvent evt)

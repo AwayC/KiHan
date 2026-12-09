@@ -10,6 +10,8 @@ namespace KiHan.View.Render
     /// 1. 独立管理原版双圈旋转阴影 (shadow_1 / shadow_2) 的生命周期与显示状态
     /// 2. 支持局部开关 (每实体独立开关) 与全局开关 (画质/设置总控)
     /// 3. 支持对象池回收与动态换皮
+    /// 阴影预制体的 sortingOrder 为负 (-20 / -25，内外圈相对顺序同原版)：透明队列里先于特效 (0) 绘制，地面特效盖在阴影上，
+    /// 但高于地图背景板 (BattleViewSpace.BackdropSortingOffset)
     /// </summary>
     public class CharacterFootShadow : MonoBehaviour
     {

@@ -358,6 +358,12 @@ namespace KiHan.Logic
         public GrabData grab;
         public SuctionData suction;
 
+        [Tooltip("放逐时长 (字符串秒数)：命中即把目标送走 (隐藏、不可被命中、冻结)，主人的 recall 指令可提前召回 (回来时按本攻击的 launch 击飞，未配置时地面按 hitStun 僵直)；到时按 banishReturn 回来")]
+        public string banish;
+
+        [Tooltip("放逐到时 (没被 recall 召回) 回来：放逐者脚底 + offset (像素，x 面朝前方，y 高度) 处出现，按 launch 击飞 (留空用本攻击的 launch)")]
+        public BanishReturnData banishReturn;
+
         public int canHitSameTarget;
 
         [Tooltip("连击同一目标的冷却间隔 (字符串秒数，如 \"1.0\")")]
@@ -384,6 +390,8 @@ namespace KiHan.Logic
                 canHitLying = canHitLying,
                 grab = grab.ToRuntime(),
                 suction = suction.ToRuntime(),
+                banishTicks = GameConfig.SecondsToTicks(ActionData.ParseFP(banish)),
+                banishReturn = banishReturn.ToRuntime(),
                 canHitSameTarget = canHitSameTarget > 0 ? canHitSameTarget : 1,
                 hitSameTargetDelay = ActionData.ParseFP(hitSameTargetDelay),
                 selfActionChange = selfActionChange != null ? selfActionChange.ToRuntime() : default,
@@ -391,6 +399,18 @@ namespace KiHan.Logic
                 tempBeCancelledTagTurnOn = tempBeCancelledTagTurnOn ?? Array.Empty<string>()
             };
         }
+    }
+
+    /// <summary>
+    /// 放逐到时回来的配置 DTO：offset 像素 (x 放逐者面朝前方，y 高度)，launch 击飞速度 (留空用攻击的 launch)
+    /// </summary>
+    [Serializable]
+    public struct BanishReturnData
+    {
+        public Vector2Int offset;
+        public LaunchData launch;
+
+        public BanishReturnInfo ToRuntime() => new BanishReturnInfo { offset = offset, launch = launch.ToRuntime() };
     }
 
     /// <summary>

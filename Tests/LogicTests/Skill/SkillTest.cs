@@ -1003,9 +1003,8 @@ static class Program
                 $"回到 idle 后继续倒数 (跨动作保留)，到期的移除: atkEx={buffs.GetRemaining("atkEx")} (预期 15-{n}) hidden 层数={buffs.CountOf("hidden")}");
 
             Step(w, ButtonMask.Attack);
-            Step(w);
             Check(p.action.CurrentAction.id == "atk_ex" && buffs.CountOf("atkEx") == 0 && buffs.GetRemaining("stance") > 0,
-                $"有 atkEx 时按普攻：条件 buff atkEx > 0 成立跳到派生，派生 removeBuff 只移除 atkEx: 动作={p.action.CurrentAction.id} atkEx={buffs.CountOf("atkEx")} stance={buffs.GetRemaining("stance")}");
+                $"有 atkEx 时按普攻：条件 buff atkEx > 0 成立，进入当帧就跳到派生 (不先播一帧 atk)，派生 removeBuff 只移除 atkEx: 动作={p.action.CurrentAction.id} atkEx={buffs.CountOf("atkEx")} stance={buffs.GetRemaining("stance")}");
             UntilIdle(w, p);
             Step(w, ButtonMask.Attack);
             Step(w);
@@ -1086,6 +1085,115 @@ static class Program
             Step(ws, ButtonMask.Skill1);
             Check(scroll.action.CurrentAction.id == "s1" && scroll.Buffs.CountOf("power") == 1 && scroll.Buffs.GetRemaining("power") == 300 && scroll.Skills.GetCooldown(0) == 150,
                 $"释放带 buff 的技能：当帧给自己加 power (10×30=300 帧) 并开始 CD 5×30=150: 动作={scroll.action.CurrentAction.id} 层数={scroll.Buffs.CountOf("power")} 剩余={scroll.Buffs.GetRemaining("power")} CD={scroll.Skills.GetCooldown(0)}");
+        }
+
+        Console.WriteLine("== 16. 放逐 banish：命中即送走目标 (不可被命中、位置冻结)，到时在放逐者位置回来并按 hitStun 僵直 (配置 launch 则浮空后落地)；recall 提前召回到身前、面向自己；input 指令 hold 摇杆 Move / Neutral ==");
+        {
+            var actions = Replace(Actions("proj"),
+                new ActionData
+                {
+                    id = "ban", animKey = "atk", autoNextActionId = "idle", attackPhase = Box(1, 3),
+                    attacks = new[] { new AttackData { attack = "1", hitStun = "0.3", banish = "1", canHitSameTarget = 1 } }
+                },
+                new ActionData
+                {
+                    id = "banL", animKey = "atk", autoNextActionId = "idle", attackPhase = Box(1, 3),
+                    attacks = new[] { new AttackData { attack = "1", hitStun = "0.3", banish = "1", launch = new LaunchData { z = "8", x = "2" },
+                        banishReturn = new BanishReturnData { offset = new Vector2Int(50, 60), launch = new LaunchData { z = "3", x = "1" } }, canHitSameTarget = 1 } }
+                },
+                new ActionData
+                {
+                    id = "rec", animKey = "fxact", autoNextActionId = "idle",
+                    scripts = new[] { new ActionScriptData { frame = 1, op = "recall", offset = new Vector2Int(150, 0), window = "0.5" } }
+                },
+                new ActionData
+                {
+                    id = "stand", animKey = "fxact", autoNextActionId = "idle",
+                    scripts = new[] { new ActionScriptData { on = "input", range = All, hold = new[] { "Move" }, op = "goto", action = "walk", priority = 10 } }
+                },
+                new ActionData
+                {
+                    id = "walk", animKey = "fxact", autoNextActionId = "idle",
+                    scripts = new[] { new ActionScriptData { on = "input", range = All, hold = new[] { "Neutral" }, op = "goto", action = "stand", priority = 10 } }
+                });
+            void Enter(CharacterObj c, string id) =>
+                c.action.PreorderActionByActionChangeInfo(new ActionChangeInfo { changeType = ActionChangeType.ChangeToActionId, param = id, priority = 200 });
+
+            var p = Player(actions);
+            var t = Make(2, 2, "0.9", actions, false);
+            var w = World(p, t);
+
+            HitReaction Banish(string id = "ban")
+            {
+                Enter(p, id);
+                for (int i = 0; i < 8; i++)
+                {
+                    Step(w);
+                    if (w.HitEvents.Count > 0) return w.HitEvents[0].Reaction;
+                }
+                return HitReaction.ArmorBlocked;
+            }
+
+            HitReaction r = Banish();
+            Check(r == HitReaction.Banish && t.Hurt == HurtState.Banished && t.BanishedBy == p && t.IsInvincible,
+                $"命中即放逐，记下放逐者，期间无敌: 反应={r} 状态={t.Hurt} 无敌={t.IsInvincible}");
+            UntilIdle(w, p);
+            int hitsWhileGone = 0;
+            Enter(p, "atk");
+            for (int i = 0; i < 6; i++) { Step(w); hitsWhileGone += w.HitEvents.Count; }
+            Check(hitsWhileGone == 0 && t.motion.Position.x == FP.Parse("0.9"), $"放逐期间打不到、位置冻结: 命中 {hitsWhileGone} 次 x={F(t.motion.Position.x)}");
+
+            p.motion.Reset(new FPVector3(FP.Parse("2"), FP.Zero, FP.Zero));
+            int back = 0;
+            while (t.Hurt == HurtState.Banished && back < 60) { Step(w); back++; }
+            Check(t.Hurt == HurtState.Stun && t.motion.Position.x == FP.Parse("2") && t.FacingLeft == !p.FacingLeft && t.BanishedBy == null,
+                $"到时在放逐者位置回来、面向放逐者，按 hitStun 僵直: 状态={t.Hurt} x={F(t.motion.Position.x)} 朝左={t.FacingLeft} (放逐中又推进了 {back} 帧)");
+            UntilIdle(w, t);
+
+            Banish();
+            UntilIdle(w, p);
+            p.motion.Reset(new FPVector3(FP.Parse("3"), FP.Zero, FP.Zero));
+            Enter(p, "rec");
+            Step(w, ButtonMask.None, 3);
+            Check(t.Hurt == HurtState.Stun && t.motion.Position.x == FP.Parse("4.5") && t.FacingLeft && t.StunTicks > 10,
+                $"recall：召回到身前 150 像素 (x=3+1.5)、面向放逐者、僵直 0.5 秒: 状态={t.Hurt} x={F(t.motion.Position.x)} 朝左={t.FacingLeft} 僵直剩余={t.StunTicks}");
+            UntilIdle(w, t);
+            UntilIdle(w, p);
+
+            p.motion.Reset(new FPVector3(FP.Parse("3"), FP.Zero, FP.Zero));
+            t.motion.Reset(new FPVector3(FP.Parse("3.9"), FP.Zero, FP.Zero));
+            Banish("banL");
+            UntilIdle(w, p);
+            Enter(p, "rec");
+            Step(w, ButtonMask.None, 3);
+            bool popped = t.Hurt == HurtState.Launch && t.motion.Position.z > FP.Zero;
+            FP poppedX = t.motion.Position.x;
+            int air = 0;
+            while (!t.motion.IsGrounded && air < 120) { Step(w); air++; }
+            Check(popped && poppedX > FP.Parse("4.5") && t.motion.IsGrounded && t.motion.Position.x > poppedX,
+                $"放逐攻击配置 launch：召回后浮空 (沿放逐者朝向飞出) 再落地: 召回时击飞={popped} x={F(poppedX)} 滞空 {air} 帧 落地 x={F(t.motion.Position.x)}");
+            UntilIdle(w, t);
+
+            p.motion.Reset(new FPVector3(FP.Parse("3"), FP.Zero, FP.Zero));
+            t.motion.Reset(new FPVector3(FP.Parse("3.9"), FP.Zero, FP.Zero));
+            Step(w, ButtonMask.None, 30);
+            HitReaction rl = Banish("banL");
+            UntilIdle(w, p);
+            p.motion.Reset(new FPVector3(FP.Parse("2"), FP.Zero, FP.Zero));
+            int gone = 0;
+            while (t.Hurt == HurtState.Banished && gone < 60) { Step(w); gone++; }
+            Check(rl == HitReaction.Banish && t.Hurt == HurtState.Launch && t.motion.Position.x > FP.Parse("2.5") && t.motion.Position.z > FP.Parse("0.6") && t.motion.VelocityZ > FP.Zero,
+                $"到时按 banishReturn 回来：放逐者身前 50 像素、高 60 像素出现并向上弹起: 反应={rl} 状态={t.Hurt} x={F(t.motion.Position.x)} z={F(t.motion.Position.z)} vz={F(t.motion.VelocityZ)}");
+            UntilIdle(w, t);
+
+            Enter(p, "stand");
+            Step(w);
+            Frame.InputFrames[Slot].JoyStickDir = 0;
+            Step(w);
+            string moving = p.action.CurrentAction.id;
+            Frame.InputFrames[Slot].JoyStickDir = JoystickDir.None;
+            Step(w);
+            Check(moving == "walk" && p.action.CurrentAction.id == "stand", $"hold Move 推摇杆进 walk，hold Neutral 松开回 stand: {moving} -> {p.action.CurrentAction.id}");
         }
 
         Console.WriteLine(_fail == 0 ? "\n全部通过" : $"\n失败 {_fail} 项");

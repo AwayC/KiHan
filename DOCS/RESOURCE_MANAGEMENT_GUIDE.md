@@ -364,6 +364,7 @@ ObjectPoolManager.Instance.Prewarm("Effects/Hits/Spark1", 10, PoolCategory.FX);
 - 输出 `Build/Bundles/<target>/`：`<name>_<md5前8位>.ab` + `manifest_<resVersion>.json` + `version.json`。内容有变化时 `resVersion` 自动 +1，没有变化返回 `无变化`。该目录即热更服务器根目录。
 - **KiHan/资源/写入首包/Android**：把当前版本复制到 `Assets/StreamingAssets/bundles/` (已 gitignore)；**写入首包/编辑器验证 (Win64)**：复制到 `Build/Builtin/StandaloneWindows64/`，供编辑器 AB 模式测试。
 - Build Settings 打包 (Build / Build And Run) 时 `BundleBuildHook` (`BuildPlayerWindow.RegisterBuildPlayerHandler`) 先构建该平台的 AB 包并写入 `Assets/StreamingAssets/bundles/`，再按默认流程打包 (打包开始后 Unity 不允许再构建 AB，不能放在 IPreprocessBuild 里)；脚本调用 `BuildPipeline.BuildPlayer` 不经过该入口，打包前检查到没有首包会中止并提示 (漏写首包会在启动时提示"缺少首包资源")。Android 出包前只需 `XLua/Generate Code`。
+- **引擎代码裁剪**：工程开着 Strip Engine Code，Unity 只按场景与 Resources 判断用到哪些引擎类型，只在 AB 里出现的类型 (如 `SkinnedMeshRenderer`) 会被裁掉，真机上对应组件整个失效 (蒙皮网格特效不显示)，编辑器里看不出来。`BundleBuildHook` 打包时把 AB 总清单 `BundleBuilder.StagingManifestPath(target)` (`Library/BundleStaging/<target>/<target>.manifest`，各包 .manifest 的 ClassTypes) 传给 `BuildPlayerOptions.assetBundleManifestPath` 保留这些类型；脚本打包需自行设置。热更新的 AB 若用到整包里没有的新引擎类型，必须出新整包。
 - 不进 AB 的例外：`Assets/TextMesh Pro/Resources` (TMP 自身要求)、`Assets/StreamingAssets/LoginTen.mp4` (登录视频按 URL 播放)。
 
 ### 2. 热更新 (只更 Lua 与资源，不用 xLua `[Hotfix]`)

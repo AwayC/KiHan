@@ -164,13 +164,15 @@ namespace KiHan.View.Effects
 
     /// <summary>
     /// 原版特效动画组件 (FxCurveAnimation / FxUvAnimation / FxSpriteAnimation / FxBillboard / FxChangeColor) 的基类：
-    /// OnEnable 从 0 开始计时 (对象池复用时重播)，Update 累计时间后按该时刻采样
+    /// OnEnable 从 0 开始计时 (对象池复用时重播)，Update 累计时间后按该时刻采样；
+    /// 特效根节点的 FxTimeWarp 设置了中段重复时按映射后的时间采样 (FollowTimeWarp 为 false 的组件按真实时间)
     /// </summary>
     public abstract class FxAnimatedBase : MonoBehaviour
     {
         private float _time;
         private FxRendererState _state;
         private bool _stateResolved;
+        private FxTimeWarp _warp;
 
         /// <summary>
         /// 本节点的渲染状态 (没有渲染器的节点为 null)；只查找一次 (没有时不再每帧 GetComponent)
@@ -186,6 +188,11 @@ namespace KiHan.View.Effects
             }
         }
 
+        /// <summary>
+        /// 按特效的中段重复映射时间 (默认是；按速度积分的 UV 滚动不跟随，回跳会让贴图跳回起点)
+        /// </summary>
+        protected virtual bool FollowTimeWarp => true;
+
         protected virtual void OnEnable()
         {
             _time = 0f;
@@ -196,7 +203,8 @@ namespace KiHan.View.Effects
         private void Update()
         {
             _time += Time.deltaTime;
-            Sample(_time);
+            if (FollowTimeWarp && _warp == null) _warp = GetComponentInParent<FxTimeWarp>(true);
+            Sample(FollowTimeWarp && _warp != null ? _warp.Map(_time) : _time);
         }
 
         protected virtual void Restart()

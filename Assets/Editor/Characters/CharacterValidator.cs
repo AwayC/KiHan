@@ -136,10 +136,13 @@ namespace KiHan.Editor
                     ActionScript s = a.scripts[i];
                     string where = $"动作 {a.id} 的 scripts[{i}]";
                     if (s.op == ScriptOp.None) problems.Add($"{where} 无法识别的 op");
-                    if (s.on == ScriptTrigger.Input && (s.input.press == null || s.input.press.Length == 0))
+                    int pressCount = s.input.press != null ? s.input.press.Length : 0;
+                    int holdCount = s.input.hold != null ? s.input.hold.Length : 0;
+                    if (s.on == ScriptTrigger.Input && pressCount + holdCount == 0)
                         problems.Add($"{where} 是 input 触发但没有配置按键");
-                    else if (s.on == ScriptTrigger.Input && Array.IndexOf(s.input.press, CommandKey.None) >= 0)
-                        problems.Add($"{where} 的按键无法识别 (摇杆键不能用于 input)");
+                    else if (s.on == ScriptTrigger.Input &&
+                             ((pressCount > 0 && Array.IndexOf(s.input.press, CommandKey.None) >= 0) || (holdCount > 0 && Array.IndexOf(s.input.hold, CommandKey.None) >= 0)))
+                        problems.Add($"{where} 的按键无法识别 (keys 不能用摇杆键，摇杆状态写在 hold)");
                     switch (s.op)
                     {
                         case ScriptOp.Goto:

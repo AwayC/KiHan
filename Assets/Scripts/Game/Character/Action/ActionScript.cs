@@ -78,7 +78,12 @@ namespace KiHan.Logic
         /// <summary>
         /// 移除自己 (主人) 身上 Buff buff 的全部层；hit 指令配 toTarget 时移除被打中的目标身上的
         /// </summary>
-        RemoveBuff
+        RemoveBuff,
+
+        /// <summary>
+        /// 把自己 (根主人) 放逐的目标召回到 offset (像素，x 面朝前方、y 高度) 处，面向自己，回来后僵直 window 秒 (留空不僵直)
+        /// </summary>
+        Recall
     }
 
     /// <summary>
@@ -141,7 +146,7 @@ namespace KiHan.Logic
         public Vector2Int range;
 
         /// <summary>
-        /// Input 触发的按键 (全部按下)
+        /// Input 触发的按键：press 为在预输入时长内按下过、hold 为当前按住 (含摇杆状态)，全部满足
         /// </summary>
         public ActionCommand input;
 
@@ -184,6 +189,11 @@ namespace KiHan.Logic
         /// skillStage 期间的按键图标 (仅表现层使用)，为空沿用技能图标
         /// </summary>
         public string icon;
+
+        /// <summary>
+        /// recall 的召回点 (像素，x 面朝前方、y 高度)
+        /// </summary>
+        public Vector2Int offset;
     }
 
     /// <summary>
@@ -249,13 +259,16 @@ namespace KiHan.Logic
         [Tooltip("hit / input 触发的动画帧区间 { x: 起始帧, y: 结束帧 }")]
         public FrameRange range;
 
-        [Tooltip("input 触发的按键 (全部按下)，如 [\"Skill1\"]")]
+        [Tooltip("input 触发的按键 (在预输入时长内按下过)，如 [\"Skill1\"]")]
         public string[] keys;
+
+        [Tooltip("input 触发时当前按住的键，可含摇杆状态 (Move / Neutral / Up / Down / Forward / Backward)")]
+        public string[] hold;
 
         [Tooltip("执行条件 (全部成立才执行)")]
         public ScriptConditionData[] cond;
 
-        [Tooltip("指令：goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff")]
+        [Tooltip("指令：goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff / recall")]
         public string op;
 
         [Tooltip("goto 的目标动作 / skillStage 换上的下一段动作")]
@@ -279,8 +292,11 @@ namespace KiHan.Logic
         [Tooltip("addBuff / removeBuff 作用于被打中的目标 (只用于 hit 指令)")]
         public bool toTarget;
 
-        [Tooltip("skillStage 的接段时限 (字符串秒数，必须大于 0)；addBuff 的持续时间 (留空按 Buff 配置)")]
+        [Tooltip("skillStage 的接段时限 (字符串秒数，必须大于 0)；addBuff 的持续时间 (留空按 Buff 配置)；recall 召回后的僵直")]
         public string window;
+
+        [Tooltip("recall 的召回点 (像素，x 面朝前方、y 高度)")]
+        public Vector2Int offset;
 
         [Tooltip("skillStage 超时 / skillEnd 时返还的 CD (字符串秒数)")]
         public string cdReturn;
@@ -308,7 +324,7 @@ namespace KiHan.Logic
             }
             if (!TryParseOp(op, out ScriptOp parsedOp))
             {
-                Debug.LogError($"[ActionData] 无法识别的指令: \"{op}\"，可选值: goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff");
+                Debug.LogError($"[ActionData] 无法识别的指令: \"{op}\"，可选值: goto / setVar / addVar / skillStage / skillEnd / resetHits / addBuff / removeBuff / recall");
             }
 
             var script = new ActionScript
@@ -327,10 +343,11 @@ namespace KiHan.Logic
                 windowTicks = GameConfig.SecondsToTicks(ActionData.ParseFP(window)),
                 cdReturnTicks = GameConfig.SecondsToTicks(ActionData.ParseFP(cdReturn)),
                 icon = icon ?? string.Empty,
+                offset = offset,
                 cond = new ScriptCondition[cond != null ? cond.Length : 0]
             };
             for (int i = 0; i < script.cond.Length; i++) script.cond[i] = cond[i].ToRuntime();
-            if (trigger == ScriptTrigger.Input) script.input = new ActionCommandData { press = keys }.ToRuntime();
+            if (trigger == ScriptTrigger.Input) script.input = new ActionCommandData { press = keys, hold = hold }.ToRuntime();
             return script;
         }
     }

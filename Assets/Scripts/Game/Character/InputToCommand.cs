@@ -26,6 +26,7 @@ namespace KiHan.Logic
         Down = 22,     // 纵深向下 (含左下 / 右下)
         Forward = 23,  // 朝向前方 (含斜向，按角色当前朝向换算)
         Backward = 24, // 朝向后方 (含斜向，按角色当前朝向换算)
+        Neutral = 25,  // 摇杆无输入
     }
 
     /// <summary>
@@ -230,6 +231,7 @@ namespace KiHan.Logic
                 case CommandKey.Down: return DirY < 0;
                 case CommandKey.Forward: return DirX == (facingLeft ? -1 : 1);
                 case CommandKey.Backward: return DirX == (facingLeft ? 1 : -1);
+                case CommandKey.Neutral: return !HasDirectionInput;
             }
             int i = ButtonIndex(key);
             return i >= 0 && (_holdingButtons & (ButtonMask)(1 << i)) != 0;
@@ -247,7 +249,7 @@ namespace KiHan.Logic
         /// <summary>
         /// 是否为摇杆状态键 (只能用于 hold)
         /// </summary>
-        public static bool IsStickKey(CommandKey key) => key >= CommandKey.Move && key <= CommandKey.Backward;
+        public static bool IsStickKey(CommandKey key) => key >= CommandKey.Move && key <= CommandKey.Neutral;
 
         /// <summary>
         /// 动作切换时用掉所有按下，防止一次按下触发多个动作
