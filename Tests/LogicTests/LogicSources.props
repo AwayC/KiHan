@@ -20,5 +20,6 @@
     <Compile Include="$(Scripts)Game/AI/*.cs;$(Scripts)Game/Training/*.cs" />
     <!-- 共享网络协议 (纯 C#)：Unity 客户端、无头客户端、服务器共用 -->
     <Compile Include="$(Scripts)Managers/Network/ProtoUtil.cs;$(Scripts)Managers/Network/GameMessages.cs;$(Scripts)Managers/Network/LobbyMessages.cs" />
+    <Compile Include="$(Scripts)Managers/Network/Battle/*.cs;$(Scripts)3rd/kcp2k/**/*.cs" />
   </ItemGroup>
 </Project>
