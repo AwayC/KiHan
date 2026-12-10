@@ -24,8 +24,10 @@ namespace KiHan.Network
 
     /// <summary>
     /// 统一网关：Lobby(< 2000) 走 WebSocket，Game(>= 2000) 走 KCP/UDP。
+    /// 战斗已改为直连战斗服的 kcp2k 通道 (KcpNetworkManager)，网关不再作为战斗通道 (不实现 INetworkChannel)；
+    /// 这里保留的 KCP/UDP 代码不再被使用
     /// </summary>
-    public class GatewayManager : UnitySingleton<GatewayManager>, INetworkChannel, IKcpCallback
+    public class GatewayManager : UnitySingleton<GatewayManager>, IKcpCallback
     {
         // --- WebSocket ---
         private ClientWebSocket _ws;

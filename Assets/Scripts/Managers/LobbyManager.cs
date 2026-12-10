@@ -11,6 +11,9 @@ namespace KiHan.Network
         public Action<PlayerInfo> OnPlayerDataUpdated;
         public Action<int> OnMatchResponse;
         public Action<MatchGameNtf> OnMatchNtfReceived;
+
+        /// <summary>最近一次匹配成功通知 (1007)：进房时取战斗服地址 game_udp_addr</summary>
+        public MatchGameNtf LastMatch { get; private set; }
         public Action<int, bool> OnMatchCancelResponse;
         public Action OnCreateRoleRequired;
         public Action<int> OnCreateRoleResponse;
@@ -171,7 +174,8 @@ namespace KiHan.Network
         private void HandleMatchGameNtf(byte[] payload)
         {
             var ntf = MatchGameNtf.Deserialize(payload);
-            Debug.Log($"[LobbyManager] MatchGameNtf: err_code={ntf.err_code}, room_id={ntf.room_id}");
+            Debug.Log($"[LobbyManager] MatchGameNtf: err_code={ntf.err_code}, room_id={ntf.room_id}, game_udp_addr={ntf.game_udp_addr}");
+            if (ntf.err_code == 0) LastMatch = ntf;
             OnMatchNtfReceived?.Invoke(ntf);
         }
 

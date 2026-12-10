@@ -108,6 +108,8 @@ Assets/temp/
 Assets/temp.meta
 # 逻辑层命令行测试 (Tests/LogicTests)：保留测试工程文件，忽略编译产物
 !Tests/LogicTests/**/*.csproj
+# 逻辑层类库工程 (服务端无头客户端 / 校验器引用，Unity 不编译)
+!/KiHan.Logic.csproj
 Tests/LogicTests/**/bin/
 Tests/LogicTests/**/obj/
 # 原版逆向资料 (映射表、密钥、解包/解密产物)：仅本地使用，禁止提交
