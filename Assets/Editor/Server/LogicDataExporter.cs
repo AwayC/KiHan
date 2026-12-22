@@ -19,6 +19,8 @@ namespace KiHan.Editor
     public static class LogicDataExporter
     {
         public const string HashAssetPath = "Assets/AssetPackages/Res/" + LogicDataHash.ResourcePath + ".txt";
+        public const string CharacterRegistryPath = "Assets/AssetPackages/Res/" + CharacterRegistry.ResourcePath + ".asset";
+        public const string SecretScrollRegistryPath = "Assets/AssetPackages/Res/" + SecretScrollRegistry.ResourcePath + ".asset";
         public const string DefaultOutputDir = "ServerData";
         public const string PackFileName = "logic_data.json";
 
@@ -36,7 +38,8 @@ namespace KiHan.Editor
         /// </summary>
         public static string Export(string outputDir, out string hash, out int problems)
         {
-            LogicDataPack pack = LogicDataPackBuilder.Build(CharacterRegistry.Instance, SecretScrollRegistry.Instance, LogicDataSource.Unity);
+            LoadRegistries(out CharacterRegistry characters, out SecretScrollRegistry scrolls);
+            LogicDataPack pack = LogicDataPackBuilder.Build(characters, scrolls, LogicDataSource.Unity);
             byte[] bytes = LogicDataPackBuilder.ToBytes(pack);
             hash = BattleIdentity.FormatHash(Fnv1a64.Hash(bytes, 0, bytes.Length));
 
@@ -58,9 +61,17 @@ namespace KiHan.Editor
         /// </summary>
         public static string UpdateHashAsset()
         {
-            string hash = LogicDataPackBuilder.ComputeDataHash(CharacterRegistry.Instance, SecretScrollRegistry.Instance, LogicDataSource.Unity);
+            LoadRegistries(out CharacterRegistry characters, out SecretScrollRegistry scrolls);
+            string hash = LogicDataPackBuilder.ComputeDataHash(characters, scrolls, LogicDataSource.Unity);
             WriteHashAsset(hash);
             return hash;
+        }
+
+        private static void LoadRegistries(out CharacterRegistry characters, out SecretScrollRegistry scrolls)
+        {
+            characters = AssetDatabase.LoadAssetAtPath<CharacterRegistry>(CharacterRegistryPath);
+            if (characters == null) throw new FileNotFoundException($"[LogicDataExporter] 找不到角色注册表: {CharacterRegistryPath}");
+            scrolls = AssetDatabase.LoadAssetAtPath<SecretScrollRegistry>(SecretScrollRegistryPath);
         }
 
         /// <summary>

@@ -36,6 +36,8 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
     /// 联机匹配成功、等待进房 / 选人 / 双方阵容的阶段
     /// </summary>
     private bool _onlinePending;
+    private bool _roomEntered;
+    private bool _matchAnimDone;
 
     private readonly System.Random _random = new System.Random();
 
@@ -90,12 +92,24 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
     }
 
     /// <summary>
-    /// 匹配成功：进入联机房间 (进房后打开选人界面，见 OnRoomEntered)
+    /// 匹配成功：立即开始联机进房 (同时等待匹配成功动画播完并停顿 1 秒后再打开选人界面)
     /// </summary>
     public void StartOnlineMatch(uint roomId)
     {
         _onlinePending = true;
+        _roomEntered = false;
+        _matchAnimDone = false;
         BattleManager.Instance.EnterOnline(roomId);
+    }
+
+    /// <summary>
+    /// 匹配成功动画播完并停顿结束后由 MatchingPopup 调用
+    /// </summary>
+    public void OnMatchAnimationFinished()
+    {
+        if (!_onlinePending) return;
+        _matchAnimDone = true;
+        TryOpenOnlinePrepare();
     }
 
     /// <summary>
@@ -168,6 +182,13 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
     private void OnRoomEntered()
     {
         if (!_onlinePending) return;
+        _roomEntered = true;
+        TryOpenOnlinePrepare();
+    }
+
+    private void TryOpenOnlinePrepare()
+    {
+        if (!_onlinePending || !_roomEntered || !_matchAnimDone) return;
         _prepareMode = BattleMode.Online;
         CloseScreens();
         UIManager.Instance.Open(UIPanels.Prepare, new PrepareArgs { Mode = BattleMode.Online });
@@ -200,7 +221,8 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
         switch ((KiHan.Network.Battle.GameOverReason)ntf.reason)
         {
             case KiHan.Network.Battle.GameOverReason.OpponentDisconnected:
-                UIManager.Instance.Toast(ntf.winner_game_id == LockstepManager.Instance.MyGameId ? "对手已掉线，你获胜了" : "对局已结束");
+                if (ntf.winner_game_id == 0) UIManager.Instance.Toast("对手未进入房间，已返回大厅");
+                else UIManager.Instance.Toast(ntf.winner_game_id == LockstepManager.Instance.MyGameId ? "对手已掉线，你获胜了" : "对局已结束");
                 break;
             case KiHan.Network.Battle.GameOverReason.Timeout:
                 UIManager.Instance.Toast("对局超时，已由服务器结算");
@@ -252,6 +274,8 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
     {
         IsGameRunning = false;
         _onlinePending = false;
+        _roomEntered = false;
+        _matchAnimDone = false;
         UIManager.Instance.CloseLayer(UILayer.Hud);
         UIManager.Instance.CloseLayer(UILayer.Loading);
         KiHan.Network.GatewayManager gateway = KiHan.Network.GatewayManager.Instance;

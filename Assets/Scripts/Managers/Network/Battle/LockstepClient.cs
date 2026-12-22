@@ -49,6 +49,10 @@ namespace KiHan.Network.Battle
         private readonly Stack<RoomFrame> _framePool = new Stack<RoomFrame>();
         private readonly Action<FramePacket, int> _deliverFrame;
         private bool _inRoom;
+        private long _recvNowMs = -1;
+
+        /// <summary>进程内单调毫秒时钟 (与默认 NowMs 同源，供网络线程在收包时打时间戳)</summary>
+        public static long ClockMs => Clock.ElapsedMilliseconds;
 
         public LockstepCore Core { get; } = new LockstepCore();
 
@@ -250,6 +254,22 @@ namespace KiHan.Network.Battle
         // ======================= 接收 =======================
 
         /// <summary>
+        /// 处理一条战斗消息，并指定网络线程实际收包时刻 (ClockMs)，消除主线程帧间隔对延迟测量的影响
+        /// </summary>
+        public void HandleMessage(ushort cmdId, ArraySegment<byte> payload, long receivedMs)
+        {
+            _recvNowMs = receivedMs;
+            try
+            {
+                HandleMessage(cmdId, payload);
+            }
+            finally
+            {
+                _recvNowMs = -1;
+            }
+        }
+
+        /// <summary>
         /// 处理一条战斗消息 (payload 只在调用期间有效)
         /// </summary>
         public void HandleMessage(ushort cmdId, ArraySegment<byte> payload)
@@ -351,8 +371,9 @@ namespace KiHan.Network.Battle
                 InvalidPackets++;
                 return;
             }
-            int rtt = _ping.OnResponse(_pingNtf, NowMs());
-            if (rtt >= 0 && MyGameId != 0) PingUpdated?.Invoke(MyGameId, _ping.SmoothedRttMs);
+            long nowMs = _recvNowMs >= 0 ? _recvNowMs : NowMs();
+            int rtt = _ping.OnResponse(_pingNtf, nowMs);
+            if (rtt >= 0 && MyGameId != 0) PingUpdated?.Invoke(MyGameId, rtt);
             for (int i = 0; i < _pingNtf.PlayerCount; i++)
             {
                 int gameId = _pingNtf.GameIds[i];

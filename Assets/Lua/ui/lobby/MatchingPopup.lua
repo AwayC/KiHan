@@ -9,10 +9,13 @@ local SecondSuffix = "秒"
 -- 暂定角色 ID
 local CharacterId = 1
 
-local CloseDelayAfterMatched = 1
+-- loaded 动画完整时长 (1.7s) + 播完后停顿 1s 再进入选人界面
+local LoadedAnimDuration = 1.7
+local HoldAfterLoaded = 1
 local MaxCachedSeconds = 3600
 local MaxRoomId = 4294967295
 
+local LoadingState = CS.UnityEngine.Animator.StringToHash("loading")
 local LoadedState = CS.UnityEngine.Animator.StringToHash("loaded")
 local SecondTexts = {}
 
@@ -52,8 +55,10 @@ function M:OnOpen()
     self.state = State.Matching
     self.elapsed = 0
     self.shownSeconds = 0
+    self.cancelBtn.interactable = true
     self.info.text = SearchingText
     self.waitTime.text = SecondsText(0)
+    self.loading:Play(LoadingState, 0, 0)
 
     lobby:RequestMatch(CharacterId)
 end
@@ -79,7 +84,7 @@ function M:Update(dt)
         self.closeCountdown = self.closeCountdown - dt
         if self.closeCountdown <= 0 then
             self.state = State.Idle
-            self:Close()
+            CS.GameFlow.Instance:OnMatchAnimationFinished()
         end
     end
 end
@@ -104,9 +109,10 @@ function M:OnMatchNtf(ntf)
     end
 
     self.state = State.Matched
-    self.closeCountdown = CloseDelayAfterMatched
+    self.closeCountdown = LoadedAnimDuration + HoldAfterLoaded
+    self.cancelBtn.interactable = false
     self.info.text = MatchedText
-    self.loading:Play(LoadedState)
+    self.loading:Play(LoadedState, 0, 0)
 
     -- 立即启动战斗初始化 (注册帧同步回调)，不能等界面动画
     local roomId = ParseRoomId(ntf.room_id)

@@ -57,11 +57,15 @@ function M:OnRegisterClick()
     http:Register(username, password, email,
         function(res)
             if res.code == Ok then
-                UI.Toast("注册成功！")
                 local onRegistered = self.data and self.data.OnRegistered
                 self.data = nil
                 self:Close()
-                if onRegistered then onRegistered() end
+                if http.Token ~= nil and http.Token ~= "" then
+                    UI.Toast("注册成功！")
+                    if onRegistered then onRegistered() end
+                else
+                    UI.Toast("注册成功，请登录")
+                end
             else
                 UI.Toast("注册失败: " .. tostring(res.msg))
             end

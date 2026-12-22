@@ -278,6 +278,7 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
     /// </summary>
     private void StartBattle()
     {
+        if (InputManager.Instance != null) InputManager.Instance.ClearVirtualInput();
         // 绑定帧同步回调 (须在连接网络前，单机虚拟网络会同步派发开局消息)
         LockstepManager.Instance.OnExecuteFrame = OnBattleTick;
         LockstepManager.Instance.StateHashSource = TryGetStateHash;
@@ -499,8 +500,9 @@ public class BattleManager : UnitySingleton<BattleManager>, IBattleSessionView
         LockstepManager.Instance.StateHashSource = null;
         LockstepManager.Instance.StopGame();
 
+        if (InputManager.Instance != null) InputManager.Instance.ClearVirtualInput();
         if (VirtualNetworkManager.Instance != null) VirtualNetworkManager.Instance.Stop();
-        if (KcpNetworkManager.Instance != null && KcpNetworkManager.Instance.IsConnected)
+        if (KcpNetworkManager.Instance != null)
         {
             KcpNetworkManager.Instance.Disconnect();
         }

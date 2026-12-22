@@ -115,6 +115,11 @@ namespace Managers
             _animating = moving || _pressed;
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && _pressed) Release();
+        }
+
         private void OnDisable()
         {
             // 运动中被隐藏：恢复原大小，避免下次显示时停在缩小状态

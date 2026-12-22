@@ -10,10 +10,30 @@ namespace View.UI
     {
         private const int MaxDigits = 3;
 
+        [SerializeField] private DigitFont _font;
+
         private readonly Image[] _digits = new Image[MaxDigits];
         private readonly int[] _values = new int[MaxDigits];
-        private DigitFont _font;
         private int _shown = int.MinValue;
+
+        private void Awake()
+        {
+            EnsureDigits();
+        }
+
+        private void EnsureDigits()
+        {
+            if (_digits[0] != null) return;
+            for (int i = 0; i < MaxDigits; i++)
+            {
+                var digitGo = new GameObject("digit", typeof(RectTransform));
+                digitGo.transform.SetParent(transform, false);
+                Image image = digitGo.AddComponent<Image>();
+                image.raycastTarget = false;
+                image.enabled = false;
+                _digits[i] = image;
+            }
+        }
 
         /// <summary>
         /// 在 parent 中央创建一行数字 (只用于显示，不接收点击)
@@ -28,15 +48,7 @@ namespace View.UI
 
             var row = go.AddComponent<UIDigitRow>();
             row._font = font;
-            for (int i = 0; i < MaxDigits; i++)
-            {
-                var digitGo = new GameObject("digit", typeof(RectTransform));
-                digitGo.transform.SetParent(go.transform, false);
-                Image image = digitGo.AddComponent<Image>();
-                image.raycastTarget = false;
-                image.enabled = false;
-                row._digits[i] = image;
-            }
+            row.EnsureDigits();
             return row;
         }
 
@@ -45,7 +57,8 @@ namespace View.UI
         /// </summary>
         public void Show(int value)
         {
-            if (value == _shown) return;
+            EnsureDigits();
+            if (_font == null || value == _shown) return;
             _shown = value;
 
             int count = 0;

@@ -30,7 +30,8 @@ namespace KiHan.Editor
             IEnumerable<Type> ui = game.GetTypes().Where(t => t.IsPublic && !t.IsGenericTypeDefinition && UINamespaces.Contains(t.Namespace));
             Type[] extra =
             {
-                typeof(GameFlow), typeof(BattleManager), typeof(MapManager),
+                typeof(GameFlow), typeof(BattleManager), typeof(LockstepManager), typeof(BattleMode), typeof(MapManager),
+                typeof(BattleMatch), typeof(MatchPhase), typeof(MatchResult), typeof(RoundEndReason), typeof(GameConfig),
                 typeof(KiHan.Asset.AssetManager), typeof(KiHan.Lua.LuaManager),
                 typeof(MapRegistry), typeof(MapConfig), typeof(CharacterRegistry), typeof(CharacterManifest),
                 typeof(SecretScrollRegistry), typeof(SecretScrollEntry), typeof(PlayerLoadout), typeof(HttpConfig), typeof(HttpErrCode),
@@ -55,7 +56,7 @@ namespace KiHan.Editor
                     typeof(Button), typeof(Button.ButtonClickedEvent), typeof(Image), typeof(RawImage), typeof(Toggle),
                     typeof(Slider), typeof(Graphic), typeof(AspectRatioFitter),
                     typeof(UnityEvent), typeof(UnityEventBase),
-                    typeof(TMP_Text), typeof(TextMeshProUGUI), typeof(TMP_InputField),
+                    typeof(TMP_Text), typeof(TextMeshProUGUI), typeof(TMP_InputField), typeof(Animator),
                     typeof(VideoPlayer), typeof(VideoRenderMode), typeof(VideoAspectRatio), typeof(Convert),
                     typeof(AspectRatioFitter.AspectMode), typeof(TMP_InputField.ContentType),
                     typeof(List<CharacterManifest>), typeof(List<SecretScrollEntry>), typeof(List<MapConfig>),

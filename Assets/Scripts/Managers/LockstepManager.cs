@@ -27,6 +27,7 @@ public class LockstepManager : UnitySingleton<LockstepManager>
     public const int OnlineInputDelayFrames = LockstepCore.OnlineInputDelayFrames;
 
     private readonly LockstepClient _client = new LockstepClient();
+    private readonly Dictionary<int, int> _pings = new Dictionary<int, int>(2);
     private bool _wired;
 
     public Action<RoomFrame> OnExecuteFrame;
@@ -155,6 +156,7 @@ public class LockstepManager : UnitySingleton<LockstepManager>
     /// </summary>
     public void EnterRoom(int roomId, uint connId, uint connKey)
     {
+        _pings.Clear();
         _client.EnterRoom(roomId, connId, connKey);
     }
 
@@ -169,6 +171,7 @@ public class LockstepManager : UnitySingleton<LockstepManager>
     {
         Debug.Log("[Lockstep] 停止帧同步");
         _client.Stop();
+        _pings.Clear();
 
         if (_netChannel != null)
         {
@@ -233,7 +236,16 @@ public class LockstepManager : UnitySingleton<LockstepManager>
     /// </summary>
     public void ReportPing(int gameId, int milliseconds)
     {
+        _pings[gameId] = milliseconds;
         OnPingUpdated?.Invoke(gameId, milliseconds);
+    }
+
+    /// <summary>
+    /// 最近一次测得的指定槽位延迟 (毫秒)，尚未测得返回 -1
+    /// </summary>
+    public int GetPing(int gameId)
+    {
+        return _pings.TryGetValue(gameId, out int ms) ? ms : -1;
     }
 
     /// <summary>
@@ -247,7 +259,10 @@ public class LockstepManager : UnitySingleton<LockstepManager>
 
     private void HandleNetworkMessage(ushort cmdId, ArraySegment<byte> payload)
     {
-        _client.HandleMessage(cmdId, payload);
+        if (_netChannel is KcpNetworkManager kcp && kcp.LastPacketReceivedMs >= 0)
+            _client.HandleMessage(cmdId, payload, kcp.LastPacketReceivedMs);
+        else
+            _client.HandleMessage(cmdId, payload);
     }
 
     private void HandleRoomEntered(EnterRoomRsp rsp)

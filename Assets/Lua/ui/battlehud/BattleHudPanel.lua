@@ -23,6 +23,9 @@ local EmojiHideTime = 0.15
 local ForbidSpriteOff = 0
 local ForbidSpriteOn = 1
 local NoPingText = "--"
+local SignalGood = CS.UnityEngine.Color(0.331, 1, 0.308, 1)
+local SignalWarn = CS.UnityEngine.Color(1, 0.85, 0.2, 1)
+local SignalBad = CS.UnityEngine.Color(1, 0.28, 0.25, 1)
 
 local M = class("BattleHudPanel", Panel)
 
@@ -63,6 +66,9 @@ function M:OnOpen(args)
     self:RefreshForbid()
     self.p1Ping.text = NoPingText
     self.p2Ping.text = NoPingText
+    self.p1Signal.color = SignalGood
+    self.p2Signal.color = SignalGood
+    self.shownPing = { [1] = -1, [2] = -1 }
     for slot = 1, 2 do
         local b = self.bubbles[slot]
         b.tween:Clear()
@@ -75,6 +81,7 @@ function M:OnOpen(args)
         local lockstep = CS.LockstepManager.Instance
         self:Listen(lockstep, "OnEmojiReceived", self.OnEmojiReceived)
         self:Listen(lockstep, "OnPingUpdated", self.OnPingUpdated)
+        self:RefreshPings(lockstep)
     end
 
     if self.match ~= nil then self.director:Start(self.match) else self.director:Stop() end
@@ -131,6 +138,9 @@ function M:Refresh()
 
     self.p1Status:Refresh()
     self.p2Status:Refresh()
+    if self.mode == BattleMode.Online then
+        self:RefreshPings(CS.LockstepManager.Instance)
+    end
 
     local localCharacter = self.localCharacter
     if localCharacter == nil then return end
@@ -207,9 +217,24 @@ function M:OnEmojiReceived(gameId, emojiId)
         function() pop.gameObject:SetActive(false) end)
 end
 
+function M:RefreshPings(lockstep)
+    if lockstep == nil then return end
+    local p1 = lockstep:GetPing(1)
+    if p1 >= 0 then self:OnPingUpdated(1, p1) end
+    local p2 = lockstep:GetPing(2)
+    if p2 >= 0 then self:OnPingUpdated(2, p2) end
+end
+
 function M:OnPingUpdated(gameId, ms)
-    local text = gameId == 1 and self.p1Ping or gameId == 2 and self.p2Ping or nil
+    if gameId ~= 1 and gameId ~= 2 then return end
+    if self.shownPing ~= nil and self.shownPing[gameId] == ms then return end
+    if self.shownPing ~= nil then self.shownPing[gameId] = ms end
+    local text = gameId == 1 and self.p1Ping or self.p2Ping
+    local signal = gameId == 1 and self.p1Signal or self.p2Signal
     if text ~= nil then text.text = ms .. "ms" end
+    if signal ~= nil then
+        signal.color = ms < 80 and SignalGood or (ms < 150 and SignalWarn or SignalBad)
+    end
 end
 
 return M

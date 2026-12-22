@@ -37,7 +37,8 @@ public class UnitySingleton<T> : MonoBehaviour where T : Component
         {
             if (_applicationIsQuitting)
             {
-                return null;
+                if (Application.isPlaying) return null;
+                _applicationIsQuitting = false;
             }
 
             if (_instance == null)
@@ -58,6 +59,7 @@ public class UnitySingleton<T> : MonoBehaviour where T : Component
 
     protected virtual void Awake()
     {
+        _applicationIsQuitting = false;
         if (_instance == null)
         {
             _instance = this as T;

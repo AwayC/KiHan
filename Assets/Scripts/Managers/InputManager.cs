@@ -75,5 +75,24 @@ namespace Managers
             if (isPressed) _uiPressedButtons |= action;
             else _uiPressedButtons &= ~action;
         }
+
+        /// <summary>
+        /// 清空所有虚拟按键与摇杆状态 (切后台、失焦、进出战斗时防止按键卡住)
+        /// </summary>
+        public void ClearVirtualInput()
+        {
+            _uiJoyStickDir = JoystickDir.None;
+            _uiPressedButtons = ButtonMask.None;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ClearVirtualInput();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ClearVirtualInput();
+        }
     }
 }

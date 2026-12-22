@@ -9,9 +9,11 @@ local ManifestList = CS.System.Collections.Generic.List(CS.KiHan.Config.Characte
 local ScrollList = CS.System.Collections.Generic.List(CS.KiHan.Config.SecretScrollEntry)
 
 local LineupSize = CS.GameFlow.LineupSize
+local CountdownSeconds = 60
 local Tab = { Character = 1, Summon = 2, Secret = 3 }
 local TipNeedCharacters = "请选择 " .. LineupSize .. " 名忍者"
 local TipSummonLocked = "通灵尚未开放"
+local TipAutoRandom = "选人超时，已随机补齐阵容"
 
 local M = class("PraperPanel", Panel)
 
@@ -66,6 +68,9 @@ function M:OnOpen(args)
     self.mode = args.Mode
     self.submitted = false
     self.confirmBtn.interactable = true
+    self.countdownRemaining = CountdownSeconds
+    self.shownCountdown = -1
+    math.randomseed(os.time() + math.floor(CS.UnityEngine.Time.realtimeSinceStartup * 1000))
 
     local characters = self.characters
     characters:Clear()
@@ -84,6 +89,57 @@ function M:OnOpen(args)
     self.charList:SetCount(characters.Count, self.bindCharacter)
     self.secretList:SetCount(scrolls.Count, self.bindScroll)
     self:RefreshLineup()
+    self:RefreshCountdown()
+end
+
+function M:Update(dt)
+    if self.submitted then return end
+    self.countdownRemaining = self.countdownRemaining - dt
+    if self.countdownRemaining <= 0 then
+        self.countdownRemaining = 0
+        self:RefreshCountdown()
+        self:AutoFillAndConfirm()
+        return
+    end
+    self:RefreshCountdown()
+end
+
+function M:RefreshCountdown()
+    if self.countdown == nil then return end
+    local sec = math.ceil(self.countdownRemaining)
+    if sec < 0 then sec = 0 end
+    if sec == self.shownCountdown then return end
+    self.shownCountdown = sec
+    self.countdown:Show(sec)
+end
+
+-- 倒计时结束：保留已选角色，空位随机补齐后自动提交
+function M:AutoFillAndConfirm()
+    if self.submitted then return end
+    local total = self.characters.Count
+    if total <= 0 then return end
+
+    local filledAny = false
+    for k = 1, LineupSize do
+        if self.charSlots[k] == nil then
+            local pool = {}
+            for i = 0, total - 1 do
+                if OrderOf(self.charSlots, i) == 0 then pool[#pool + 1] = i end
+            end
+            if #pool == 0 then
+                for i = 0, total - 1 do pool[#pool + 1] = i end
+            end
+            self.charSlots[k] = pool[math.random(1, #pool)]
+            filledAny = true
+        end
+    end
+
+    if filledAny then
+        self.charList:RefreshItems()
+        self:RefreshLineup()
+        UI.Toast(TipAutoRandom)
+    end
+    self:OnConfirm()
 end
 
 function M:OnTabClicked(tab)

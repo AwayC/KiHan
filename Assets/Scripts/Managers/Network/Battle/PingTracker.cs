@@ -49,7 +49,7 @@ namespace KiHan.Network.Battle
             int rtt = unchecked((int)(unchecked((uint)nowMs) - ntf.ClientTimeMs));
             if (rtt < 0 || rtt > MaxValidRttMs) return -1;
             LastRttMs = rtt;
-            SmoothedRttMs = SmoothedRttMs < 0 ? rtt : (SmoothedRttMs * 7 + rtt) / 8;
+            SmoothedRttMs = SmoothedRttMs < 0 ? rtt : (SmoothedRttMs * 7 + rtt + 4) / 8;
             return rtt;
         }
     }
