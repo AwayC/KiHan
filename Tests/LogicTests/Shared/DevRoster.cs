@@ -53,7 +53,8 @@ public static class DevRoster
             id = Scroll,
             name = "开发秘卷",
             cooldown = "15",
-            buff = JsonUtility.FromJson<BuffData>("{\"id\":\"dev_rage\",\"duration\":\"5\",\"damageRate\":\"1.5\",\"maxStack\":1}")
+            // 模拟 Unity ScriptableObject 资产反序列化 (所有未填字符串字段均为 "" 而非 null)
+            buff = JsonUtility.FromJson<BuffData>(JsonUtility.ToJson(new BuffData { id = "dev_rage", duration = "5", damageRate = "1.5", maxStack = 1 }))
         });
         return scrolls;
     }

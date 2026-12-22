@@ -3,10 +3,12 @@
 // 序列化字段 (与 Unity 相同)：实例字段，public 或带 [SerializeField]，不是 static / const / readonly，没有 [NonSerialized]；
 //   基类字段在前，按声明顺序；字段类型须是 Unity 可序列化的类型：基元、string、枚举 (按整数)、Unity 内置结构 (Vector2 / Vector2Int / Vector3 / Color …)、
 //   带 [Serializable] 的自定义 class / struct、上述类型的一维数组与 List<T>；UnityEngine.Object 引用在无头环境恒为 null。其他类型的字段被忽略。
-// FromJson：先调用构造函数 (字段初始值生效)，再按字段名 (区分大小写) 读取 JSON；JSON 中缺失或类型不符的字段保持构造后的值。
-//   Unity 序列化不支持 null：读取完成后，string 为 null 的变为 ""，数组 / List 为 null 的变为空，自定义 class 为 null 的实例化为默认对象
-//   (逐层处理，嵌套深度上限 10，与 Unity 的序列化深度限制一致)。顶层必须是 JSON 对象；JSON 不合法时抛出 ArgumentException。
-// ToJson：按序列化字段顺序输出紧凑 JSON (prettyPrint 时缩进 4 空格)，null 按上面的规则输出为 "" / [] / 默认对象。
+// FromJson：先调用构造函数 (字段初始值生效)，再按字段名 (区分大小写) 读取 JSON；JSON 中类型不符的字段保持构造后的值。
+//   与 Unity 2022.3 原生 JsonUtility.FromJson 一致：
+//   - 缺失字段：string / T[] 保持构造后的值 (通常为 null)；struct 不递归进入 (其内部 class 保持 null)；List<T> 实例化为空列表；
+//     自定义 [Serializable] class 实例化为默认对象 (并递归初始化其自身的 List / class 字段，深度上限 10)。
+//   - 显式 null：string 变为 ""，List<T> 为空列表，自定义 class 实例化为默认对象；数组/List 中的 null 元素按同规则处理。
+// ToJson：按序列化字段顺序输出紧凑 JSON (prettyPrint 时缩进 4 空格)，null 按 Unity 规则输出为 "" / [] / 默认对象。
 // 以上规则在 Unity 中的复核方式见 LogicDataPack 的解析校验转储 (P2)。
 using System;
 using System.Collections;
@@ -145,17 +147,67 @@ namespace UnityEngine
             return t.IsClass || t.IsValueType;
         }
 
-        /// <summary>按 JSON 对象填充实例 (值类型返回新的装箱值)，随后规范化 null</summary>
+        /// <summary>按 JSON 对象填充实例 (值类型返回新的装箱值)，缺失字段按 Unity FromJson 规则处理</summary>
         public static object Populate(object instance, Type type, Dictionary<string, object> json, int depth)
         {
             foreach (FieldInfo f in Fields(type))
             {
-                if (!json.TryGetValue(f.Name, out object node)) continue;
-                object current = f.GetValue(instance);
-                if (TryRead(f.FieldType, node, current, depth + 1, out object value)) f.SetValue(instance, value);
+                if (json.TryGetValue(f.Name, out object node))
+                {
+                    if (node == null)
+                    {
+                        SetExplicitNull(instance, f, depth + 1);
+                        continue;
+                    }
+                    object current = f.GetValue(instance);
+                    if (TryRead(f.FieldType, node, current, depth + 1, out object value)) f.SetValue(instance, value);
+                }
+                else
+                {
+                    InitMissingField(instance, f, depth + 1);
+                }
             }
-            Normalize(instance, type, depth);
             return instance;
+        }
+
+        private static void SetExplicitNull(object instance, FieldInfo f, int depth)
+        {
+            switch (Classify(f.FieldType))
+            {
+                case Kind.String:
+                    f.SetValue(instance, string.Empty);
+                    break;
+                case Kind.List:
+                    f.SetValue(instance, Activator.CreateInstance(f.FieldType));
+                    break;
+                case Kind.Composite:
+                    if (!f.FieldType.IsValueType && depth <= JsonUtility.MaxDepth)
+                        f.SetValue(instance, CreateDefaultClass(f.FieldType, depth));
+                    break;
+            }
+        }
+
+        private static void InitMissingField(object instance, FieldInfo f, int depth)
+        {
+            if (f.GetValue(instance) != null) return;
+            switch (Classify(f.FieldType))
+            {
+                case Kind.List:
+                    f.SetValue(instance, Activator.CreateInstance(f.FieldType));
+                    break;
+                case Kind.Composite:
+                    if (!f.FieldType.IsValueType && depth <= JsonUtility.MaxDepth)
+                        f.SetValue(instance, CreateDefaultClass(f.FieldType, depth));
+                    break;
+            }
+        }
+
+        private static object CreateDefaultClass(Type t, int depth)
+        {
+            object inst = Create(t);
+            if (depth >= JsonUtility.MaxDepth) return inst;
+            foreach (FieldInfo f in Fields(t)) InitMissingField(inst, f, depth + 1);
+            return inst;
         }
 
         /// <summary>读取一个字段值；类型不符或不支持时返回 false (保持原值)</summary>
@@ -210,11 +262,19 @@ namespace UnityEngine
             }
         }
 
-        /// <summary>集合元素：读取失败时为该类型的默认值 (class 为默认对象，string 为 "")</summary>
+        /// <summary>集合元素：读取失败或为 null 时按 Unity FromJson 规则生成默认元素</summary>
         private static object ReadElement(Type e, object node, int depth)
         {
-            if (TryRead(e, node, null, depth, out object v)) return v;
-            return DefaultOf(e, depth);
+            if (node != null && TryRead(e, node, null, depth, out object v)) return v;
+            switch (Classify(e))
+            {
+                case Kind.String: return string.Empty;
+                case Kind.Composite:
+                    if (!e.IsValueType) return depth <= JsonUtility.MaxDepth ? CreateDefaultClass(e, depth) : null;
+                    return Activator.CreateInstance(e);
+                default:
+                    return e.IsValueType ? Activator.CreateInstance(e) : null;
+            }
         }
 
         private static object ConvertInteger(Type t, long l, JsonText.Number n)

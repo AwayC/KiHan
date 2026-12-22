@@ -116,13 +116,16 @@ static class Program
                                 "\"skipped\":110,\"StaticField\":120,\"dict\":{\"a\":1},\"unknown\":[1,2,{\"z\":null}]}";
             var s = JsonUtility.FromJson<Sample>(json);
             Check(s.baseField == 2 && s.num == 8 && s.f == 1.5f && s.flag && s.mode == Mode.Two, $"基类字段与基元/枚举 (base={s.baseField} num={s.num} f={s.f} flag={s.flag} mode={s.mode})");
-            Check(s.str == "", $"缺失的 string 规范化为 \"\" (str={(s.str == null ? "null" : "\"" + s.str + "\"")})");
+            Check(s.str == null, $"缺失的 string 保持 null (str={(s.str == null ? "null" : "\"" + s.str + "\"")})");
             Check(s.withInit == "init", $"类型不符 (数字写进 string) 时保持初始值 (withInit={s.withInit})");
-            Check(s.inner != null && s.inner.a == 7 && s.inner.s == "" && s.inner.arr != null && s.inner.arr.Length == 0,
-                $"缺失的 [Serializable] class 实例化为默认对象 (inner.a={s.inner?.a}，预期字段初始值 7)");
+            Check(s.inner != null && s.inner.a == 7 && s.inner.s == null && s.inner.arr == null,
+                $"缺失的 [Serializable] class 实例化为默认对象，其内部 string/数组保持 null (inner.a={s.inner?.a}，预期 7)");
             Check(s.inners.Length == 3 && s.inners[0].a == 1 && s.inners[1] != null && s.inners[1].a == 7 && s.inners[2].s == "x" && s.inners[2].a == 7,
                 $"class 数组：null 元素为默认对象 (长度 {s.inners.Length}，[1].a={s.inners[1]?.a})");
             Check(s.names != null && s.names.Count == 0, "缺失的 List 为空 List");
+            var explicitNull = JsonUtility.FromJson<Sample>("{\"str\":null,\"names\":null}");
+            Check(explicitNull.str == "" && explicitNull.names != null && explicitNull.names.Count == 0 && explicitNull.inners == null,
+                "显式 null：string 变 \"\"，List 变空，缺失数组保持 null");
             Check(s.point.x == 0 && s.point.y == 5 && s.points.Length == 1 && s.points[0].y == 2, $"[Serializable] struct 与 struct 数组 (point=({s.point.x},{s.point.y}))");
             Check(s.notSerializable == null, "没有 [Serializable] 的 class 字段不参与序列化 (保持 null)");
             Check(s.v2i.x == 3 && s.v2i.y == 4, $"Unity 内置结构 Vector2Int ({s.v2i.x},{s.v2i.y})");
@@ -153,8 +156,8 @@ static class Program
             foreach (ActionData d in container.data) acts.Add(d.ToRuntime());
             Check(acts.Count == 8 && HurtActionIds.FindMissing(acts).Count == 0, $"加载 {acts.Count} 个动作 (预期 8)，通用受击动作齐全");
             ActionData idle = Array.Find(container.data, d => d.id == "idle");
-            Check(idle != null && idle.onLand != null && idle.onLand.changeType == 0 && idle.onLand.param == "",
-                "未配置的 onLand (class) 实例化为默认对象 changeType=0 (Keep)，与 testing.md 四.3 的 Unity 行为一致");
+            Check(idle != null && idle.onLand != null && idle.onLand.changeType == 0 && idle.onLand.param == null,
+                "未配置的 onLand (class) 实例化为默认对象 changeType=0 (Keep)，缺失 string 保持 null，与 Unity 2022.3 JsonUtility 一致");
             var ac = new ActionController { anim = new FrameAnimator() };
             int errors = Debug.ErrorCount;
             foreach (ActionInfo act in acts) ac.anim.RegisterAnim(act.animKey, Anim(6));
