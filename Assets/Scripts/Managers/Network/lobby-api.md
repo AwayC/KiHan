@@ -42,10 +42,8 @@
 ---
 
 ## 接口协议 (Protobuf)
-网关支持 WebSocket 和 KCP/UDP 两种通道。**所有业务包体格式依据通道不同有所区分**。
-
-*   **WebSocket 通道 (常用)**: 依赖自身消息边界，无需长度前缀。格式为：`[CmdID(2 bytes)][Protobuf字节流]`
-*   **KCP 流通道**: 属于字节流，需要解决粘包。格式为：`[包长(2 bytes)][CmdID(2 bytes)][Protobuf字节流]` (包长 = 2 + Protobuf字节流长度)
+大厅协议走网关 WebSocket 通道：依赖自身消息边界，无需长度前缀，格式为 `[CmdID(2 bytes)][Protobuf字节流]`。
+(战斗走战斗服的 kcp2k 通道，见 `client-api.md` 第 3 节与 `game_api.md`。)
 
 以下是 Payload 的 Protobuf 定义和 CmdID 映射。
 
@@ -119,6 +117,7 @@ message PlayerInfo {
             string room_id = 2;
             int32 position = 3;
             string room_snapshot_json = 4; // 例如 "{1p_info: {charactor_id, nickname}, 2p_info: ...}"
+            string game_udp_addr = 5;      // 战斗服 kcp2k 监听地址 "ip:port"；为空时客户端回退为网关 IP + 鉴权返回的 udp_port
         }
         ```
 

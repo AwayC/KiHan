@@ -2,7 +2,7 @@
 
 本文档描述了客户端如何与 KiHan Gateway（网关）建立连接、完成认证，以及收发业务数据的协议格式。
 
-网关目前支持 **WebSocket**（主要用于大厅、聊天等可靠通讯）以及 **UDP/KCP**（用于战斗等低延迟通讯）。**所有业务通讯必须先建立 WebSocket 连接完成认证。**
+大厅等业务走网关 **WebSocket**；战斗走战斗服的 **kcp2k (UDP)** 直连通道 (见第 3 节与 `game_api.md`)。**所有业务通讯必须先建立 WebSocket 连接完成认证。**
 
 ## 1. WebSocket 建立与认证
 
@@ -19,9 +19,9 @@
 {
     "code": 0,
     "msg": "Success",
-    "conn_id": 12345,   // 你的连接标识 ID (后续 UDP 握手必须用到)
-    "key": 67890,       // 你的安全密钥 Key (后续 UDP 握手必须用到)
-    "udp_port": 8888    // 网关监听的 UDP/KCP 端口
+    "conn_id": 12345,   // 你的连接标识 ID (进战斗服 2001 EnterRoomReq 时携带)
+    "key": 67890,       // 你的安全密钥 Key (进战斗服 2001 EnterRoomReq 时携带)
+    "udp_port": 8888    // 战斗 UDP 端口 (1007 未给出 game_udp_addr 时，用网关 IP + 该端口连接战斗服)
 }
 ```
 *   **注意**：客户端需要将 `conn_id` 和 `key` 在内存中保存下来。如果收到 `code != 0`，说明 Token 无效，连接会被网关断开。
@@ -104,28 +104,14 @@ function sendPacket(cmdId, protobufBytes) {
 
 ---
 
-## 3. (进阶) KCP / UDP 通讯格式
+## 3. 战斗通道 (kcp2k / UDP)
 
-如果游戏有高频移动、战斗等需求，可以使用网关的 UDP/KCP 通道（端口为鉴权响应中返回的 `udp_port`）。
+战斗不经过网关的 WebSocket，也不再使用原来的「9 字节网关头 + KCP 字节流 + 2 字节长度前缀」格式。
 
-### 3.1 UDP 混合包头 (9 字节)
-所有的 UDP 包（无论是握手还是 KCP 数据），最外层必须包裹 9 字节的网关头：
+*   **地址**：匹配成功 (1007 `MatchGameNtf`) 的 `game_udp_addr` (`ip:port`)；为空时用网关 IP + 鉴权响应的 `udp_port`。
+*   **传输**：kcp2k V1.41 (客户端源码 `Assets/Scripts/3rd/kcp2k`)，参数 Mtu 1200、NoDelay、Interval 10ms、FastResend 2、无拥塞窗口、Timeout 10000ms，两端一致 (`BattleNetConfig`)。
+*   **鉴权**：kcp2k 自带握手 (cookie)；连上后第一条可靠消息为 2001 `EnterRoomReq`，携带 WS 鉴权得到的 `conn_id` / `key` 以及本端逻辑版本与数据哈希。
+*   **封包**：kcp2k 的可靠 / 不可靠通道都保留消息边界，每条消息为 `[CmdID u16 大端][Payload]`，**不需要长度前缀**。控制消息 (2001~2003、2006~2011、2014，protobuf) 走可靠通道；帧输入 / 确认帧 / 延迟测量 (2004、2005、2012、2013，定长二进制) 走不可靠通道并自带冗余与重发。
+*   **实现**：`Battle/KcpBattleChannel.cs` (收发与封包，Unity 与无头客户端共用)、`KcpNetworkManager.cs` (Unity 主线程驱动)。
 
-| 偏移 | 长度 | 数据类型 | 说明 |
-| :--- | :--- | :--- | :--- |
-| 0 | 4 字节 | uint32 (大端序) | **ID**: WS 鉴权获取的 `conn_id` |
-| 4 | 4 字节 | uint32 (大端序) | **Key**: WS 鉴权获取的 `key` |
-| 8 | 1 字节 | uint8 | **PacketType**: `0`=UDP握手心跳, `1`=KCP流, `2`=裸UDP业务 |
-
-### 3.2 KCP 流格式 (带长度前缀)
-如果 PacketType 为 `1`（KCP），网关会把收到的数据塞进 kcp 状态机还原成字节流。**注意：与 WS 不同，KCP 属于字节流，必须有 2 字节长度前缀来解决粘包。**
-
-发给 KCP 的业务帧格式如下：
-*   **Total Length**: 2 字节 (大端序)。值 = `2 (CmdID长度) + Payload 长度`。
-*   **CmdID**: 2 字节 (大端序)。
-*   **Payload**: 变长 Protobuf 数据。
-
-**KCP 封包举例：**
-假设要发送 CmdID=101，数据长 5 字节，那么你塞入 kcp.Send() 的数据应该是：
-`[Length=7 (2字节)][CmdID=101 (2字节)][Protobuf数据 (5字节)]`
-而在最外层的物理 UDP 层面，上面这段数据还会被包裹上 9 字节的 `[ID][Key][Type=1]` 头。
+各消息的字段与二进制布局见 `game_api.md`。

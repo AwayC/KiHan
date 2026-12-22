@@ -35,6 +35,14 @@ namespace KiHan.Config
         }
 
         /// <summary>
+        /// 直接指定注册表实例 (服务端无头客户端 / 校验器从逻辑数据包构造后注入，游戏中不调用)；传 null 恢复为首次访问时从资源加载
+        /// </summary>
+        public static void SetInstance(CharacterRegistry registry)
+        {
+            _instance = registry;
+        }
+
+        /// <summary>
         /// 查找已启用的角色包，没有返回 null
         /// </summary>
         public static CharacterManifest Find(int id)

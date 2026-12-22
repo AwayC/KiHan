@@ -8,6 +8,12 @@ namespace KiHan.Logic
         public const int LOGIC_FPS = 30;
 
         /// <summary>
+        /// 逻辑版本：任何会改变逻辑结果的改动 (同样的确认帧算出不同状态) 都必须递增。
+        /// 联机进房 (2001) 时随数据包哈希一起上报，与服务器校验器加载的逻辑不一致时拒绝进房 (-3005)
+        /// </summary>
+        public const string LOGIC_VERSION = "1";
+
+        /// <summary>
         /// 纯定点数单逻辑帧时长 (1 / 30 ≈ 0.0333333333 秒，Q32.32 精度，零累积漂移)
         /// </summary>
         public static readonly FP LOGIC_TICK_TIME_FP = FP.One / LOGIC_FPS;

@@ -44,7 +44,9 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
         LockstepManager lockstep = LockstepManager.Instance;
         lockstep.OnRoomEntered += OnRoomEntered;
         lockstep.OnLineupReceived += OnLineupReceived;
-        lockstep.OnServerGameOver += OnServerGameOver;
+        lockstep.OnServerGameResult += OnServerGameOver;
+        lockstep.OnEnterRoomFailed += OnEnterRoomFailed;
+        lockstep.OnDisconnected += OnBattleDisconnected;
     }
 
     /// <summary>
@@ -189,13 +191,46 @@ public sealed class GameFlow : UnitySingleton<GameFlow>
     }
 
     /// <summary>
-    /// 服务器裁定结束：本地对局已结束 (正在显示结算) 时由结算界面返回；否则 (如对方掉线) 直接回大厅
+    /// 服务器裁定结束：本地对局已结束 (正在显示结算) 时由结算界面返回；否则 (如对方掉线、超时) 直接回大厅
     /// </summary>
-    private void OnServerGameOver(uint winnerUid)
+    private void OnServerGameOver(GameOverNtf ntf)
     {
         KiHan.Logic.BattleMatch match = BattleManager.Instance.Match;
         if (match != null && match.Phase == KiHan.Logic.MatchPhase.Finished) return;
-        UIManager.Instance.Toast("对局已结束");
+        switch ((KiHan.Network.Battle.GameOverReason)ntf.reason)
+        {
+            case KiHan.Network.Battle.GameOverReason.OpponentDisconnected:
+                UIManager.Instance.Toast(ntf.winner_game_id == LockstepManager.Instance.MyGameId ? "对手已掉线，你获胜了" : "对局已结束");
+                break;
+            case KiHan.Network.Battle.GameOverReason.Timeout:
+                UIManager.Instance.Toast("对局超时，已由服务器结算");
+                break;
+            default:
+                UIManager.Instance.Toast("对局已结束");
+                break;
+        }
+        ExitBattle();
+    }
+
+    /// <summary>
+    /// 进房失败 (如 -3005 逻辑版本 / 数据与服务器不一致)：提示后回大厅
+    /// </summary>
+    private void OnEnterRoomFailed(int errCode)
+    {
+        if (!_onlinePending) return;
+        UIManager.Instance.Toast(errCode == KiHan.Network.Battle.BattleErrorCode.VersionMismatch ? "客户端版本与服务器不一致，请更新后再试" : $"进入房间失败 ({errCode})");
+        ExitBattle();
+    }
+
+    /// <summary>
+    /// 与战斗服断开 (超时 / 服务器关闭)：本地对局已结束时忽略，否则提示后回大厅
+    /// </summary>
+    private void OnBattleDisconnected(string reason)
+    {
+        if (!_onlinePending && !IsGameRunning) return;
+        KiHan.Logic.BattleMatch match = BattleManager.Instance.Match;
+        if (match != null && match.Phase == KiHan.Logic.MatchPhase.Finished) return;
+        UIManager.Instance.Toast("与战斗服的连接已断开");
         ExitBattle();
     }
 

@@ -64,6 +64,9 @@ namespace KiHan.Editor
 
         public static string Build(BuildTarget target)
         {
+            // 0. 逻辑数据哈希随包下发 (联机进房上报，与服务器加载的数据包比对)
+            Debug.Log($"[BundleBuilder] data_hash = {LogicDataExporter.UpdateHashAsset()}");
+
             // 1. 根资源
             var folders = new List<string> { ResFolder };
             if (AssetDatabase.IsValidFolder(LuaFolder)) folders.Add(LuaFolder);

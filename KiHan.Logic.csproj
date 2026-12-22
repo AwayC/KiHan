@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    逻辑层类库 KiHan.Logic：Tests/LogicTests/LogicSources.props 中的逻辑源码 + Unity 替身 (Tests/LogicTests/Stubs)，
+    netstandard2.1 / C# 9，与 Unity 2022.3 的 API 级别一致。不参与 Unity 编译 (Unity 只编译 Assets/ 下的脚本)。
+    用途：服务端的无头客户端与服务器校验器通过 ProjectReference 引用，与客户端运行同一份逻辑代码；
+    逻辑源码目录增减时只改 LogicSources.props。
+  -->
+  <Import Project="Tests/LogicTests/LogicSources.props" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>KiHan.Logic</AssemblyName>
+    <RootNamespace>KiHan.Logic</RootNamespace>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <Deterministic>true</Deterministic>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

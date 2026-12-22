@@ -43,6 +43,14 @@ namespace KiHan.Config
         }
 
         /// <summary>
+        /// 直接指定秘卷表实例 (服务端无头客户端 / 校验器从逻辑数据包构造后注入，游戏中不调用)；传 null 恢复为首次访问时从资源加载
+        /// </summary>
+        public static void SetInstance(SecretScrollRegistry registry)
+        {
+            _instance = registry;
+        }
+
+        /// <summary>
         /// 按 id 查找秘卷，没有 (或 id 为空) 返回 null
         /// </summary>
         public static SecretScrollEntry Find(string id)

@@ -45,6 +45,11 @@ Tests/LogicTests/
   Jump/                # 跳跃/滞空逐帧轨迹 + 确定性哈希
   HitGC/               # 连续命中 1000 帧的托管分配
   Match/               # 3v3 车轮战对局 (BattleMatch)：阶段时长、KO / 时间耗尽 / 平局、换人请求、整场结果与完胜
+  Headless/            # Unity 替身语义：组件生命周期 (AddComponent / SetActive 触发 Awake)、JsonUtility 的 Unity 序列化规则
+  Session/             # 逻辑状态哈希 (BattleStateHash) 与对局会话 (BattleSession)：逐帧确定性、哈希敏感性、零分配
+  Protocol/            # 网络协议编解码 (Protobuf 工具、战斗帧包、冗余窗口与 ack、帧同步时钟)；联机客户端 LockstepClient (单机回环与原实现逐帧一致、联机端到端)、kcp2k 真实回环
+  Data/                # 逻辑数据包 (P2)：导出 → 加载还原，模板与对局逐帧一致、data_hash、JSON 解析一致性检查；回放格式与离线重放校验；回放录制 (P7)
+  Shared/              # 测试共用：DevRoster (代码构造的开发角色包，注入注册表)
   Hurt/ Stride/        # 历史逐帧打印用例 (人工核对，无断言)
   run_all.sh
 ```
@@ -81,11 +86,15 @@ Tests/LogicTests/
    - 教训：曾有 `Mathf.Max` 替身直接返回第一个参数，掩盖了帧时长计算的问题。
 3. 逻辑层新用到 Unity API 导致编译失败时，在替身中按真实语义补充。
 4. `Stubs/ButtonMask.cs` 是 `Assets/Scripts/Managers/InputManager.cs` 中 `ButtonMask` 的副本，修改原枚举时必须同步。
+5. 替身同时服务于服务端的无头客户端与校验器 (它们用同一份逻辑代码重放确认帧)，因此以下行为按 Unity 语义实现，并由 `Headless/` 用例覆盖：
+   - 组件生命周期：新建 `GameObject` 默认激活；`AddComponent` 在已激活时立即 `Awake`，失活时添加的组件在首次 `SetActive(true)` 时按添加顺序 `Awake` (各一次)；`Destroy` 为空操作。
+   - `JsonUtility` (`Stubs/JsonUtilityStub.cs`)：字段选择、类型支持与 Unity 序列化规则一致；缺失或类型不符的字段保持构造后的值，读取后 null 的 `string` / 数组 / `List` / `[Serializable]` class 规范化为 `""` / 空 / 默认对象 (testing.md 四.3 的"未配置的 class 实例化为默认对象")；JSON 不合法 (含注释、尾逗号) 抛出 `ArgumentException`。与 Unity 的一致性由数据包中的解析校验转储复核 (`LogicDataPack`)。
+   - `KiHan.Asset.AssetManager` (`Stubs/AssetStubs.cs`)：无头环境没有资源系统，`Load` 恒为 null；注册表由数据包加载器注入。
 
 ### 6. 扩展
 
 - 新增测试工程：`Tests/LogicTests/<Name>/<Name>.csproj` 导入 `../LogicSources.props`，并把 `<Name>` 加入 `run_all.sh` 的列表。
-- 逻辑层新增源码目录：同步更新 `LogicSources.props` 的 `Compile Include`。逻辑层不得引用表现层 / Managers 代码，否则无法在 L1 编译 (这也是第五节建 asmdef 的前提)。
+- 逻辑层新增源码目录：同步更新 `LogicSources.props` 的 `Compile Include`。仓库根的 `KiHan.Logic.csproj` (netstandard2.1 类库，供服务端无头客户端与校验器引用) 导入同一份 `LogicSources.props`，不需要另外维护。逻辑层不得引用表现层 / Managers 代码，否则无法在 L1 编译 (这也是第五节建 asmdef 的前提)。
 
 ---
 
