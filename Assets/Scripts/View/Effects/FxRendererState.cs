@@ -150,7 +150,17 @@ namespace KiHan.View.Effects
                 var scale = new Vector2(tiling.x * SpriteScale.x, tiling.y * SpriteScale.y);
                 offset += SpriteOffset;
                 _renderer.GetPropertyBlock(_block);
-                if (_tintId != -1) _block.SetColor(_tintId, ((Color)((Vector4)_baseTint + CurveColorDelta)) * ChangeTint);
+                if (_tintId != -1)
+                {
+                    Color tint = (Color)((Vector4)_baseTint + CurveColorDelta) * ChangeTint;
+                    // 同节点多条颜色曲线叠加后，alpha 可能被拉成负数 (如 90081308 hy_huolongjuan03 的两条淡出曲线)。
+                    // 原版停在 0；不截断时加色混合的 SrcAlpha 会变成负数，反向扣除背景，留下蓝黑色残影。
+                    tint.r = Mathf.Max(0f, tint.r);
+                    tint.g = Mathf.Max(0f, tint.g);
+                    tint.b = Mathf.Max(0f, tint.b);
+                    tint.a = Mathf.Max(0f, tint.a);
+                    _block.SetColor(_tintId, tint);
+                }
                 if (_hasMeshColor) _block.SetColor(MeshColorId, MeshColorSet ? MeshColor : _baseMeshColor);
                 if (_hasMainSt) _block.SetVector(MainTexStId, new Vector4(scale.x, scale.y, offset.x, offset.y));
                 for (int i = 0; i < _floatCount; i++) _block.SetFloat(_floatIds[i], _floatValues[i]);

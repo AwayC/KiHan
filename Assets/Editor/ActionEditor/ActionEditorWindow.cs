@@ -775,7 +775,7 @@ namespace KiHan.Editor
                 GUILayout.Label(a.id, EditorStyles.boldLabel);
                 int total = TotalFrames(a);
                 string animInfo = _anims.ContainsKey(a.animKey ?? string.Empty)
-                    ? $"动画 {a.animKey} · {total} 帧 · {total * GameConfig.RENDER_TICK_TIME:F2}s"
+                    ? $"动画 {a.animKey} · {total} 帧 · {total * GameConfig.ANIM_TICK_TIME:F2}s"
                     : $"动画 {a.animKey} 不存在 (时间轴按配置推算 {total} 帧)";
                 GUILayout.Label(animInfo, EditorStyles.miniLabel);
                 GUILayout.FlexibleSpace();

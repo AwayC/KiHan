@@ -174,7 +174,7 @@ namespace KiHan.Editor
             }
 
             double now = EditorApplication.timeSinceStartup;
-            if (now - _lastPlayTick < GameConfig.RENDER_TICK_TIME) return;
+            if (now - _lastPlayTick < GameConfig.ANIM_TICK_TIME) return;
             _lastPlayTick = now;
 
             int total = TotalFrames(a);

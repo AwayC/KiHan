@@ -15,11 +15,11 @@ public class GameLanch : UnitySingleton<GameLanch>
     void Start()
     {
         Debug.Log("[GameLanch] 启动并挂载逻辑模块...");
-        // 渲染锁 30 帧 (逻辑帧由 LockstepManager 的定时器按真实时间驱动，与渲染帧率无关；渲染帧率可按画面需要调高)
+        // 渲染锁 60 帧 (逻辑帧由 LockstepManager 的定时器按真实时间驱动，保持 30 FPS 与渲染帧率无关)
 #if UNITY_EDITOR
-        EditorFramePacer.Install(KiHan.Logic.GameConfig.LOGIC_FPS);
+        EditorFramePacer.Install(KiHan.Logic.GameConfig.RENDER_FPS);
 #else
-        Application.targetFrameRate = KiHan.Logic.GameConfig.LOGIC_FPS;
+        Application.targetFrameRate = KiHan.Logic.GameConfig.RENDER_FPS;
 #endif
         QualitySettings.vSyncCount = 0;
 

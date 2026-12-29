@@ -52,7 +52,7 @@ namespace KiHan.Logic
         /// <summary>
         /// 每个逻辑帧推进的动画帧数 (素材 30fps / 同步 30fps = 1；同步帧率低于素材帧率时 > 1，跳过显示的帧仍参与逻辑处理)
         /// </summary>
-        public const int FRAMES_PER_TICK = GameConfig.RENDER_LOGIC_RATIO;
+        public const int FRAMES_PER_TICK = GameConfig.ANIM_FRAMES_PER_TICK;
 
         /// <summary>
         /// 本逻辑帧处理过的动画帧区间 [TickFromFrame, TickToFrame)

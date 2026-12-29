@@ -326,7 +326,7 @@ namespace KiHan.Editor
                 AnimationClip clip = FindModelClip(anim.ModelClip);
                 if (clip != null && _previewModel.animator != null)
                 {
-                    float time = Mathf.Clamp((anim.ModelClipStartFrame + frame) * GameConfig.RENDER_TICK_TIME, 0f, clip.length);
+                    float time = Mathf.Clamp((anim.ModelClipStartFrame + frame) * GameConfig.ANIM_TICK_TIME, 0f, clip.length);
                     clip.SampleAnimation(_previewModel.animator.gameObject, time);
                 }
                 ApplyModelLight(_previewModel);
@@ -409,7 +409,7 @@ namespace KiHan.Editor
 
                 PreviewEffect effect = GetPreviewEffect(i, ev.asset);
                 if (effect == null) continue;
-                float time = (frame - ev.frame) * GameConfig.RENDER_TICK_TIME;
+                float time = (frame - ev.frame) * GameConfig.ANIM_TICK_TIME;
                 if (!ev.loop && !ev.persist && time > effect.Lifetime) continue;
 
                 effect.Visible = true;
@@ -709,7 +709,7 @@ namespace KiHan.Editor
             if (controllor != null) yOffset = controllor.yOffset;
             Vector2 follow = new Vector2(0f, yOffset + original - BaseOrthoSize);
             float sign = PreviewSign;
-            const float dt = GameConfig.RENDER_TICK_TIME;
+            const float dt = GameConfig.ANIM_TICK_TIME;
 
             // shot 状态 (同 CameraEventPlayer)
             int phase = 0; // 0 无 1 进入 2 保持 3 复位

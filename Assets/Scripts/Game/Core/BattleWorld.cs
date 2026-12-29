@@ -10,7 +10,7 @@ namespace KiHan.Logic
     ///
     /// 每帧固定流程 (所有遍历均按 EntityId 升序)：
     /// 1. 输入：玩家灌入本帧 InputFrame；没有输入槽位的分身由大脑 (CloneBrain) 生成本帧输入
-    /// 2. 动作：技能 CD / 生成物寿命倒计时；FrameAnimator 推进 RENDER_LOGIC_RATIO 个动画帧 (30fps 素材 / 30fps 同步 = 1)，
+    /// 2. 动作：技能 CD / 生成物寿命倒计时；FrameAnimator 推进 ANIM_FRAMES_PER_TICK 个动画帧 (30fps 素材 / 30fps 同步 = 1)，
     ///    计算判定盒阶段、RootMotion、起跳/加速度，触发动作事件 (生成请求 / 表现事件)，收集打断与 autoNext 预约 (不立即切换)
     /// 3. 物理：外力/自然位移 + 重力 + 地面 + 边界墙，落地事件回馈动作；
     ///    之后统一更新抓取 (目标锁到抓取者锚点) 与吸附 (向吸附源核心点拉扯)，使用各自来源本帧的最终位置

@@ -24,12 +24,17 @@ namespace KiHan.Logic
         /// </summary>
         public const float LOGIC_TICK_TIME = 1f / LOGIC_FPS;
 
-        // ----------------- 渲染/动画层 (30 FPS 自由帧率插值) -----------------
-        public const int RENDER_FPS = 30;
+        // ----------------- 渲染层 (60 FPS 自由帧率插值；逻辑与动画素材仍为 30 FPS) -----------------
+        public const int RENDER_FPS = 60;
         public const float RENDER_TICK_TIME = 1f / RENDER_FPS;
 
-        // 每个逻辑帧推进的动画素材帧数 (素材 30fps / 同步 30fps = 1)
+        // 渲染帧与逻辑帧的比率 (只用于补帧显示，不参与逻辑或动画推进)
         public const int RENDER_LOGIC_RATIO = RENDER_FPS / LOGIC_FPS;
+
+        // 动画素材帧率与逻辑帧率绑定，不随渲染补帧变化：每个逻辑帧仍精准推进 1 个 30fps 动画帧 (33.33ms)
+        public const int ANIM_FPS = 30;
+        public const float ANIM_TICK_TIME = 1f / ANIM_FPS;
+        public const int ANIM_FRAMES_PER_TICK = ANIM_FPS / LOGIC_FPS;
 
         // ----------------- 判定盒像素单位换算 -----------------
         /// <summary>

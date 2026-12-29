@@ -2117,18 +2117,18 @@
           "stopOnActionEnd": true,
           "distort": {
             "duration": "0.33",
-            "width": "0.633",
-            "height": "2.456",
-            "count": "13",
-            "chance": "0.913",
-            "blobWidthMin": "0.176",
-            "blobWidthMax": "1.595",
-            "blobHeightMin": "0.062",
-            "blobHeightMax": "0.403",
-            "strength": "0.071",
-            "frequency": "23.5",
-            "densityX": "0.068",
-            "densityY": "0.146"
+            "width": "0.4",
+            "height": "2.394",
+            "count": "8",
+            "chance": "0.941",
+            "blobWidthMin": "0.888",
+            "blobWidthMax": "1.763",
+            "blobHeightMin": "0.253",
+            "blobHeightMax": "0.366",
+            "strength": "0.137",
+            "frequency": "30",
+            "densityX": "0.045",
+            "densityY": "0.194"
           }
         },
         {
@@ -2740,18 +2740,18 @@
           "stopOnActionEnd": true,
           "distort": {
             "duration": "2.4",
-            "width": "0.633",
-            "height": "2.456",
-            "count": "13",
-            "chance": "0.913",
-            "blobWidthMin": "0.176",
-            "blobWidthMax": "1.595",
-            "blobHeightMin": "0.062",
-            "blobHeightMax": "0.403",
-            "strength": "0.071",
-            "frequency": "23.5",
-            "densityX": "0.068",
-            "densityY": "0.146"
+            "width": "0.4",
+            "height": "2.394",
+            "count": "8",
+            "chance": "0.941",
+            "blobWidthMin": "0.888",
+            "blobWidthMax": "1.763",
+            "blobHeightMin": "0.253",
+            "blobHeightMax": "0.366",
+            "strength": "0.137",
+            "frequency": "30",
+            "densityX": "0.045",
+            "densityY": "0.194"
           }
         },
         {
@@ -2850,18 +2850,18 @@
           "stopOnActionEnd": true,
           "distort": {
             "duration": "2.4",
-            "width": "0.633",
-            "height": "2.456",
-            "count": "13",
-            "chance": "0.913",
-            "blobWidthMin": "0.176",
-            "blobWidthMax": "1.595",
-            "blobHeightMin": "0.062",
-            "blobHeightMax": "0.403",
-            "strength": "0.071",
-            "frequency": "23.5",
-            "densityX": "0.068",
-            "densityY": "0.146"
+            "width": "0.4",
+            "height": "2.394",
+            "count": "8",
+            "chance": "0.941",
+            "blobWidthMin": "0.888",
+            "blobWidthMax": "1.763",
+            "blobHeightMin": "0.253",
+            "blobHeightMax": "0.366",
+            "strength": "0.137",
+            "frequency": "30",
+            "densityX": "0.045",
+            "densityY": "0.194"
           }
         },
         {
@@ -4946,7 +4946,7 @@
     },
     {
       "id": "skill2_tornado_fire",
-      "animKey": "skill2_tornado_body",
+      "animKey": "skill2_tornado_body2",
       "catalog": "Spawn",
       "autoNextActionId": "skill2_tornado_end",
       "attackPhase": [
@@ -6424,6 +6424,39 @@
         {
           "x": 0,
           "y": 240
+        }
+      ],
+      "attacks": [
+        {
+          "phase": 0,
+          "attack": "10",
+          "hitStun": "0.6",
+          "launch": {
+            "z": "1.5",
+            "x": "0"
+          },
+          "air": {
+            "z": "1.5",
+            "x": "0"
+          },
+          "armorBreak": "Super",
+          "canHitSameTarget": 121,
+          "hitSameTargetDelay": "0.0999",
+          "canHitLying": true
+        }
+      ],
+      "attackPhase": [
+        {
+          "frameRanges": [
+            {
+              "x": 0,
+              "y": 50
+            },
+            { "x": 51, "y": 212 }
+          ],
+          "tag": [],
+          "attackPhase": 0,
+          "priority": 10
         }
       ],
       "events": [

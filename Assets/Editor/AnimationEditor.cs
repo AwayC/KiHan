@@ -98,7 +98,7 @@ public class AnimationFrameDataEditor : Editor
         {
             _previewIndex = Mathf.Clamp(_previewIndex, 0, _data.Steps.Count - 1);
             int duration = Mathf.Max(1, _data.Steps[_previewIndex].Duration);
-            float interval = GameConfig.RENDER_TICK_TIME * duration;
+            float interval = GameConfig.ANIM_TICK_TIME * duration;
 
             if (EditorApplication.timeSinceStartup - _lastUpdateTime >= interval)
             {
@@ -135,7 +135,7 @@ public class AnimationFrameDataEditor : Editor
             if (_data != null)
             {
                 int totalTicks = GetTotalTicks();
-                float totalSec = totalTicks * GameConfig.RENDER_TICK_TIME;
+                float totalSec = totalTicks * GameConfig.ANIM_TICK_TIME;
                 EditorGUILayout.HelpBox($"动画总帧步数: {totalTicks} 帧 | 动画时长: {totalSec:F2} 秒 (30 FPS 动画时钟)", MessageType.None);
             }
         }
@@ -202,7 +202,7 @@ public class AnimationFrameDataEditor : Editor
                     {
                         if (!string.Equals(entry.name, clipName, StringComparison.OrdinalIgnoreCase)) continue;
                         matchCount++;
-                        string frameInfo = entry.clip != null ? $"{Mathf.RoundToInt(entry.clip.length * GameConfig.RENDER_FPS)} 帧 ({entry.clip.length:F2}s)" : "未绑定";
+                        string frameInfo = entry.clip != null ? $"{Mathf.RoundToInt(entry.clip.length * GameConfig.ANIM_FPS)} 帧 ({entry.clip.length:F2}s)" : "未绑定";
                         using (new EditorGUILayout.HorizontalScope())
                         {
                             using (new EditorGUI.DisabledScope(true))
@@ -241,7 +241,7 @@ public class AnimationFrameDataEditor : Editor
             if (string.IsNullOrEmpty(entry.name) || !seen.Add(entry.name)) continue;
             string clipName = entry.name;
             string label = entry.clip != null
-                ? $"{clipName} ({Mathf.RoundToInt(entry.clip.length * GameConfig.RENDER_FPS)} 帧)"
+                ? $"{clipName} ({Mathf.RoundToInt(entry.clip.length * GameConfig.ANIM_FPS)} 帧)"
                 : $"{clipName} (缺失)";
             menu.AddItem(new GUIContent(label), string.Equals(current, clipName, StringComparison.OrdinalIgnoreCase), () =>
             {
@@ -362,8 +362,8 @@ public class AnimationFrameDataEditor : Editor
                     {
                         currentTicks += Mathf.Max(1, _data.Steps[t].Duration);
                     }
-                    float curSec = currentTicks * GameConfig.RENDER_TICK_TIME;
-                    float totalSec = GetTotalTicks() * GameConfig.RENDER_TICK_TIME;
+                    float curSec = currentTicks * GameConfig.ANIM_TICK_TIME;
+                    float totalSec = GetTotalTicks() * GameConfig.ANIM_TICK_TIME;
 
                     int displayStep = _previewIndex + 1;
                     int newStep = EditorGUILayout.IntSlider(displayStep, 1, _data.Steps.Count);

@@ -532,7 +532,7 @@ namespace KiHan.View.Render
         }
 
         /// <summary>
-        /// 3D 模型：按当前动画的模型片段与已播放的动画帧采样 (素材帧率 RENDER_FPS)，hidden 区间隐藏整个模型
+        /// 3D 模型：按当前动画的模型片段与已播放的动画帧采样 (素材帧率 ANIM_FPS)，hidden 区间隐藏整个模型
         /// </summary>
         private void RenderModel(FrameAnimator anim, bool hidden)
         {
@@ -546,7 +546,7 @@ namespace KiHan.View.Render
             if (show)
             {
                 AnimationFrameData data = anim.CurrentAnimData;
-                _model.Sample(data.ModelClip, Character.FacingLeft, (data.ModelClipStartFrame + anim.ElapsedFrames) * GameConfig.RENDER_TICK_TIME);
+                _model.Sample(data.ModelClip, Character.FacingLeft, (data.ModelClipStartFrame + anim.ElapsedFrames) * GameConfig.ANIM_TICK_TIME);
             }
         }
 
