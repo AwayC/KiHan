@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 5062971431021824404}
   - component: {fileID: 6238415054141275486}
   - component: {fileID: 3699988429997460809}
+  - component: {fileID: 154199261870968228}
   m_Layer: 0
   m_Name: dash02
   m_TagString: Untagged
@@ -84,7 +85,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 999556378492482279}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -254,6 +255,7 @@ GameObject:
   - component: {fileID: 6840768381094582853}
   - component: {fileID: 5565120390459640437}
   - component: {fileID: 2431490639165037146}
+  - component: {fileID: 576935955024580970}
   m_Layer: 0
   m_Name: dash02
   m_TagString: Untagged
@@ -291,7 +293,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1934295475156688423}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -462,6 +464,7 @@ GameObject:
   - component: {fileID: 1600152611128852627}
   - component: {fileID: 6463529802067400206}
   - component: {fileID: 2807854464421492695}
+  - component: {fileID: 864731679659096815}
   m_Layer: 0
   m_Name: 3rdDashSmokeUnder
   m_TagString: Untagged
@@ -499,7 +502,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2504470368009791966}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -756,6 +759,7 @@ GameObject:
   - component: {fileID: 2882130818130247300}
   - component: {fileID: 7364866957287346201}
   - component: {fileID: 5416126681790487226}
+  - component: {fileID: 2121831931372635236}
   m_Layer: 0
   m_Name: 3rdHitSlash
   m_TagString: Untagged
@@ -793,7 +797,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5876124308122671407}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -5759,6 +5763,98 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &576935955024580970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934295475156688423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &864731679659096815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2504470368009791966}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &2121831931372635236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5876124308122671407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &154199261870968228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999556378492482279}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
   CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
   MeshColor: {r: 1, g: 1, b: 1, a: 1}
   MeshColorSet: 0

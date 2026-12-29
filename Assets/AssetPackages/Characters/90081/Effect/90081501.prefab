@@ -12535,6 +12535,7 @@ GameObject:
   - component: {fileID: 193853454334144580}
   - component: {fileID: 2438178079049135854}
   - component: {fileID: 7685537224918344095}
+  - component: {fileID: 1340264308445528229}
   m_Layer: 0
   m_Name: ring
   m_TagString: Untagged
@@ -12572,7 +12573,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8925330551300383625}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -13080,3 +13081,26 @@ MonoBehaviour:
   tiling: {x: 1, y: 1}
   offset: {x: 0, y: 0}
   repeat: 1
+--- !u!114 &1340264308445528229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8925330551300383625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0

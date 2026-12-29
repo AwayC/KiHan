@@ -10490,6 +10490,7 @@ GameObject:
   - component: {fileID: 2883627823703613960}
   - component: {fileID: 8385771036446091418}
   - component: {fileID: 53331905796187552}
+  - component: {fileID: 807528986934661461}
   m_Layer: 0
   m_Name: glow
   m_TagString: Untagged
@@ -10527,7 +10528,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4209571431758157508}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -13733,6 +13734,7 @@ GameObject:
   - component: {fileID: 7832495967663482978}
   - component: {fileID: 6749843986139820408}
   - component: {fileID: 3662951527309969793}
+  - component: {fileID: 314068094264537622}
   m_Layer: 0
   m_Name: guangyun
   m_TagString: Untagged
@@ -13770,7 +13772,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5798058773168382565}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -21585,3 +21587,49 @@ Transform:
   - {fileID: 7126868401115646203}
   m_Father: {fileID: 5171276526033919917}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &807528986934661461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4209571431758157508}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &314068094264537622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5798058773168382565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0

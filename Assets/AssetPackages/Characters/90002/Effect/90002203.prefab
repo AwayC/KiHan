@@ -2413,6 +2413,7 @@ GameObject:
   - component: {fileID: 7315751754127248771}
   - component: {fileID: 357274551336584319}
   - component: {fileID: 7839240353532958110}
+  - component: {fileID: 1728915161142482920}
   m_Layer: 0
   m_Name: hitSlash
   m_TagString: Untagged
@@ -2450,7 +2451,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 711241542581316858}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -7524,6 +7525,7 @@ GameObject:
   - component: {fileID: 6209773600326082713}
   - component: {fileID: 1624418747924665619}
   - component: {fileID: 2233365120799127248}
+  - component: {fileID: 672849303564257684}
   m_Layer: 0
   m_Name: airWave02_Pro
   m_TagString: Untagged
@@ -7561,7 +7563,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4826995378467707262}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -7706,6 +7708,7 @@ GameObject:
   - component: {fileID: 2114979755783350589}
   - component: {fileID: 3869213780912240798}
   - component: {fileID: 6416809196231773674}
+  - component: {fileID: 3638400982015062905}
   m_Layer: 0
   m_Name: coreHightLight
   m_TagString: Untagged
@@ -7743,7 +7746,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6412570449476874392}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -12894,6 +12897,75 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &672849303564257684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4826995378467707262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &3638400982015062905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6412570449476874392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
+  MeshColor: {r: 1, g: 1, b: 1, a: 1}
+  MeshColorSet: 0
+  ChangeTint: {r: 1, g: 1, b: 1, a: 1}
+  SpriteScale: {x: 1, y: 1}
+  SpriteOffset: {x: 0, y: 0}
+  UvSet: 0
+  UvTiling: {x: 1, y: 1}
+  UvOffset: {x: 0, y: 0}
+  SelfHidden: 0
+  Destroyed: 0
+--- !u!114 &1728915161142482920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 711241542581316858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e532c2f0145b149bc9b1d51479d9d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
   CurveColorDelta: {x: 0, y: 0, z: 0, w: 0}
   MeshColor: {r: 1, g: 1, b: 1, a: 1}
   MeshColorSet: 0

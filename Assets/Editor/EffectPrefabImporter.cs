@@ -458,9 +458,12 @@ namespace KiHan.Editor
                 .Select(k => k != null && materials.TryGetValue(k, out Material m) ? m : null)
                 .Where(m => m != null && (!m.HasProperty(MainTexId) || m.GetTexture(MainTexId) != null)).ToArray();
 
-            // 原版关闭的渲染器保持关闭 (不挂 FxRendererState，否则会被每帧重新打开)；
-            // 材质属性由 Animator 写入的渲染器也不挂 (FxRendererState 每帧写 MaterialPropertyBlock 会覆盖动画值)
-            bool fxState = node.rendererEnabled && !node.animatedMaterial;
+            // 材质属性由 Animator 写入的渲染器默认不挂 FxRendererState；但同节点还有 NcCurve/NcUv/NcSprite/
+            // KHEffectAnimation 等 FX 状态驱动时必须挂。原版这类节点 (如 90081303 qiliu) 的 Animator 只写
+            // _BlendTex_ST 等额外属性，FxRendererState 会先 GetPropertyBlock 再写回自己的色调 / _MainTex_ST，两者不冲突。
+            bool fxStateDrivers = node.components != null && node.components.Any(c =>
+                c.type == "Curve" || c.type == "Uv" || c.type == "Sprite" || c.type == "MaterialFloat" || c.type == "ChangeColor");
+            bool fxState = node.rendererEnabled && (!node.animatedMaterial || fxStateDrivers);
             if (node.renderer == "mesh" && !string.IsNullOrEmpty(node.mesh))
             {
                 go.AddComponent<MeshFilter>().sharedMesh = LoadMesh(node.mesh, exportDir, meshDir, meshes);

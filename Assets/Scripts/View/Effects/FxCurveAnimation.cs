@@ -108,6 +108,10 @@ namespace KiHan.View.Effects
                 rate = Mathf.Clamp01(local / duration);
                 finished = local >= duration;
             }
+            // 原版贴图速度曲线在 delay 之前不生效 (颜色曲线在 delay 前仍按 rate=0 采样，用于淡入前隐藏)；
+            // 若这里提前累加 UV 速度，会多滚 delay × 曲线初速度（如 90081303 qiliu、90081305 火环）。
+            // 当前帧的速度是在本帧末尾采样的，若恰好等于 delay 会把速度错误地用于 delay 之前的步进区间。
+            bool textureUvActive = time > delay + 1e-5f;
 
             Vector3 position = _position;
             Vector3 euler = _euler;
@@ -152,7 +156,7 @@ namespace KiHan.View.Effects
                         break;
                     case FxCurveType.TextureUV:
                         // 原版：改 NcUvAnimation 的滚动速度 (原速度 + 曲线值 × 倍率)
-                        uvSpeed += (Vector2)Mask(c, v * c.valueScale);
+                        if (textureUvActive) uvSpeed += (Vector2)Mask(c, v * c.valueScale);
                         uvCurve = true;
                         break;
                 }
